@@ -1,0 +1,27 @@
+{
+  "name": "psf-accounts-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "onlyBuiltDependencies": [
+    "sharp",
+    "unrs-resolver"
+  ],
+  "dependencies": {
+    "next": "15.0.3",
+    "react": "19.0.0-rc-66855b96-20241106",
+    "react-dom": "19.0.0-rc-66855b96-20241106",
+    "pino": "9.5.0",
+    "pino-pretty": "13.0.0"
+  },
+  "devDependencies": {
+    "eslint": "8.57.1",
+    "eslint-config-next": "15.0.3"
+  }
+}
