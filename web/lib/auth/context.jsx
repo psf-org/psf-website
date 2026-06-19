@@ -59,6 +59,20 @@ export function AuthProvider({ children }) {
   const login = useCallback(
     async (email, password) => {
       const data = await authApi.login(email, password);
+      if (data.requires_otp) {
+        return data;
+      }
+      setAccessToken(data.access_token);
+      setUser(data.user);
+      scheduleRefresh(data.expires_in);
+      return data;
+    },
+    [scheduleRefresh],
+  );
+
+  const verifyOtp = useCallback(
+    async (ticket, code) => {
+      const data = await authApi.otpVerify(ticket, code);
       setAccessToken(data.access_token);
       setUser(data.user);
       scheduleRefresh(data.expires_in);
