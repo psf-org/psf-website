@@ -19,6 +19,14 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const data = await login(email, password);
+
+      if (data.requires_otp) {
+        sessionStorage.setItem("psf_otp_ticket", data.ticket);
+        sessionStorage.setItem("psf_otp_destination", data.masked_destination);
+        router.push("/login/otp");
+        return;
+      }
+
       const next = params.get("next") || "/dashboard";
       if (data.requires_password_change) {
         router.push("/login/change-password");

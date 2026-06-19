@@ -43,5 +43,9 @@ class Settings(BaseSettings):
     INTOUCH_SMS_PASSWORD: str = ""
     INTOUCH_SMS_SENDER: str = "PSF"
 
+    INTOUCH_SMS_URL: str = "https://www.intouchsms.co.rw/api/sendsms/.json"
+    INTOUCH_SMS_DLR_URL: str = "http://www.dlrurl.rw/deliversms/"
+    OTP_REQUIRED_ROLES: list[str] = ["R01", "R02"]
+
 
 settings = Settings()
