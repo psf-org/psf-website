@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     )
 
     APP_NAME: str = "PSF Accounts API"
-    APP_VERSION: str = "0.1.0"
+    APP_VERSION: str = "0.2.0"
     APP_ENV: str = "development"
     DEBUG: bool = True
 
@@ -17,11 +17,21 @@ class Settings(BaseSettings):
 
     SECRET_KEY: str
     JWT_ALGORITHM: str = "HS256"
+    JWT_ISSUER: str = "psf-accounts"
+    JWT_AUDIENCE: str = "psf-suite"
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     JWT_REFRESH_TOKEN_EXPIRE_DAYS: int = 30
 
+    REFRESH_TOKEN_COOKIE_NAME: str = "psf_refresh"
+    REFRESH_TOKEN_COOKIE_PATH: str = "/api/v1/auth"
+    REFRESH_TOKEN_COOKIE_DOMAIN: str = ""
+    REFRESH_TOKEN_COOKIE_SECURE: bool = False
+    REFRESH_TOKEN_COOKIE_SAMESITE: str = "lax"
+
+    PASSWORD_MIN_LENGTH: int = 12
     PASSWORD_LOCKOUT_THRESHOLD: int = 5
     PASSWORD_LOCKOUT_MINUTES: int = 30
+    LOGIN_ATTEMPT_WINDOW_MINUTES: int = 15
 
     OTP_LENGTH: int = 6
     OTP_EXPIRE_MINUTES: int = 5
