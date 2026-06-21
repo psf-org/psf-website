@@ -1,0 +1,174 @@
+from fastapi import APIRouter, Depends, Response, Request, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import settings
+from app.db.session import get_db
+from app.api.deps import get_current_user, get_client_ip
+from app.models import Account, Session as SessionModel
+from app.schemas import (
+    LoginRequest,
+    LoginResponse,
+    RefreshResponse,
+    AccountPublic,
+    PasswordChangeRequest,
+)
+from app.services.auth import (
+    authenticate_user,
+    create_session,
+    rotate_session,
+    revoke_session,
+    change_password,
+)
+from app.services.jwt import issue_access_token, hash_refresh_token
+from app.services.audit import write_audit
+from app.services.rbac import get_user_privileges
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+def _set_refresh_cookie(response: Response, raw_token: str) -> None:
+    response.set_cookie(
+        key=settings.REFRESH_TOKEN_COOKIE_NAME,
+        value=raw_token,
+        max_age=settings.JWT_REFRESH_TOKEN_EXPIRE_DAYS * 86400,
+        path=settings.REFRESH_TOKEN_COOKIE_PATH,
+        domain=settings.REFRESH_TOKEN_COOKIE_DOMAIN or None,
+        secure=settings.REFRESH_TOKEN_COOKIE_SECURE,
+        httponly=True,
+        samesite=settings.REFRESH_TOKEN_COOKIE_SAMESITE,
+    )
+
+
+def _clear_refresh_cookie(response: Response) -> None:
+    response.delete_cookie(
+        key=settings.REFRESH_TOKEN_COOKIE_NAME,
+        path=settings.REFRESH_TOKEN_COOKIE_PATH,
+        domain=settings.REFRESH_TOKEN_COOKIE_DOMAIN or None,
+    )
+
+
+async def _complete_login(db, response, account, ip, ua):
+    raw_refresh, sess = await create_session(
+        db, user_id=account.user_id, ip=ip, user_agent=ua
+    )
+    access_token, expires_in = issue_access_token(account.user_id, account.role_code)
+    await write_audit(
+        db,
+        user_id=account.user_id,
+        action_type="login_success",
+        entity_type="account",
+        entity_id=str(account.user_id),
+        ip_address=ip,
+        user_agent=ua,
+        session_id=sess.session_id,
+    )
+    privs = await get_user_privileges(db, account.user_id)
+    user_data = AccountPublic.model_validate(account)
+    user_data.privileges = sorted(privs)
+    await db.commit()
+    _set_refresh_cookie(response, raw_refresh)
+    return LoginResponse(
+        access_token=access_token,
+        expires_in=expires_in,
+        user=user_data,
+        requires_password_change=account.must_change_password,
+    )
+
+
+@router.post("/login", response_model=LoginResponse)
+async def login(
+    payload: LoginRequest,
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+):
+    ip = get_client_ip(request)
+    ua = request.headers.get("user-agent")
+    account = await authenticate_user(
+        db, email=payload.email, password=payload.password, ip=ip, user_agent=ua
+    )
+    return await _complete_login(db, response, account, ip, ua)
+
+
+@router.post("/refresh", response_model=RefreshResponse)
+async def refresh(
+    request: Request, response: Response, db: AsyncSession = Depends(get_db)
+):
+    raw = request.cookies.get(settings.REFRESH_TOKEN_COOKIE_NAME)
+    if not raw:
+        raise HTTPException(status_code=401, detail="No refresh token")
+    ip = get_client_ip(request)
+    ua = request.headers.get("user-agent")
+    account, new_raw, new_sess = await rotate_session(
+        db, raw_refresh_token=raw, ip=ip, user_agent=ua
+    )
+    access_token, expires_in = issue_access_token(account.user_id, account.role_code)
+    await write_audit(
+        db,
+        user_id=account.user_id,
+        action_type="token_refreshed",
+        entity_type="session",
+        entity_id=str(new_sess.session_id),
+        ip_address=ip,
+        user_agent=ua,
+        session_id=new_sess.session_id,
+    )
+    await db.commit()
+    _set_refresh_cookie(response, new_raw)
+    return RefreshResponse(access_token=access_token, expires_in=expires_in)
+
+
+@router.post("/logout", status_code=204)
+async def logout(
+    request: Request, response: Response, db: AsyncSession = Depends(get_db)
+):
+    raw = request.cookies.get(settings.REFRESH_TOKEN_COOKIE_NAME)
+    if raw:
+        await revoke_session(db, raw_refresh_token=raw, reason="logout")
+        await db.commit()
+    _clear_refresh_cookie(response)
+
+
+@router.post("/password/change", status_code=204)
+async def password_change(
+    payload: PasswordChangeRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    account: Account = Depends(get_current_user),
+):
+    ip = get_client_ip(request)
+    ua = request.headers.get("user-agent")
+    current_raw = request.cookies.get(settings.REFRESH_TOKEN_COOKIE_NAME)
+    current_session_id = None
+    if current_raw:
+        sess = (
+            await db.execute(
+                select(SessionModel).where(
+                    SessionModel.refresh_token_hash == hash_refresh_token(current_raw)
+                )
+            )
+        ).scalar_one_or_none()
+        if sess:
+            current_session_id = sess.session_id
+    await change_password(
+        db,
+        account=account,
+        current_password=payload.current_password,
+        new_password=payload.new_password,
+        ip=ip,
+        user_agent=ua,
+        current_session_id=current_session_id,
+    )
+    await db.commit()
+
+
+@router.get("/me", response_model=AccountPublic)
+async def me(
+    account: Account = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    privs = await get_user_privileges(db, account.user_id)
+    data = AccountPublic.model_validate(account)
+    data.privileges = sorted(privs)
+    return data
