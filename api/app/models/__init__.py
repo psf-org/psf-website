@@ -1,12 +1,20 @@
+from app.models.department import Department
+from app.models.role import Role
+from app.models.position import Position
 from app.models.account import Account
 from app.models.session import Session
 from app.models.login_attempt import LoginAttempt
 from app.models.audit_log import AuditLog
-<<<<<<< HEAD
+from app.models.privilege import Privilege, RolePrivilege
 
-__all__ = ["Account", "Session", "LoginAttempt", "AuditLog"]
-=======
-from app.models.otp_code import OtpCode
-
-__all__ = ["Account", "Session", "LoginAttempt", "AuditLog", "OtpCode"]
->>>>>>> feature/auth-otp-sms
+__all__ = [
+    "Department",
+    "Role",
+    "Position",
+    "Account",
+    "Session",
+    "LoginAttempt",
+    "AuditLog",
+    "Privilege",
+    "RolePrivilege",
+]
