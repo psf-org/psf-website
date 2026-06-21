@@ -7,13 +7,12 @@ class Settings(BaseSettings):
     )
 
     APP_NAME: str = "PSF Accounts API"
-    APP_VERSION: str = "0.2.0"
+    APP_VERSION: str = "0.3.0"
     APP_ENV: str = "development"
     DEBUG: bool = True
 
     DATABASE_URL: str
     DATABASE_URL_SYNC: str
-    REDIS_URL: str = "redis://127.0.0.1:6379/0"
 
     SECRET_KEY: str
     JWT_ALGORITHM: str = "HS256"
@@ -31,21 +30,8 @@ class Settings(BaseSettings):
     PASSWORD_MIN_LENGTH: int = 12
     PASSWORD_LOCKOUT_THRESHOLD: int = 5
     PASSWORD_LOCKOUT_MINUTES: int = 30
-    LOGIN_ATTEMPT_WINDOW_MINUTES: int = 15
-
-    OTP_LENGTH: int = 6
-    OTP_EXPIRE_MINUTES: int = 5
-    OTP_MAX_ATTEMPTS: int = 5
 
     CORS_ORIGINS: list[str] = ["http://localhost:3000"]
-
-    INTOUCH_SMS_USERNAME: str = ""
-    INTOUCH_SMS_PASSWORD: str = ""
-    INTOUCH_SMS_SENDER: str = "PSF"
-
-    INTOUCH_SMS_URL: str = "https://www.intouchsms.co.rw/api/sendsms/.json"
-    INTOUCH_SMS_DLR_URL: str = "http://www.dlrurl.rw/deliversms/"
-    OTP_REQUIRED_ROLES: list[str] = ["R01", "R02"]
 
 
 settings = Settings()
