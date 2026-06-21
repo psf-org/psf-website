@@ -1,6 +1,6 @@
 from datetime import datetime
 from sqlalchemy import String, DateTime, ForeignKey, Text
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.dialects.postgresql import INET, JSONB
 from app.db.base import Base
 
@@ -24,5 +24,3 @@ class Session(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_reason: Mapped[str | None] = mapped_column(String(100))
     extra_metadata: Mapped[dict] = mapped_column("metadata", JSONB, default=dict)
-
-    account = relationship("Account", back_populates="sessions", lazy="noload")
