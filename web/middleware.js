@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 
 const PROTECTED_PREFIXES = ["/dashboard"];
-const AUTH_REDIRECT_PATHS = ["/login"];
 const REFRESH_COOKIE = "psf_refresh";
 
 export function middleware(request) {
@@ -17,11 +16,7 @@ export function middleware(request) {
     }
   }
 
-  if (
-    AUTH_REDIRECT_PATHS.includes(pathname) &&
-    hasRefresh &&
-    pathname === "/login"
-  ) {
+  if (pathname === "/login" && hasRefresh) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     return NextResponse.redirect(url);
