@@ -1,9 +1,12 @@
 from datetime import datetime, timezone, timedelta
-from sqlalchemy import select, update, and_, func
+
+from sqlalchemy import select, update, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, status
 
 from app.core.config import settings
+from app.core.logging import log
+from app.db.session import AsyncSessionLocal
 from app.models import Account, Session as SessionModel, LoginAttempt
 from app.services.password import verify_password, hash_password
 from app.services.jwt import (
@@ -19,7 +22,6 @@ def _now() -> datetime:
 
 
 async def log_attempt(
-    db: AsyncSession,
     *,
     email: str,
     user_id: int | None,
@@ -28,17 +30,21 @@ async def log_attempt(
     success: bool,
     failure_reason: str | None = None,
 ) -> None:
-    attempt = LoginAttempt(
-        email=email,
-        user_id=user_id,
-        ip_address=ip,
-        user_agent=user_agent,
-        success=success,
-        failure_reason=failure_reason,
-        attempted_at=_now(),
-    )
-    db.add(attempt)
-    await db.flush()
+    try:
+        async with AsyncSessionLocal() as logdb:
+            attempt = LoginAttempt(
+                email=email,
+                user_id=user_id,
+                ip_address=ip,
+                user_agent=user_agent,
+                success=success,
+                failure_reason=failure_reason,
+                attempted_at=_now(),
+            )
+            logdb.add(attempt)
+            await logdb.commit()
+    except Exception as e:
+        log.error("log_attempt.failed", error=str(e), email=email)
 
 
 async def authenticate_user(
@@ -54,7 +60,6 @@ async def authenticate_user(
 
     if account is None:
         await log_attempt(
-            db,
             email=email,
             user_id=None,
             ip=ip,
@@ -62,14 +67,12 @@ async def authenticate_user(
             success=False,
             failure_reason="account_not_found",
         )
-        await db.commit()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials"
         )
 
     if account.status != "active":
         await log_attempt(
-            db,
             email=email,
             user_id=account.user_id,
             ip=ip,
@@ -77,14 +80,12 @@ async def authenticate_user(
             success=False,
             failure_reason=f"status_{account.status}",
         )
-        await db.commit()
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail=f"Account is {account.status}"
         )
 
     if account.locked_until and account.locked_until > _now():
         await log_attempt(
-            db,
             email=email,
             user_id=account.user_id,
             ip=ip,
@@ -92,7 +93,6 @@ async def authenticate_user(
             success=False,
             failure_reason="locked",
         )
-        await db.commit()
         raise HTTPException(
             status_code=status.HTTP_423_LOCKED,
             detail=f"Account locked until {account.locked_until.isoformat()}",
@@ -106,8 +106,8 @@ async def authenticate_user(
                 minutes=settings.PASSWORD_LOCKOUT_MINUTES
             )
             failure_reason = "locked_after_threshold"
+        await db.commit()
         await log_attempt(
-            db,
             email=email,
             user_id=account.user_id,
             ip=ip,
@@ -116,7 +116,6 @@ async def authenticate_user(
             failure_reason=failure_reason,
         )
         await write_audit(
-            db,
             user_id=account.user_id,
             action_type="login_failure",
             entity_type="account",
@@ -128,7 +127,6 @@ async def authenticate_user(
                 "fail_count": account.failed_login_count,
             },
         )
-        await db.commit()
         if failure_reason == "locked_after_threshold":
             raise HTTPException(
                 status_code=status.HTTP_423_LOCKED,
@@ -142,13 +140,9 @@ async def authenticate_user(
     account.locked_until = None
     account.last_login_at = _now()
     account.last_login_ip = ip
+    await db.commit()
     await log_attempt(
-        db,
-        email=email,
-        user_id=account.user_id,
-        ip=ip,
-        user_agent=user_agent,
-        success=True,
+        email=email, user_id=account.user_id, ip=ip, user_agent=user_agent, success=True
     )
     return account
 
@@ -259,7 +253,6 @@ async def change_password(
 ) -> None:
     if not verify_password(current_password, account.password_hash):
         await write_audit(
-            db,
             user_id=account.user_id,
             action_type="password_change_failed",
             entity_type="account",
@@ -268,7 +261,6 @@ async def change_password(
             user_agent=user_agent,
             extra_metadata={"reason": "wrong_current"},
         )
-        await db.commit()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Current password is incorrect",
@@ -288,7 +280,6 @@ async def change_password(
         db, user_id=account.user_id, except_session_id=current_session_id
     )
     await write_audit(
-        db,
         user_id=account.user_id,
         action_type="password_changed",
         entity_type="account",
