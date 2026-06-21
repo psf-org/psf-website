@@ -1,10 +1,12 @@
 from datetime import datetime, timezone
-from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.logging import log
+from app.db.session import AsyncSessionLocal
 from app.models import AuditLog
 
 
 async def write_audit(
-    db: AsyncSession,
+    db=None,
     *,
     user_id: int | None,
     action_type: str,
@@ -17,18 +19,24 @@ async def write_audit(
     session_id: int | None = None,
     extra_metadata: dict | None = None,
 ) -> None:
-    log = AuditLog(
-        user_id=user_id,
-        action_type=action_type,
-        entity_type=entity_type,
-        entity_id=entity_id,
-        before_state=before_state,
-        after_state=after_state,
-        ip_address=ip_address,
-        user_agent=user_agent,
-        session_id=session_id,
-        extra_metadata=extra_metadata or {},
-        occurred_at=datetime.now(timezone.utc),
-    )
-    db.add(log)
-    await db.flush()
+    try:
+        async with AsyncSessionLocal() as audit_db:
+            entry = AuditLog(
+                user_id=user_id,
+                action_type=action_type,
+                entity_type=entity_type,
+                entity_id=entity_id,
+                before_state=before_state,
+                after_state=after_state,
+                ip_address=ip_address,
+                user_agent=user_agent,
+                session_id=session_id,
+                extra_metadata=extra_metadata or {},
+                occurred_at=datetime.now(timezone.utc),
+            )
+            audit_db.add(entry)
+            await audit_db.commit()
+    except Exception as e:
+        log.error(
+            "audit.write_failed", error=str(e), action_type=action_type, user_id=user_id
+        )
