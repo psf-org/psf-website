@@ -4,12 +4,6 @@ from app.schemas.auth import (
     RefreshResponse,
     AccountPublic,
     PasswordChangeRequest,
-<<<<<<< HEAD
-=======
-    OtpRequiredResponse,
-    OtpVerifyRequest,
-    OtpResendRequest,
->>>>>>> feature/auth-otp-sms
 )
 
 __all__ = [
@@ -18,10 +12,4 @@ __all__ = [
     "RefreshResponse",
     "AccountPublic",
     "PasswordChangeRequest",
-<<<<<<< HEAD
-=======
-    "OtpRequiredResponse",
-    "OtpVerifyRequest",
-    "OtpResendRequest",
->>>>>>> feature/auth-otp-sms
 ]
