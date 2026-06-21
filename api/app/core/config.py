@@ -7,31 +7,31 @@ class Settings(BaseSettings):
     )
 
     APP_NAME: str = "PSF Accounts API"
-    APP_VERSION: str = "0.1.0"
+    APP_VERSION: str = "0.3.0"
     APP_ENV: str = "development"
     DEBUG: bool = True
 
     DATABASE_URL: str
     DATABASE_URL_SYNC: str
-    REDIS_URL: str = "redis://127.0.0.1:6379/0"
 
     SECRET_KEY: str
     JWT_ALGORITHM: str = "HS256"
+    JWT_ISSUER: str = "psf-accounts"
+    JWT_AUDIENCE: str = "psf-suite"
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     JWT_REFRESH_TOKEN_EXPIRE_DAYS: int = 30
 
+    REFRESH_TOKEN_COOKIE_NAME: str = "psf_refresh"
+    REFRESH_TOKEN_COOKIE_PATH: str = "/api/v1/auth"
+    REFRESH_TOKEN_COOKIE_DOMAIN: str = ""
+    REFRESH_TOKEN_COOKIE_SECURE: bool = False
+    REFRESH_TOKEN_COOKIE_SAMESITE: str = "lax"
+
+    PASSWORD_MIN_LENGTH: int = 12
     PASSWORD_LOCKOUT_THRESHOLD: int = 5
     PASSWORD_LOCKOUT_MINUTES: int = 30
 
-    OTP_LENGTH: int = 6
-    OTP_EXPIRE_MINUTES: int = 5
-    OTP_MAX_ATTEMPTS: int = 5
-
     CORS_ORIGINS: list[str] = ["http://localhost:3000"]
-
-    INTOUCH_SMS_USERNAME: str = ""
-    INTOUCH_SMS_PASSWORD: str = ""
-    INTOUCH_SMS_SENDER: str = "PSF"
 
 
 settings = Settings()
