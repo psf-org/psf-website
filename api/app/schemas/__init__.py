@@ -5,6 +5,14 @@ from app.schemas.auth import (
     AccountPublic,
     PasswordChangeRequest,
 )
+from app.schemas.profile import (
+    ProfileResponse,
+    ProfileUpdate,
+    AccountsInfoPublic,
+    AccountsInfoUpdate,
+    EmploymentTimelineEntry,
+    AvatarUploadResponse,
+)
 
 __all__ = [
     "LoginRequest",
@@ -12,4 +20,10 @@ __all__ = [
     "RefreshResponse",
     "AccountPublic",
     "PasswordChangeRequest",
+    "ProfileResponse",
+    "ProfileUpdate",
+    "AccountsInfoPublic",
+    "AccountsInfoUpdate",
+    "EmploymentTimelineEntry",
+    "AvatarUploadResponse",
 ]
