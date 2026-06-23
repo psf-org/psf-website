@@ -93,19 +93,26 @@ async def login(
 
 @router.post("/refresh", response_model=RefreshResponse)
 async def refresh(
-    request: Request, response: Response, db: AsyncSession = Depends(get_db)
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
 ):
     raw = request.cookies.get(settings.REFRESH_TOKEN_COOKIE_NAME)
     if not raw:
-        raise HTTPException(status_code=401, detail="No refresh token")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="No refresh token"
+        )
+
     ip = get_client_ip(request)
     ua = request.headers.get("user-agent")
     account, new_raw, new_sess = await rotate_session(
         db, raw_refresh_token=raw, ip=ip, user_agent=ua
     )
     access_token, expires_in = issue_access_token(account.user_id, account.role_code)
+
+    await db.commit()
+
     await write_audit(
-        db,
         user_id=account.user_id,
         action_type="token_refreshed",
         entity_type="session",
@@ -114,7 +121,7 @@ async def refresh(
         user_agent=ua,
         session_id=new_sess.session_id,
     )
-    await db.commit()
+
     _set_refresh_cookie(response, new_raw)
     return RefreshResponse(access_token=access_token, expires_in=expires_in)
 

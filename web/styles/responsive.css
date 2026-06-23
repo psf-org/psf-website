@@ -1,0 +1,66 @@
+/* ============================================================
+   RESPONSIVE — all media queries grouped at the end
+   ------------------------------------------------------------
+   Breakpoints:
+     ≥1024px        desktop (default styles above)
+     768–1023px     tablet (tighter padding)
+     <768px         mobile (sidebar becomes slide-in drawer)
+
+   Keep ALL responsive overrides here so we have one place to
+   reason about the mobile/tablet experience. When you add a
+   new component, add its breakpoint adjustments to the matching
+   @media block below.
+   ============================================================ */
+
+/* ============================================================
+   TABLET (1024px and below)
+   ============================================================ */
+@media (max-width: 1024px) {
+  .psf-shell__main {
+    padding: var(--fabric-space-4);
+  }
+}
+
+/* ============================================================
+   MOBILE (768px and below)
+   ============================================================ */
+@media (max-width: 768px) {
+  /* Sidebar becomes a slide-in drawer */
+  .psf-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+  }
+  .psf-sidebar--open {
+    transform: translateX(0);
+  }
+  .psf-sidebar__backdrop {
+    display: block;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .psf-sidebar__backdrop--open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Topbar: show hamburger, hide user text */
+  .psf-topbar__menu-btn { display: inline-flex; }
+  .psf-topbar__user-text { display: none; }
+
+  /* Page title slightly smaller */
+  .psf-page__title { font-size: var(--fabric-text-2xl); }
+
+  /* Profile: stack avatar above text, single-column grid */
+  .psf-profile__avatar-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .psf-profile__grid { grid-template-columns: 1fr; }
+  .psf-profile__avatar { width: 110px; height: 110px; }
+  .psf-profile__actions { position: static; }
+}
