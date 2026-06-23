@@ -1,0 +1,126 @@
+/* ============================================================
+   FORMS — reusable form controls (inputs, buttons, cards)
+   ------------------------------------------------------------
+   Use these anywhere in the app. They don't depend on layout.
+   Keep this file generic — anything page-specific goes in its
+   own module (page.css, profile.css, etc.).
+   ============================================================ */
+
+/* --- Card --------------------------------------------------- */
+.fabric-card {
+  background: white;
+  border-radius: var(--fabric-radius-lg);
+  padding: var(--fabric-space-6);
+  box-shadow: var(--fabric-shadow-sm);
+  border: 1px solid var(--fabric-gray-100);
+}
+.fabric-card--featured {
+  box-shadow: var(--fabric-shadow-lg);
+}
+
+/* --- Button (base + variants) ------------------------------- */
+.fabric-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--fabric-space-2) var(--fabric-space-4);
+  border-radius: var(--fabric-radius);
+  border: 1px solid transparent;
+  font-weight: 600;
+  font-size: var(--fabric-text-sm);
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.fabric-button:active { transform: translateY(1px); }
+.fabric-button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.fabric-button--primary {
+  background: var(--fabric-green-500);
+  color: white;
+  border-color: var(--fabric-green-500);
+}
+.fabric-button--primary:hover:not(:disabled) {
+  background: var(--fabric-green-600);
+  border-color: var(--fabric-green-600);
+}
+
+.fabric-button--secondary {
+  background: var(--fabric-orange-500);
+  color: white;
+  border-color: var(--fabric-orange-500);
+}
+.fabric-button--secondary:hover:not(:disabled) {
+  background: var(--fabric-orange-600);
+  border-color: var(--fabric-orange-600);
+}
+
+.fabric-button--ghost {
+  background: white;
+  color: var(--fabric-gray-700);
+  border-color: var(--fabric-gray-300);
+}
+.fabric-button--ghost:hover:not(:disabled) {
+  background: var(--fabric-gray-50);
+  border-color: var(--fabric-gray-400);
+}
+
+.fabric-button--danger {
+  background: var(--fabric-orange-500);
+  color: white;
+  border-color: var(--fabric-orange-500);
+}
+.fabric-button--danger:hover:not(:disabled) {
+  background: var(--fabric-orange-600);
+  border-color: var(--fabric-orange-600);
+}
+
+/* --- Text input --------------------------------------------- */
+.fabric-input {
+  width: 100%;
+  padding: var(--fabric-space-3) var(--fabric-space-4);
+  border: 1px solid var(--fabric-gray-300);
+  border-radius: var(--fabric-radius);
+  background: white;
+  color: var(--fabric-gray-800);
+  font-size: var(--fabric-text-sm);
+  line-height: 1.5;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.fabric-input::placeholder { color: var(--fabric-gray-400); }
+.fabric-input:focus {
+  outline: none;
+  border-color: var(--fabric-green-500);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+}
+.fabric-input:disabled {
+  background: var(--fabric-gray-50);
+  color: var(--fabric-gray-500);
+  cursor: not-allowed;
+}
+.fabric-input--error {
+  border-color: var(--fabric-red-500);
+}
+.fabric-input--error:focus {
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+}
+
+/* --- Label + field wrapper --------------------------------- */
+.fabric-label {
+  display: block;
+  font-size: var(--fabric-text-sm);
+  font-weight: 600;
+  color: var(--fabric-gray-700);
+  margin-bottom: var(--fabric-space-2);
+}
+
+.fabric-form__field {
+  margin-bottom: var(--fabric-space-4);
+}
+.fabric-form__error {
+  color: var(--fabric-red-500);
+  font-size: var(--fabric-text-sm);
+  margin-top: var(--fabric-space-1);
+}

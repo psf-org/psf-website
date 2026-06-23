@@ -1,4 +1,12 @@
 import "@/styles/global.css";
+import "@/styles/forms.css";
+import "@/styles/auth.css";
+import "@/styles/shell.css";
+import "@/styles/page.css";
+import "@/styles/profile.css";
+import "@/styles/tables.css";
+import "@/styles/responsive.css";
+
 import { AuthProvider } from "@/lib/auth/context";
 
 export const metadata = {

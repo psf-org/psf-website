@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     PASSWORD_LOCKOUT_MINUTES: int = 30
 
     CORS_ORIGINS: list[str] = ["http://localhost:3000"]
+    UPLOAD_ROOT: str = "./uploads"
 
 
 settings = Settings()

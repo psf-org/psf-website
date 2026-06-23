@@ -1,0 +1,109 @@
+/* ============================================================
+   PAGE — page-level scaffolding shared by all dashboard pages
+   ------------------------------------------------------------
+   Every page under /dashboard/* renders its content inside
+   <div className="psf-page">. This file styles the page
+   header, sections, stat cards (overview), and chip lists.
+
+   When you add a new admin page, you typically don't need
+   to touch this file — just reuse the existing classes.
+   ============================================================ */
+
+/* --- Page wrapper + header --------------------------------- */
+.psf-page {
+  /* No max-width — the shell already centres at 1400px */
+}
+
+.psf-page__header {
+  margin-bottom: var(--fabric-space-6);
+}
+.psf-page__title {
+  font-size: var(--fabric-text-3xl);
+  font-weight: 700;
+  color: var(--fabric-gray-900);
+  margin-bottom: var(--fabric-space-2);
+  letter-spacing: -0.02em;
+}
+.psf-page__lead {
+  color: var(--fabric-gray-600);
+  line-height: 1.6;
+}
+
+/* --- Sections inside a page -------------------------------- */
+.psf-page__section {
+  margin-bottom: var(--fabric-space-8);
+}
+.psf-page__subtitle {
+  font-size: var(--fabric-text-xl);
+  font-weight: 600;
+  color: var(--fabric-gray-800);
+  margin-bottom: var(--fabric-space-3);
+}
+.psf-page__note {
+  color: var(--fabric-gray-500);
+  font-size: var(--fabric-text-sm);
+  line-height: 1.5;
+}
+.psf-page__note--warn {
+  color: #b45309;
+  margin-top: var(--fabric-space-3);
+}
+
+/* --- Stats grid (overview cards) --------------------------- */
+.psf-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--fabric-space-4);
+}
+
+.psf-stat {
+  background: white;
+  border-radius: var(--fabric-radius-lg);
+  padding: var(--fabric-space-5);
+  border-left: 3px solid var(--fabric-gray-200);
+  box-shadow: var(--fabric-shadow-sm);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.psf-stat:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.05);
+}
+.psf-stat--green { border-left-color: var(--fabric-green-500); }
+.psf-stat--orange { border-left-color: var(--fabric-orange-500); }
+
+.psf-stat__label {
+  color: var(--fabric-gray-500);
+  font-size: var(--fabric-text-sm);
+  font-weight: 600;
+  margin-bottom: var(--fabric-space-2);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.psf-stat__value {
+  color: var(--fabric-gray-900);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.psf-stat__hint {
+  color: var(--fabric-gray-400);
+  font-size: 0.75rem;
+  margin-top: var(--fabric-space-2);
+}
+
+/* --- Chip / pill list -------------------------------------- */
+.psf-pill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fabric-space-2);
+}
+.psf-pill {
+  background: var(--fabric-green-50);
+  color: var(--fabric-green-700);
+  padding: var(--fabric-space-1) var(--fabric-space-3);
+  border-radius: var(--fabric-radius-full);
+  font-size: 0.75rem;
+  font-weight: 500;
+  border: 1px solid var(--fabric-green-100);
+}

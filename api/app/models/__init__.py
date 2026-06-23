@@ -2,6 +2,8 @@ from app.models.department import Department
 from app.models.role import Role
 from app.models.position import Position
 from app.models.account import Account
+from app.models.accounts_info import AccountsInfo
+from app.models.employment_timeline import EmploymentTimeline
 from app.models.session import Session
 from app.models.login_attempt import LoginAttempt
 from app.models.audit_log import AuditLog
@@ -12,6 +14,8 @@ __all__ = [
     "Role",
     "Position",
     "Account",
+    "AccountsInfo",
+    "EmploymentTimeline",
     "Session",
     "LoginAttempt",
     "AuditLog",
