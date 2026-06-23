@@ -10,6 +10,7 @@ from app.api.v1.auth import router as auth_router
 from app.api.v1.admin import router as admin_router
 from app.api.v1.staff import router as staff_router
 from app.api.v1.reference import router_dept, router_pos
+from app.api.v1.audit import router as audit_router
 
 
 from pathlib import Path
@@ -74,6 +75,8 @@ app.include_router(profile_router, prefix="/api/v1")
 app.include_router(staff_router, prefix="/api/v1")
 app.include_router(router_dept, prefix="/api/v1")
 app.include_router(router_pos, prefix="/api/v1")
+app.include_router(audit_router, prefix="/api/v1")
+
 
 upload_root = Path(settings.UPLOAD_ROOT).resolve()
 upload_root.mkdir(parents=True, exist_ok=True)
