@@ -33,6 +33,8 @@ from app.schemas.reference import (
     PositionUpdate,
 )
 
+from app.schemas.audit import AuditLogItem, AuditListResponse, AuditActionsResponse
+
 __all__ = [
     "LoginRequest",
     "LoginResponse",
@@ -58,4 +60,7 @@ __all__ = [
     "PositionPublic",
     "PositionCreate",
     "PositionUpdate",
+    "AuditLogItem",
+    "AuditListResponse",
+    "AuditActionsResponse",
 ]
