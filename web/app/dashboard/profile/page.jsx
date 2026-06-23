@@ -147,7 +147,10 @@ export default function ProfilePage() {
         <section className="psf-profile__section">
           <h2 className="psf-profile__section-title">Avatar</h2>
           <div className="psf-profile__avatar-row">
-            <div className="psf-profile__avatar">
+            <div
+              className="psf-profile__avatar"
+              onClick={() => fileInputRef.current?.click()}
+            >
               {profile.profile_photo_path ? (
                 <img src={profile.profile_photo_path} alt="Avatar" />
               ) : (
@@ -155,8 +158,18 @@ export default function ProfilePage() {
                   {initials(profile.firstname, profile.lastname)}
                 </div>
               )}
+              <div className="psf-profile__avatar-hover" aria-hidden="true">
+                {uploadingAvatar ? "Uploading…" : "Change photo"}
+              </div>
             </div>
             <div className="psf-profile__avatar-actions">
+              <div className="psf-profile__avatar-name">
+                {profile.full_name}
+              </div>
+              <div className="psf-profile__avatar-meta">
+                {profile.role_code} · {profile.department_code || "—"} ·{" "}
+                {profile.position_code || "—"}
+              </div>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -164,19 +177,9 @@ export default function ProfilePage() {
                 onChange={handleAvatarPick}
                 style={{ display: "none" }}
               />
-              <button
-                type="button"
-                className="fabric-button fabric-button--ghost"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploadingAvatar}
-              >
-                {uploadingAvatar ? "Uploading…" : "Upload new"}
-              </button>
-              <p
-                className="psf-page__note"
-                style={{ marginTop: "var(--fabric-space-2)" }}
-              >
-                JPEG, PNG, or WebP. Max 5 MB. Resized to 512×512 automatically.
+              <p className="psf-page__note">
+                Click the photo to upload a new one. JPEG, PNG, or WebP. Max 5
+                MB. Resized to 512×512 automatically.
               </p>
             </div>
           </div>
