@@ -8,6 +8,14 @@ from app.core.logging import configure_logging, log
 from app.api.v1.health import router as health_router
 from app.api.v1.auth import router as auth_router
 from app.api.v1.admin import router as admin_router
+from app.api.v1.staff import router as staff_router
+from app.api.v1.reference import router_dept, router_pos
+
+
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+from app.api.v1.profile import router as profile_router
+from app.api.v1.dashboard import router as dashboard_router
 
 
 @asynccontextmanager
@@ -61,6 +69,15 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(admin_router, prefix="/api/v1")
+app.include_router(dashboard_router, prefix="/api/v1")
+app.include_router(profile_router, prefix="/api/v1")
+app.include_router(staff_router, prefix="/api/v1")
+app.include_router(router_dept, prefix="/api/v1")
+app.include_router(router_pos, prefix="/api/v1")
+
+upload_root = Path(settings.UPLOAD_ROOT).resolve()
+upload_root.mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=str(upload_root)), name="uploads")
 
 
 @app.get("/")
