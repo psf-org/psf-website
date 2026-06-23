@@ -14,6 +14,25 @@ from app.schemas.profile import (
     AvatarUploadResponse,
 )
 
+from app.schemas.staff import (
+    StaffListItem,
+    StaffListResponse,
+    StaffCreate,
+    StaffUpdate,
+    StaffDetailResponse,
+    StaffCreateResponse,
+    PasswordResetResponse,
+)
+
+from app.schemas.reference import (
+    DepartmentPublic,
+    DepartmentCreate,
+    DepartmentUpdate,
+    PositionPublic,
+    PositionCreate,
+    PositionUpdate,
+)
+
 __all__ = [
     "LoginRequest",
     "LoginResponse",
@@ -26,4 +45,17 @@ __all__ = [
     "AccountsInfoUpdate",
     "EmploymentTimelineEntry",
     "AvatarUploadResponse",
+    "StaffListItem",
+    "StaffListResponse",
+    "StaffCreate",
+    "StaffUpdate",
+    "StaffDetailResponse",
+    "StaffCreateResponse",
+    "PasswordResetResponse",
+    "DepartmentPublic",
+    "DepartmentCreate",
+    "DepartmentUpdate",
+    "PositionPublic",
+    "PositionCreate",
+    "PositionUpdate",
 ]
