@@ -1,6 +1,6 @@
+/** @type {import('next').NextConfig} */
 const nextConfig = {
     reactStrictMode: true,
-    poweredByHeader: false,
     async rewrites() {
         const apiBase =
             process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
@@ -8,6 +8,10 @@ const nextConfig = {
             {
                 source: "/api/v1/:path*",
                 destination: `${apiBase}/api/v1/:path*`,
+            },
+            {
+                source: "/uploads/:path*",
+                destination: `${apiBase}/uploads/:path*`,
             },
         ];
     },
