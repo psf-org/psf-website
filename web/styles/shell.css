@@ -1,0 +1,249 @@
+/* ============================================================
+   SHELL — dashboard layout (sidebar + topbar + main content)
+   ------------------------------------------------------------
+   THIS IS THE FILE THAT WAS MISSING. Without it, every page
+   under /dashboard/* renders as a vertical stream of unstyled
+   text instead of a proper admin layout.
+
+   Layout: <div.psf-shell>
+             <aside.psf-sidebar>...</aside>
+             <div.psf-shell__body>
+               <header.psf-topbar>...</header>
+               <main.psf-shell__main>{page content}</main>
+             </div>
+           </div>
+
+   On desktop, sidebar is fixed 260px on the left. On mobile
+   (<768px) it slides in from the left with a backdrop.
+   See responsive.css for the mobile drawer behaviour.
+   ============================================================ */
+
+/* --- Shell wrapper ----------------------------------------- */
+.psf-shell {
+  display: flex;
+  min-height: 100vh;
+  background: var(--fabric-gray-50);
+}
+
+.psf-shell__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.psf-shell__main {
+  flex: 1;
+  padding: var(--fabric-space-6);
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* ============================================================
+   SIDEBAR
+   ============================================================ */
+
+.psf-sidebar {
+  width: 260px;
+  background: var(--fabric-gray-900);
+  color: var(--fabric-gray-100);
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  flex-shrink: 0;
+  z-index: 30;
+}
+
+.psf-sidebar__backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  z-index: 20;
+}
+
+/* --- Brand --------------------------------------------------- */
+.psf-sidebar__brand {
+  display: flex;
+  align-items: baseline;
+  gap: var(--fabric-space-2);
+  padding: var(--fabric-space-6) var(--fabric-space-6) var(--fabric-space-4);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.psf-sidebar__brand-mark {
+  font-size: var(--fabric-text-xl);
+  font-weight: 800;
+  color: var(--fabric-green-500);
+  letter-spacing: -0.02em;
+}
+.psf-sidebar__brand-sub {
+  font-size: var(--fabric-text-sm);
+  color: var(--fabric-orange-500);
+  font-weight: 600;
+}
+
+/* --- User card --------------------------------------------- */
+.psf-sidebar__user {
+  display: flex;
+  align-items: center;
+  gap: var(--fabric-space-3);
+  padding: var(--fabric-space-4) var(--fabric-space-6);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.psf-sidebar__avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--fabric-radius-full);
+  background: linear-gradient(135deg, var(--fabric-green-500), var(--fabric-orange-500));
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: var(--fabric-text-sm);
+  flex-shrink: 0;
+}
+.psf-sidebar__user-meta { min-width: 0; flex: 1; }
+.psf-sidebar__user-name {
+  color: var(--fabric-gray-100);
+  font-weight: 600;
+  font-size: var(--fabric-text-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.psf-sidebar__user-role {
+  color: var(--fabric-gray-400);
+  font-size: 0.75rem;
+}
+
+/* --- Nav list ---------------------------------------------- */
+.psf-sidebar__nav {
+  flex: 1;
+  padding: var(--fabric-space-4) 0;
+}
+.psf-sidebar__section { margin-bottom: var(--fabric-space-6); }
+.psf-sidebar__section-title {
+  padding: 0 var(--fabric-space-6);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fabric-gray-500);
+  margin-bottom: var(--fabric-space-2);
+}
+.psf-sidebar__list { list-style: none; margin: 0; padding: 0; }
+.psf-sidebar__link {
+  display: block;
+  padding: var(--fabric-space-2) var(--fabric-space-6);
+  color: var(--fabric-gray-300);
+  font-size: var(--fabric-text-sm);
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+  border-left: 3px solid transparent;
+}
+.psf-sidebar__link:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--fabric-gray-100);
+  text-decoration: none;
+}
+.psf-sidebar__link--active {
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--fabric-green-500);
+  border-left-color: var(--fabric-green-500);
+  font-weight: 600;
+}
+
+/* --- Sign-out footer --------------------------------------- */
+.psf-sidebar__footer {
+  padding: var(--fabric-space-4) var(--fabric-space-6) var(--fabric-space-6);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.psf-sidebar__signout {
+  width: 100%;
+  background: transparent;
+  color: var(--fabric-orange-500);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: var(--fabric-space-2) var(--fabric-space-4);
+  border-radius: var(--fabric-radius);
+  font-size: var(--fabric-text-sm);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.psf-sidebar__signout:hover {
+  background: rgba(249, 115, 22, 0.1);
+  border-color: var(--fabric-orange-500);
+}
+
+/* ============================================================
+   TOPBAR
+   ============================================================ */
+
+.psf-topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--fabric-space-4);
+  padding: var(--fabric-space-4) var(--fabric-space-6);
+  background: white;
+  border-bottom: 1px solid var(--fabric-gray-200);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.psf-topbar__menu-btn {
+  display: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--fabric-radius);
+  border: 1px solid var(--fabric-gray-200);
+  background: white;
+  font-size: 1.5rem;
+  line-height: 1;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.psf-topbar__menu-btn:hover { background: var(--fabric-gray-50); }
+
+/* --- Breadcrumbs ------------------------------------------ */
+.psf-topbar__breadcrumbs {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--fabric-space-2);
+  color: var(--fabric-gray-500);
+  font-size: var(--fabric-text-sm);
+  overflow: hidden;
+}
+.psf-topbar__crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fabric-space-2);
+}
+.psf-topbar__separator { color: var(--fabric-gray-300); }
+.psf-topbar__crumb--current {
+  color: var(--fabric-gray-800);
+  font-weight: 600;
+}
+
+/* --- User block ------------------------------------------- */
+.psf-topbar__user {
+  display: flex;
+  align-items: center;
+  gap: var(--fabric-space-3);
+}
+.psf-topbar__user-text { text-align: right; }
+.psf-topbar__user-name {
+  font-weight: 600;
+  font-size: var(--fabric-text-sm);
+  color: var(--fabric-gray-800);
+}
+.psf-topbar__user-role {
+  color: var(--fabric-gray-500);
+  font-size: 0.75rem;
+}
