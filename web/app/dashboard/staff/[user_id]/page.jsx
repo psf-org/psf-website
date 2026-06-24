@@ -15,7 +15,7 @@ import {
 export default function StaffEditPage() {
   const { user_id } = useParams();
   const router = useRouter();
-  const { accessToken } = useAuth();
+  const { accessToken, user } = useAuth();
 
   const [staff, setStaff] = useState(null);
   const [form, setForm] = useState(null);
@@ -24,6 +24,9 @@ export default function StaffEditPage() {
   const [saving, setSaving] = useState(false);
   const [acting, setActing] = useState(false);
   const [actionResult, setActionResult] = useState(null);
+
+  const isSelf =
+    user && staff && Number(user.user_id) === Number(staff.user_id);
 
   const load = useCallback(async () => {
     if (!accessToken) return;
@@ -80,6 +83,7 @@ export default function StaffEditPage() {
       return;
     setActing(true);
     setError(null);
+    setActionResult(null);
     try {
       const updated = await deactivateStaff(accessToken, user_id);
       setStaff(updated);
@@ -93,6 +97,7 @@ export default function StaffEditPage() {
   async function doReactivate() {
     setActing(true);
     setError(null);
+    setActionResult(null);
     try {
       const updated = await reactivateStaff(accessToken, user_id);
       setStaff(updated);
@@ -106,12 +111,17 @@ export default function StaffEditPage() {
   async function doResetPassword() {
     if (
       !confirm(
-        `Reset password for ${staff.full_name}? A new temporary password will be issued and all their sessions revoked.`,
+        `Reset password for ${staff.full_name}?\n\n` +
+          `A new temporary password will be displayed ONCE on the next screen.\n` +
+          `Copy it before navigating away. ${staff.full_name} will be required to ` +
+          `change it on next login, and all their active sessions will be revoked.`,
       )
     )
       return;
+
     setActing(true);
     setError(null);
+    setActionResult(null);
     try {
       const res = await resetStaffPassword(accessToken, user_id);
       setActionResult({
@@ -146,6 +156,25 @@ export default function StaffEditPage() {
         </p>
       </div>
 
+      {isSelf && (
+        <div
+          className="psf-auth__alert psf-auth__alert--info"
+          role="status"
+          style={{ marginBottom: "var(--fabric-space-4)" }}
+        >
+          You are viewing your own account. Account actions (deactivate, reset
+          password) are unavailable on yourself — use{" "}
+          <Link
+            href="/dashboard/profile"
+            style={{ color: "var(--fabric-green-700)", fontWeight: 600 }}
+          >
+            My Profile
+          </Link>{" "}
+          to edit personal details, or use the Change Password flow to update
+          your password.
+        </div>
+      )}
+
       {error && (
         <div
           className="psf-auth__alert psf-auth__alert--error"
@@ -170,11 +199,30 @@ export default function StaffEditPage() {
           role="status"
           style={{ marginBottom: "var(--fabric-space-4)" }}
         >
-          New temporary password:{" "}
-          <strong style={{ fontFamily: "var(--fabric-font-mono)" }}>
+          <div style={{ marginBottom: "var(--fabric-space-2)" }}>
+            New temporary password for {staff.full_name}:
+          </div>
+          <div
+            style={{
+              fontFamily: "var(--fabric-font-mono)",
+              fontSize: "var(--fabric-text-lg)",
+              padding: "var(--fabric-space-3)",
+              background: "white",
+              border: "2px solid var(--fabric-orange-500)",
+              borderRadius: "var(--fabric-radius)",
+              textAlign: "center",
+              letterSpacing: "0.05em",
+              fontWeight: 600,
+            }}
+          >
             {actionResult.value}
-          </strong>
-          {" — share securely. They must change it on next login."}
+          </div>
+          <div
+            style={{ marginTop: "var(--fabric-space-2)", fontSize: "0.85em" }}
+          >
+            ⚠ This password is shown only once. Share it with {staff.full_name}{" "}
+            via a secure channel. They must change it on next login.
+          </div>
         </div>
       )}
 
@@ -248,6 +296,7 @@ export default function StaffEditPage() {
               display: "flex",
               gap: "var(--fabric-space-4)",
               marginTop: "var(--fabric-space-3)",
+              flexWrap: "wrap",
             }}
           >
             <label
@@ -283,44 +332,53 @@ export default function StaffEditPage() {
           </div>
         </section>
 
-        <section className="psf-profile__section">
-          <h2 className="psf-profile__section-title">Account actions</h2>
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: "var(--fabric-space-3)",
-            }}
-          >
-            {staff.status === "active" ? (
-              <button
-                type="button"
-                className="fabric-button fabric-button--danger"
-                disabled={acting}
-                onClick={doDeactivate}
-              >
-                Deactivate
-              </button>
-            ) : (
+        {!isSelf && (
+          <section className="psf-profile__section">
+            <h2 className="psf-profile__section-title">Account actions</h2>
+            <p
+              className="psf-page__note"
+              style={{ marginBottom: "var(--fabric-space-3)" }}
+            >
+              Destructive actions take effect immediately. Reset password and
+              deactivate revoke all of the user's active sessions.
+            </p>
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "var(--fabric-space-3)",
+              }}
+            >
+              {staff.status === "active" ? (
+                <button
+                  type="button"
+                  className="fabric-button fabric-button--danger"
+                  disabled={acting}
+                  onClick={doDeactivate}
+                >
+                  Deactivate account
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="fabric-button fabric-button--ghost"
+                  disabled={acting}
+                  onClick={doReactivate}
+                >
+                  Reactivate account
+                </button>
+              )}
               <button
                 type="button"
                 className="fabric-button fabric-button--ghost"
                 disabled={acting}
-                onClick={doReactivate}
+                onClick={doResetPassword}
               >
-                Reactivate
+                Reset password
               </button>
-            )}
-            <button
-              type="button"
-              className="fabric-button fabric-button--ghost"
-              disabled={acting}
-              onClick={doResetPassword}
-            >
-              Reset password
-            </button>
-          </div>
-        </section>
+            </div>
+          </section>
+        )}
 
         <div className="psf-profile__actions">
           <Link
