@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     DATABASE_URL: str
     DATABASE_URL_SYNC: str
 
+    APEX_DATABASE_URL: str
+    APEX_DATABASE_URL_SYNC: str
+
     SECRET_KEY: str
     JWT_ALGORITHM: str = "HS256"
     JWT_ISSUER: str = "psf-accounts"
