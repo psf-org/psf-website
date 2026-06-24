@@ -6,6 +6,7 @@ import "@/styles/page.css";
 import "@/styles/profile.css";
 import "@/styles/tables.css";
 import "@/styles/responsive.css";
+import "@/styles/content.css";
 
 import { AuthProvider } from "@/lib/auth/context";
 
