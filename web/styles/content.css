@@ -1,0 +1,51 @@
+/* ============================================================
+   CONTENT — articles, banners, events, gallery, partners admin
+   ------------------------------------------------------------
+   Reusable patterns for multilang inputs and content cards
+   used by all Tier 3 admin surfaces (/dashboard/content/*).
+   ============================================================ */
+
+/* --- Multilang input wrapper ------------------------------- */
+.psf-multilang {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fabric-space-2);
+}
+
+.psf-multilang__label {
+  font-size: var(--fabric-text-sm);
+  font-weight: 600;
+  color: var(--fabric-gray-700);
+  margin-bottom: var(--fabric-space-1);
+}
+.psf-multilang__required {
+  color: var(--fabric-orange-500);
+  margin-left: 4px;
+}
+
+.psf-multilang__row {
+  display: flex;
+  gap: var(--fabric-space-2);
+  align-items: flex-start;
+}
+
+.psf-multilang__flag {
+  flex-shrink: 0;
+  width: 70px;
+  padding: var(--fabric-space-3) var(--fabric-space-2);
+  background: var(--fabric-gray-50);
+  border: 1px solid var(--fabric-gray-200);
+  border-radius: var(--fabric-radius);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--fabric-gray-600);
+  text-align: center;
+  line-height: 1.2;
+}
+
+.psf-multilang__row .fabric-input { flex: 1; }
+
+@media (max-width: 768px) {
+  .psf-multilang__row { flex-direction: column; }
+  .psf-multilang__flag { width: auto; text-align: left; padding: var(--fabric-space-2); }
+}
