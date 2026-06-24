@@ -1,5 +1,14 @@
 from datetime import datetime, date
-from sqlalchemy import String, Integer, Boolean, Date, DateTime, Text, ForeignKey
+from sqlalchemy import (
+    String,
+    Integer,
+    Boolean,
+    Date,
+    DateTime,
+    Text,
+    ForeignKey,
+    Computed,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.dialects.postgresql import INET, JSONB, CITEXT
 from app.db.base import Base
@@ -12,7 +21,12 @@ class Account(Base):
     username: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     firstname: Mapped[str] = mapped_column(String(150), nullable=False)
     lastname: Mapped[str] = mapped_column(String(150), nullable=False)
-    full_name: Mapped[str] = mapped_column(String(301))
+
+    full_name: Mapped[str] = mapped_column(
+        String(300),
+        Computed("firstname || ' ' || lastname", persisted=True),
+    )
+
     gender: Mapped[str] = mapped_column(String(15), default="unspecified")
     telephone: Mapped[str] = mapped_column(String(20), nullable=False)
     email: Mapped[str] = mapped_column(CITEXT, unique=True, nullable=False)
