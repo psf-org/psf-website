@@ -35,6 +35,16 @@ from app.schemas.reference import (
 
 from app.schemas.audit import AuditLogItem, AuditListResponse, AuditActionsResponse
 
+from app.schemas.articles import (
+    ArticleCategoryPublic,
+    ArticleListItem,
+    ArticleListResponse,
+    ArticleDetail,
+    ArticleCreate,
+    ArticleUpdate,
+    ArticleStatusUpdate,
+)
+
 __all__ = [
     "LoginRequest",
     "LoginResponse",
@@ -63,4 +73,11 @@ __all__ = [
     "AuditLogItem",
     "AuditListResponse",
     "AuditActionsResponse",
+    "ArticleCategoryPublic",
+    "ArticleListItem",
+    "ArticleListResponse",
+    "ArticleDetail",
+    "ArticleCreate",
+    "ArticleUpdate",
+    "ArticleStatusUpdate",
 ]

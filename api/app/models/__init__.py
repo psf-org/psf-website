@@ -8,6 +8,8 @@ from app.models.session import Session
 from app.models.login_attempt import LoginAttempt
 from app.models.audit_log import AuditLog
 from app.models.privilege import Privilege, RolePrivilege
+from app.models.article_category import ArticleCategory
+from app.models.article import Article
 
 __all__ = [
     "Department",
@@ -21,4 +23,6 @@ __all__ = [
     "AuditLog",
     "Privilege",
     "RolePrivilege",
+    "ArticleCategory",
+    "Article",
 ]
