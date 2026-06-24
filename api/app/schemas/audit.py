@@ -1,5 +1,7 @@
 from datetime import datetime
-from pydantic import BaseModel
+from ipaddress import IPv4Address, IPv6Address
+
+from pydantic import BaseModel, field_validator
 
 
 class AuditLogItem(BaseModel):
@@ -18,6 +20,15 @@ class AuditLogItem(BaseModel):
 
     actor_username: str | None = None
     actor_full_name: str | None = None
+
+    @field_validator("ip_address", mode="before")
+    @classmethod
+    def stringify_ip(cls, v):
+        if v is None:
+            return None
+        if isinstance(v, (IPv4Address, IPv6Address)):
+            return str(v)
+        return v
 
     model_config = {"from_attributes": True}
 

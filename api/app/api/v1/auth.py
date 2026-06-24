@@ -53,6 +53,9 @@ async def _complete_login(db, response, account, ip, ua):
         db, user_id=account.user_id, ip=ip, user_agent=ua
     )
     access_token, expires_in = issue_access_token(account.user_id, account.role_code)
+
+    await db.commit()
+
     await write_audit(
         db,
         user_id=account.user_id,
@@ -66,7 +69,7 @@ async def _complete_login(db, response, account, ip, ua):
     privs = await get_user_privileges(db, account.user_id)
     user_data = AccountPublic.model_validate(account)
     user_data.privileges = sorted(privs)
-    await db.commit()
+
     _set_refresh_cookie(response, raw_refresh)
     return LoginResponse(
         access_token=access_token,
