@@ -14,6 +14,7 @@ import {
   deleteArticle,
 } from "@/lib/articles/api";
 import MultilangInput from "@/components/forms/MultilangInput";
+import MarkdownEditor from "@/components/forms/MarkdownEditor";
 
 const STATUS_VARIANT = {
   draft: "inactive",
@@ -361,70 +362,17 @@ export default function EditArticlePage() {
             className="psf-page__note"
             style={{ marginBottom: "var(--fabric-space-3)" }}
           >
-            Use Markdown formatting: <code>**bold**</code>,{" "}
-            <code>*italic*</code>, <code>## heading</code>,{" "}
-            <code>[link](url)</code>,<code>![alt](url)</code> for images. Inline
-            images can be uploaded via the button below.
+            Use the toolbar for <b>bold</b>, <i>italic</i>, headings, lists,
+            links, and the image button to upload + insert inline images. Click
+            the eye icon to preview.
           </div>
-
-          <div className="psf-body-editor__lang-tabs">
-            {[
-              { code: "en", label: "🇬🇧 English (required)" },
-              { code: "rw", label: "🇷🇼 Kinyarwanda" },
-              { code: "fr", label: "🇫🇷 Français" },
-            ].map(({ code, label }) => (
-              <button
-                key={code}
-                type="button"
-                className={`psf-body-editor__tab ${activeBodyLang === code ? "psf-body-editor__tab--active" : ""}`}
-                onClick={() => setActiveBodyLang(code)}
-              >
-                {label}
-              </button>
-            ))}
-            <div
-              style={{
-                marginLeft: "auto",
-                display: "flex",
-                gap: "var(--fabric-space-2)",
-              }}
-            >
-              <input
-                ref={bodyImageFileRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handleBodyImagePick}
-                style={{ display: "none" }}
-              />
-              <button
-                type="button"
-                className="fabric-button fabric-button--ghost"
-                onClick={() => bodyImageFileRef.current?.click()}
-                disabled={uploadingBodyImage}
-              >
-                {uploadingBodyImage ? "Uploading image…" : "🖼 Insert image"}
-              </button>
-            </div>
-          </div>
-
-          {["en", "rw", "fr"].map((code) => (
-            <textarea
-              key={code}
-              ref={(el) => {
-                bodyTextareaRef.current[code] = el;
-              }}
-              className="fabric-input psf-body-editor__textarea"
-              rows={18}
-              style={{
-                display: activeBodyLang === code ? "block" : "none",
-                fontFamily: "var(--fabric-font-mono)",
-              }}
-              value={body[code]}
-              onChange={(e) => setBody({ ...body, [code]: e.target.value })}
-              placeholder={`Article body in ${code.toUpperCase()} — Markdown supported`}
-              required={code === "en"}
-            />
-          ))}
+          <MarkdownEditor
+            values={body}
+            onChange={setBody}
+            uploadImage={(file) => uploadBodyImage(accessToken, file)}
+            required
+            minHeight={500}
+          />
         </section>
 
         <section className="psf-profile__section">
