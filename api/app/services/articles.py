@@ -257,3 +257,69 @@ async def change_status(
         user_agent=user_agent,
     )
     return art
+
+
+async def delete_article(
+    db: AsyncSession,
+    *,
+    article_id: int,
+    actor_id: int,
+    ip: str | None,
+    user_agent: str | None,
+) -> None:
+    """Hard-delete an article. Only allowed if status='draft'."""
+    art = await get_article(db, article_id)
+    if art.status != "draft":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Cannot delete article in status '{art.status}'. "
+            f"Use Archive instead to retire published or reviewed articles.",
+        )
+
+    snapshot = {
+        "article_id": art.article_id,
+        "slug": art.slug,
+        "title_en": art.title_en,
+        "status": art.status,
+    }
+    await db.delete(art)
+    await db.commit()
+
+    await write_audit(
+        user_id=actor_id,
+        action_type="article_deleted",
+        entity_type="article",
+        entity_id=str(article_id),
+        before_state=snapshot,
+        ip_address=ip,
+        user_agent=user_agent,
+    )
+
+
+async def set_cover_image(
+    db: AsyncSession,
+    *,
+    article_id: int,
+    cover_path: str,
+    actor_id: int,
+    ip: str | None,
+    user_agent: str | None,
+) -> Article:
+    art = await get_article(db, article_id)
+    before = art.featured_image_path
+    art.featured_image_path = cover_path
+    art.updated_at = _now()
+    await db.commit()
+    await db.refresh(art)
+
+    await write_audit(
+        user_id=actor_id,
+        action_type="article_cover_updated",
+        entity_type="article",
+        entity_id=str(article_id),
+        before_state={"featured_image_path": before},
+        after_state={"featured_image_path": cover_path},
+        ip_address=ip,
+        user_agent=user_agent,
+    )
+    return art

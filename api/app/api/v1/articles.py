@@ -1,6 +1,13 @@
 from fastapi import APIRouter, Depends, Request, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from fastapi import UploadFile, File, HTTPException
+
+from app.services.images import process_image, ImageException, ALLOWED_MIME
+from app.services.articles import delete_article, set_cover_image
+from app.schemas.articles import ArticleDetail
+
+
 from app.db.apex_session import get_apex_db
 from app.api.deps import get_current_user, require_privilege, get_client_ip
 from app.models import Account
@@ -20,6 +27,8 @@ from app.services.articles import (
     create_article,
     update_article,
     change_status,
+    delete_article,
+    set_cover_image,
 )
 from app.services.rbac import get_user_privileges
 from app.db.session import get_db
@@ -132,3 +141,83 @@ async def status_transition(
         user_agent=request.headers.get("user-agent"),
     )
     return ArticleDetail.model_validate(art)
+
+
+@router.post("/articles/{article_id}/cover-image", response_model=ArticleDetail)
+async def upload_cover(
+    article_id: int,
+    request: Request,
+    file: UploadFile = File(...),
+    apex_db: AsyncSession = Depends(get_apex_db),
+    actor: Account = Depends(require_privilege("post_edit")),
+):
+    if file.content_type not in ALLOWED_MIME:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported MIME. Allowed: {', '.join(sorted(ALLOWED_MIME))}",
+        )
+    file_bytes = await file.read()
+    try:
+        public_path, w, h, size = process_image(
+            file_bytes,
+            kind=f"articles/{article_id}/cover",
+            max_width=1920,
+            max_height=1080,
+        )
+    except ImageException as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    art = await set_cover_image(
+        apex_db,
+        article_id=article_id,
+        cover_path=public_path,
+        actor_id=actor.user_id,
+        ip=get_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
+    )
+    return ArticleDetail.model_validate(art)
+
+
+@router.post("/articles/body-image")
+async def upload_body_image(
+    file: UploadFile = File(...),
+    actor: Account = Depends(require_privilege("post_create")),
+):
+    """
+    Upload an inline image for an article body. Returns a public URL the
+    frontend inserts into the markdown source as ![alt](URL).
+    Not tied to a specific article — the path goes under /uploads/content/body/.
+    """
+    if file.content_type not in ALLOWED_MIME:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported MIME. Allowed: {', '.join(sorted(ALLOWED_MIME))}",
+        )
+    file_bytes = await file.read()
+    try:
+        public_path, w, h, size = process_image(
+            file_bytes,
+            kind="content/body",
+            max_width=1280,
+            max_height=900,
+        )
+    except ImageException as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"url": public_path, "width": w, "height": h, "size_bytes": size}
+
+
+@router.delete("/articles/{article_id}", status_code=204)
+async def delete(
+    article_id: int,
+    request: Request,
+    apex_db: AsyncSession = Depends(get_apex_db),
+    actor: Account = Depends(require_privilege("post_delete")),
+):
+    await delete_article(
+        apex_db,
+        article_id=article_id,
+        actor_id=actor.user_id,
+        ip=get_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
+    )
+    return None

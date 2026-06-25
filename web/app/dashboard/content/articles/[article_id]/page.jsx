@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/context";
 import {
   getArticle,
   updateArticle,
   changeArticleStatus,
   listArticleCategories,
+  uploadArticleCover,
+  uploadBodyImage,
+  deleteArticle,
 } from "@/lib/articles/api";
 import MultilangInput from "@/components/forms/MultilangInput";
 
@@ -21,6 +24,7 @@ const STATUS_VARIANT = {
 
 export default function EditArticlePage() {
   const { article_id } = useParams();
+  const router = useRouter();
   const { accessToken, user } = useAuth();
 
   const [article, setArticle] = useState(null);
@@ -41,10 +45,19 @@ export default function EditArticlePage() {
   const [savedAt, setSavedAt] = useState(null);
   const [saving, setSaving] = useState(false);
   const [transitioning, setTransitioning] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [uploadingBodyImage, setUploadingBodyImage] = useState(false);
+
+  const coverFileRef = useRef(null);
+  const bodyImageFileRef = useRef(null);
+  const bodyTextareaRef = useRef({ en: null, rw: null, fr: null });
+  const [activeBodyLang, setActiveBodyLang] = useState("en");
 
   const privs = user?.privileges || [];
   const canPublish = privs.includes("post_publish");
   const canArchive = privs.includes("post_delete");
+  const canDelete = privs.includes("post_delete");
 
   const load = useCallback(async () => {
     if (!accessToken) return;
@@ -140,6 +153,57 @@ export default function EditArticlePage() {
     }
   }
 
+  async function handleCoverPick(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError(null);
+    setUploadingCover(true);
+    try {
+      const updated = await uploadArticleCover(accessToken, article_id, file);
+      setArticle(updated);
+    } catch (e) {
+      setError(e.body?.detail || e.message);
+    } finally {
+      setUploadingCover(false);
+      if (coverFileRef.current) coverFileRef.current.value = "";
+    }
+  }
+
+  async function handleBodyImagePick(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError(null);
+    setUploadingBodyImage(true);
+    try {
+      const result = await uploadBodyImage(accessToken, file);
+      const insertion = `\n\n![image](${result.url})\n\n`;
+      const lang = activeBodyLang;
+      const ta = bodyTextareaRef.current[lang];
+      if (ta) {
+        const start = ta.selectionStart ?? body[lang].length;
+        const end = ta.selectionEnd ?? body[lang].length;
+        const newValue =
+          body[lang].slice(0, start) + insertion + body[lang].slice(end);
+        setBody({ ...body, [lang]: newValue });
+        // Restore caret after React re-renders
+        requestAnimationFrame(() => {
+          ta.focus();
+          ta.setSelectionRange(
+            start + insertion.length,
+            start + insertion.length,
+          );
+        });
+      } else {
+        setBody({ ...body, [lang]: body[lang] + insertion });
+      }
+    } catch (e) {
+      setError(e.body?.detail || e.message);
+    } finally {
+      setUploadingBodyImage(false);
+      if (bodyImageFileRef.current) bodyImageFileRef.current.value = "";
+    }
+  }
+
   async function transitionTo(target) {
     if (!confirm(`Transition article to ${target}?`)) return;
     setTransitioning(true);
@@ -150,6 +214,26 @@ export default function EditArticlePage() {
       setError(e.body?.detail || e.message);
     } finally {
       setTransitioning(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (
+      !confirm(
+        `Permanently delete this article?\n\n` +
+          `Only drafts can be deleted. To retire a published article, use Archive instead.\n` +
+          `This action cannot be undone.`,
+      )
+    )
+      return;
+    setDeleting(true);
+    setError(null);
+    try {
+      await deleteArticle(accessToken, article_id);
+      router.push("/dashboard/content/articles");
+    } catch (e) {
+      setError(e.body?.detail || e.message);
+      setDeleting(false);
     }
   }
 
@@ -191,6 +275,49 @@ export default function EditArticlePage() {
       )}
 
       <form onSubmit={handleSave}>
+        {/* ============================================================
+            COVER IMAGE — top of the article
+            ============================================================ */}
+        <section className="psf-profile__section">
+          <h2 className="psf-profile__section-title">Cover image</h2>
+          <div className="psf-cover">
+            {article.featured_image_path ? (
+              <div className="psf-cover__preview">
+                <img src={article.featured_image_path} alt="Cover" />
+              </div>
+            ) : (
+              <div className="psf-cover__placeholder">
+                <span>No cover image yet</span>
+              </div>
+            )}
+            <div className="psf-cover__actions">
+              <input
+                ref={coverFileRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleCoverPick}
+                style={{ display: "none" }}
+              />
+              <button
+                type="button"
+                className="fabric-button fabric-button--ghost"
+                onClick={() => coverFileRef.current?.click()}
+                disabled={uploadingCover}
+              >
+                {uploadingCover
+                  ? "Uploading…"
+                  : article.featured_image_path
+                    ? "Replace cover"
+                    : "Upload cover"}
+              </button>
+              <p className="psf-page__note">
+                JPEG / PNG / WebP. Resized to 1920×1080 max. Shown at top of the
+                public article page.
+              </p>
+            </div>
+          </div>
+        </section>
+
         <section className="psf-profile__section">
           <h2 className="psf-profile__section-title">Title & slug</h2>
           <MultilangInput
@@ -213,7 +340,9 @@ export default function EditArticlePage() {
         </section>
 
         <section className="psf-profile__section">
-          <h2 className="psf-profile__section-title">Excerpt</h2>
+          <h2 className="psf-profile__section-title">
+            Excerpt (short summary)
+          </h2>
           <MultilangInput
             label="Excerpt"
             type="textarea"
@@ -223,16 +352,79 @@ export default function EditArticlePage() {
           />
         </section>
 
+        {/* ============================================================
+            BODY — markdown editor with inline image insert
+            ============================================================ */}
         <section className="psf-profile__section">
-          <h2 className="psf-profile__section-title">Body</h2>
-          <MultilangInput
-            label="Body content"
-            type="textarea"
-            rows={12}
-            values={body}
-            onChange={setBody}
-            required
-          />
+          <h2 className="psf-profile__section-title">Body (Markdown)</h2>
+          <div
+            className="psf-page__note"
+            style={{ marginBottom: "var(--fabric-space-3)" }}
+          >
+            Use Markdown formatting: <code>**bold**</code>,{" "}
+            <code>*italic*</code>, <code>## heading</code>,{" "}
+            <code>[link](url)</code>,<code>![alt](url)</code> for images. Inline
+            images can be uploaded via the button below.
+          </div>
+
+          <div className="psf-body-editor__lang-tabs">
+            {[
+              { code: "en", label: "🇬🇧 English (required)" },
+              { code: "rw", label: "🇷🇼 Kinyarwanda" },
+              { code: "fr", label: "🇫🇷 Français" },
+            ].map(({ code, label }) => (
+              <button
+                key={code}
+                type="button"
+                className={`psf-body-editor__tab ${activeBodyLang === code ? "psf-body-editor__tab--active" : ""}`}
+                onClick={() => setActiveBodyLang(code)}
+              >
+                {label}
+              </button>
+            ))}
+            <div
+              style={{
+                marginLeft: "auto",
+                display: "flex",
+                gap: "var(--fabric-space-2)",
+              }}
+            >
+              <input
+                ref={bodyImageFileRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleBodyImagePick}
+                style={{ display: "none" }}
+              />
+              <button
+                type="button"
+                className="fabric-button fabric-button--ghost"
+                onClick={() => bodyImageFileRef.current?.click()}
+                disabled={uploadingBodyImage}
+              >
+                {uploadingBodyImage ? "Uploading image…" : "🖼 Insert image"}
+              </button>
+            </div>
+          </div>
+
+          {["en", "rw", "fr"].map((code) => (
+            <textarea
+              key={code}
+              ref={(el) => {
+                bodyTextareaRef.current[code] = el;
+              }}
+              className="fabric-input psf-body-editor__textarea"
+              rows={18}
+              style={{
+                display: activeBodyLang === code ? "block" : "none",
+                fontFamily: "var(--fabric-font-mono)",
+              }}
+              value={body[code]}
+              onChange={(e) => setBody({ ...body, [code]: e.target.value })}
+              placeholder={`Article body in ${code.toUpperCase()} — Markdown supported`}
+              required={code === "en"}
+            />
+          ))}
         </section>
 
         <section className="psf-profile__section">
@@ -257,6 +449,7 @@ export default function EditArticlePage() {
               <label className="fabric-label">Tags</label>
               <input
                 className="fabric-input"
+                placeholder="comma, separated, tags"
                 value={tagsInput}
                 onChange={(e) => setTagsInput(e.target.value)}
               />
@@ -339,52 +532,63 @@ export default function EditArticlePage() {
           </div>
         </section>
 
-        <section className="psf-profile__section">
-          <h2 className="psf-profile__section-title">Publication workflow</h2>
-          <p
-            className="psf-page__note"
-            style={{ marginBottom: "var(--fabric-space-3)" }}
-          >
-            Current status: <strong>{article.status}</strong>
-          </p>
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: "var(--fabric-space-3)",
-            }}
-          >
+        {/* ============================================================
+            PUBLICATION — prominent
+            ============================================================ */}
+        <section className="psf-profile__section psf-publish-panel">
+          <h2 className="psf-profile__section-title">Publication</h2>
+          <div className="psf-publish-panel__status">
+            Current status:{" "}
+            <span
+              className={`psf-staff__status psf-staff__status--${STATUS_VARIANT[article.status]}`}
+            >
+              {article.status}
+            </span>
+          </div>
+          <div className="psf-publish-panel__actions">
             {article.status === "draft" && (
-              <button
-                type="button"
-                className="fabric-button fabric-button--ghost"
-                disabled={transitioning}
-                onClick={() => transitionTo("review")}
-              >
-                Submit for review
-              </button>
-            )}
-            {(article.status === "draft" || article.status === "review") &&
-              canPublish && (
+              <>
                 <button
                   type="button"
-                  className="psf-auth__submit"
-                  style={{ maxWidth: "200px" }}
+                  className="fabric-button fabric-button--ghost"
                   disabled={transitioning}
-                  onClick={() => transitionTo("published")}
+                  onClick={() => transitionTo("review")}
                 >
-                  Publish now
+                  Submit for review
                 </button>
-              )}
+                {canPublish && (
+                  <button
+                    type="button"
+                    className="psf-publish-panel__publish-btn"
+                    disabled={transitioning}
+                    onClick={() => transitionTo("published")}
+                  >
+                    ✓ Publish now
+                  </button>
+                )}
+              </>
+            )}
             {article.status === "review" && (
-              <button
-                type="button"
-                className="fabric-button fabric-button--ghost"
-                disabled={transitioning}
-                onClick={() => transitionTo("draft")}
-              >
-                Send back to draft
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="fabric-button fabric-button--ghost"
+                  disabled={transitioning}
+                  onClick={() => transitionTo("draft")}
+                >
+                  Send back to draft
+                </button>
+                {canPublish && (
+                  <button
+                    type="button"
+                    className="psf-publish-panel__publish-btn"
+                    disabled={transitioning}
+                    onClick={() => transitionTo("published")}
+                  >
+                    ✓ Approve and publish
+                  </button>
+                )}
+              </>
             )}
             {article.status === "published" && (
               <button
@@ -408,6 +612,31 @@ export default function EditArticlePage() {
             )}
           </div>
         </section>
+
+        {article.status === "draft" && canDelete && (
+          <section
+            className="psf-profile__section"
+            style={{ borderLeft: "3px solid var(--fabric-red-500)" }}
+          >
+            <h2 className="psf-profile__section-title">Danger zone</h2>
+            <p
+              className="psf-page__note"
+              style={{ marginBottom: "var(--fabric-space-3)" }}
+            >
+              Deleting permanently removes this draft from the database. Only
+              available while the article is still a draft. Once it has been
+              published or reviewed, you must use Archive instead.
+            </p>
+            <button
+              type="button"
+              className="fabric-button fabric-button--danger"
+              disabled={deleting}
+              onClick={handleDelete}
+            >
+              {deleting ? "Deleting…" : "Delete draft permanently"}
+            </button>
+          </section>
+        )}
 
         <div className="psf-profile__actions">
           <Link
