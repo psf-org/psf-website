@@ -83,3 +83,63 @@ export async function changeArticleStatus(token, articleId, targetStatus) {
     token,
   );
 }
+
+export async function uploadArticleCover(token, articleId, file) {
+  const formData = new FormData();
+  formData.append("file", file);
+  const res = await fetch(`/api/v1/content/articles/${articleId}/cover-image`, {
+    method: "POST",
+    credentials: "include",
+    headers: { Authorization: `Bearer ${token}` },
+    body: formData,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(
+      formatErrorDetail(data.detail) || `HTTP ${res.status}`,
+    );
+    err.status = res.status;
+    err.body = data;
+    throw err;
+  }
+  return data;
+}
+
+export async function uploadBodyImage(token, file) {
+  const formData = new FormData();
+  formData.append("file", file);
+  const res = await fetch(`/api/v1/content/articles/body-image`, {
+    method: "POST",
+    credentials: "include",
+    headers: { Authorization: `Bearer ${token}` },
+    body: formData,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(
+      formatErrorDetail(data.detail) || `HTTP ${res.status}`,
+    );
+    err.status = res.status;
+    err.body = data;
+    throw err;
+  }
+  return data; // { url, width, height, size_bytes }
+}
+
+export async function deleteArticle(token, articleId) {
+  const res = await fetch(`/api/v1/content/articles/${articleId}`, {
+    method: "DELETE",
+    credentials: "include",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    const err = new Error(
+      formatErrorDetail(data.detail) || `HTTP ${res.status}`,
+    );
+    err.status = res.status;
+    err.body = data;
+    throw err;
+  }
+  return null;
+}
