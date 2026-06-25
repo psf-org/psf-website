@@ -63,6 +63,33 @@ from app.schemas.banners import (
     BannerReorderRequest,
 )
 
+from app.schemas.events import (
+    EventListItem,
+    EventListResponse,
+    EventDetail,
+    EventCreate,
+    EventUpdate,
+    EventStatusUpdate,
+)
+
+from app.schemas.galleries import (
+    GalleryItemPublic,
+    GalleryItemUpdate,
+    GalleryListItem,
+    GalleryListResponse,
+    GalleryDetail,
+    GalleryCreate,
+    GalleryUpdate,
+    GalleryStatusUpdate,
+)
+
+from app.schemas.partners import (
+    PartnerListItem,
+    PartnerListResponse,
+    PartnerDetail,
+    PartnerUpdate,
+)
+
 __all__ = [
     "LoginRequest",
     "LoginResponse",
@@ -110,4 +137,22 @@ __all__ = [
     "BannerDetail",
     "BannerUpdate",
     "BannerReorderRequest",
+    "EventListItem",
+    "EventListResponse",
+    "EventDetail",
+    "EventCreate",
+    "EventUpdate",
+    "EventStatusUpdate",
+    "GalleryItemPublic",
+    "GalleryItemUpdate",
+    "GalleryListItem",
+    "GalleryListResponse",
+    "GalleryDetail",
+    "GalleryCreate",
+    "GalleryUpdate",
+    "GalleryStatusUpdate",
+    "PartnerListItem",
+    "PartnerListResponse",
+    "PartnerDetail",
+    "PartnerUpdate",
 ]

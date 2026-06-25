@@ -48,11 +48,11 @@ export const navigationSections = [
       {
         label: "Events & Calendar",
         href: "/dashboard/content/events",
-        requires: { privilege: "event_manage" },
+        requires: { privilegeAny: ["post_create", "post_edit"] },
       },
       {
         label: "Gallery",
-        href: "/dashboard/content/gallery",
+        href: "/dashboard/content/galleries",
         requires: { privilege: "post_create" },
       },
       {

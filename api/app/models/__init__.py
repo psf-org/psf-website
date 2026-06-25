@@ -12,6 +12,9 @@ from app.models.article_category import ArticleCategory
 from app.models.article import Article
 from app.models.banner import Banner
 from app.models.newsletter import Newsletter
+from app.models.event import Event
+from app.models.gallery import Gallery, GalleryItem
+from app.models.partner import Partner
 
 __all__ = [
     "Department",
@@ -29,4 +32,8 @@ __all__ = [
     "Article",
     "Newsletter",
     "Banner",
+    "Event",
+    "Gallery",
+    "GalleryItem",
+    "Partner",
 ]
