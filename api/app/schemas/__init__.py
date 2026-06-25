@@ -45,6 +45,16 @@ from app.schemas.articles import (
     ArticleStatusUpdate,
 )
 
+from app.schemas.newsletters import (
+    NewsletterListItem,
+    NewsletterListResponse,
+    NewsletterDetail,
+    NewsletterCreate,
+    NewsletterUpdate,
+    NewsletterStatusUpdate,
+    NewsletterPdfUploadResponse,
+)
+
 __all__ = [
     "LoginRequest",
     "LoginResponse",
@@ -80,4 +90,11 @@ __all__ = [
     "ArticleCreate",
     "ArticleUpdate",
     "ArticleStatusUpdate",
+    "NewsletterListItem",
+    "NewsletterListResponse",
+    "NewsletterDetail",
+    "NewsletterCreate",
+    "NewsletterUpdate",
+    "NewsletterStatusUpdate",
+    "NewsletterPdfUploadResponse",
 ]
