@@ -1,4 +1,13 @@
-from fastapi import APIRouter, Depends, Request, Query, UploadFile, File, HTTPException
+from fastapi import (
+    APIRouter,
+    Depends,
+    Request,
+    Query,
+    UploadFile,
+    File,
+    Form,
+    HTTPException,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.apex_session import get_apex_db
@@ -65,21 +74,20 @@ async def detail(
 async def create(
     request: Request,
     pdf: UploadFile = File(...),
-    slug: str = "",
-    title_en: str = "",
-    title_rw: str = "",
-    title_fr: str = "",
-    description_en: str = "",
-    description_rw: str = "",
-    description_fr: str = "",
-    publication_month: str = "",
-    is_featured: bool = False,
-    ai_indexable: bool = True,
-    is_public_visible: bool = True,
+    slug: str = Form(...),
+    title_en: str = Form(...),
+    title_rw: str = Form(""),
+    title_fr: str = Form(""),
+    description_en: str = Form(""),
+    description_rw: str = Form(""),
+    description_fr: str = Form(""),
+    publication_month: str = Form(...),
+    is_featured: bool = Form(False),
+    ai_indexable: bool = Form(True),
+    is_public_visible: bool = Form(True),
     apex_db: AsyncSession = Depends(get_apex_db),
     actor: Account = Depends(require_privilege("post_create")),
 ):
-    # PDF must come first since it's a multipart upload
     if pdf.content_type != "application/pdf":
         raise HTTPException(status_code=400, detail="PDF file required")
     pdf_bytes = await pdf.read()
