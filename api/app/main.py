@@ -14,6 +14,10 @@ from app.api.v1.audit import router as audit_router
 from app.api.v1.articles import router as content_router
 from app.api.v1.newsletters import router as newsletters_router
 from app.api.v1.banners import router as banners_router
+from app.api.v1.events import router as events_router
+from app.api.v1.galleries import router as galleries_router
+from app.api.v1.partners import router as partners_router
+
 
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
@@ -81,6 +85,10 @@ app.include_router(audit_router, prefix="/api/v1")
 app.include_router(content_router, prefix="/api/v1")
 app.include_router(newsletters_router, prefix="/api/v1")
 app.include_router(banners_router, prefix="/api/v1")
+app.include_router(events_router, prefix="/api/v1")
+app.include_router(galleries_router, prefix="/api/v1")
+app.include_router(partners_router, prefix="/api/v1")
+
 
 upload_root = Path(settings.UPLOAD_ROOT).resolve()
 upload_root.mkdir(parents=True, exist_ok=True)
