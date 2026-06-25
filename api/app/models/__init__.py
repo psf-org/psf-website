@@ -10,6 +10,7 @@ from app.models.audit_log import AuditLog
 from app.models.privilege import Privilege, RolePrivilege
 from app.models.article_category import ArticleCategory
 from app.models.article import Article
+from app.models.newsletter import Newsletter
 
 __all__ = [
     "Department",
@@ -25,4 +26,5 @@ __all__ = [
     "RolePrivilege",
     "ArticleCategory",
     "Article",
+    "Newsletter",
 ]

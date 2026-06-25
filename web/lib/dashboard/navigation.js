@@ -26,12 +26,18 @@ export const navigationSections = [
       },
     ],
   },
+
   {
     title: "Content",
     items: [
       {
         label: "Articles",
         href: "/dashboard/content/articles",
+        requires: { privilegeAny: ["post_create", "post_edit"] },
+      },
+      {
+        label: "Newsletters",
+        href: "/dashboard/content/newsletters",
         requires: { privilegeAny: ["post_create", "post_edit"] },
       },
       {
@@ -56,6 +62,7 @@ export const navigationSections = [
       },
     ],
   },
+
   {
     title: "Communication",
     items: [
