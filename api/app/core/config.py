@@ -36,6 +36,7 @@ class Settings(BaseSettings):
 
     CORS_ORIGINS: list[str] = ["http://localhost:3000"]
     UPLOAD_ROOT: str = "./uploads"
+    SMS_COST_PER_SEGMENT_RWF: int = 20
 
 
 settings = Settings()

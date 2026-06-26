@@ -90,6 +90,17 @@ from app.schemas.partners import (
     PartnerUpdate,
 )
 
+from app.schemas.sms import (
+    SmsCampaignListItem,
+    SmsCampaignListResponse,
+    SmsRecipientItem,
+    SmsCampaignDetail,
+    SmsCampaignCreate,
+    SmsCampaignPreview,
+    SmsCampaignSendRequest,
+)
+
+
 __all__ = [
     "LoginRequest",
     "LoginResponse",
@@ -155,4 +166,11 @@ __all__ = [
     "PartnerListResponse",
     "PartnerDetail",
     "PartnerUpdate",
+    "SmsCampaignListItem",
+    "SmsCampaignListResponse",
+    "SmsRecipientItem",
+    "SmsCampaignDetail",
+    "SmsCampaignCreate",
+    "SmsCampaignPreview",
+    "SmsCampaignSendRequest",
 ]
