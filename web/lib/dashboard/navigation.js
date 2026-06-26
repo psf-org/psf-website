@@ -66,11 +66,15 @@ export const navigationSections = [
   {
     title: "Communication",
     items: [
-      { label: "Inbox", href: "/dashboard/inbox" },
       {
-        label: "Bulk SMS",
+        label: "Inbox",
+        href: "/dashboard/inbox",
+        requires: { privilege: "" },
+      },
+      {
+        label: "SMS Campaigns",
         href: "/dashboard/sms",
-        requires: { privilegeAny: ["api_access_get", "user_manage"] },
+        requires: { privilege: "" },
       },
     ],
   },
