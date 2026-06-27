@@ -100,6 +100,17 @@ from app.schemas.sms import (
     SmsCampaignSendRequest,
 )
 
+from app.schemas.admin_roles import (
+    PrivilegePublic,
+    PrivilegeWithAssignment,
+    RoleListItem,
+    RoleListResponse,
+    RoleDetail,
+    RoleCreate,
+    RoleUpdate,
+    RolePrivilegesReplace,
+)
+
 
 __all__ = [
     "LoginRequest",
@@ -173,4 +184,12 @@ __all__ = [
     "SmsCampaignCreate",
     "SmsCampaignPreview",
     "SmsCampaignSendRequest",
+    "PrivilegePublic",
+    "PrivilegeWithAssignment",
+    "RoleListItem",
+    "RoleListResponse",
+    "RoleDetail",
+    "RoleCreate",
+    "RoleUpdate",
+    "RolePrivilegesReplace",
 ]

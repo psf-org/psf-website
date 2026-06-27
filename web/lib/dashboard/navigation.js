@@ -69,12 +69,12 @@ export const navigationSections = [
       {
         label: "Inbox",
         href: "/dashboard/inbox",
-        requires: { privilege: "" },
+        requires: { privilege: "inbox_manage" },
       },
       {
         label: "SMS Campaigns",
         href: "/dashboard/sms",
-        requires: { privilege: "" },
+        requires: { privilege: "sms_send" },
       },
     ],
   },
@@ -91,6 +91,16 @@ export const navigationSections = [
         label: "Super Admin",
         href: "/dashboard/admin",
         requires: { role: "R01" },
+      },
+    ],
+  },
+  {
+    title: "Administration",
+    items: [
+      {
+        label: "Roles & Privileges",
+        href: "/dashboard/admin/roles",
+        requires: { privilege: "role_manage" },
       },
     ],
   },
