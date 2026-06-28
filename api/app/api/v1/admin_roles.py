@@ -33,7 +33,17 @@ async def all_privileges(
     actor: Account = Depends(require_privilege("role_manage")),
 ):
     privs = await list_all_privileges(db)
-    return [PrivilegePublic.model_validate(p) for p in privs]
+    # Build PrivilegePublic explicitly — ORM has privilege_name/privilege_description,
+    # schema needs privilege_code/name/description.
+    return [
+        PrivilegePublic(
+            privilege_code=p.privilege_name,
+            name=p.privilege_name,
+            description=p.privilege_description or "",
+            category=p.category or "general",
+        )
+        for p in privs
+    ]
 
 
 @router.get("/roles", response_model=RoleListResponse)

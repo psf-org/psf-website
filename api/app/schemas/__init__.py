@@ -111,6 +111,19 @@ from app.schemas.admin_roles import (
     RolePrivilegesReplace,
 )
 
+from app.schemas.inbox import (
+    PublicContactSubmission,
+    PublicSuggestionSubmission,
+    PublicTestimonialSubmission,
+    PublicTestimonial,
+    PublicTestimonialsResponse,
+    InboxListItem,
+    InboxListResponse,
+    InboxDetail,
+    InboxUpdate,
+    InboxResponseRequest,
+    TestimonialApprovalRequest,
+)
 
 __all__ = [
     "LoginRequest",
@@ -192,4 +205,15 @@ __all__ = [
     "RoleCreate",
     "RoleUpdate",
     "RolePrivilegesReplace",
+    "PublicContactSubmission",
+    "PublicSuggestionSubmission",
+    "PublicTestimonialSubmission",
+    "PublicTestimonial",
+    "PublicTestimonialsResponse",
+    "InboxListItem",
+    "InboxListResponse",
+    "InboxDetail",
+    "InboxUpdate",
+    "InboxResponseRequest",
+    "TestimonialApprovalRequest",
 ]
