@@ -1,19 +1,63 @@
 from datetime import datetime, timezone
 from sqlalchemy import select, func, delete as sql_delete
 from sqlalchemy.ext.asyncio import AsyncSession
-from fastapi import HTTPException, status
+from fastapi import HTTPException
 
 from app.models import Role, Privilege, RolePrivilege, Account
 from app.services.audit import write_audit
 
 
-PROTECTED_ROLE_CODES = {
-    "R01"
-}  # super_admin can't be deleted or stripped of role_manage
+PROTECTED_ROLE_CODES = {"R01"}
 
 
-def _now():
+def _now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+# --------------------------------------------------------------------
+# Defensive attribute helpers — tolerate Role schema naming variants
+# without crashing. _get_attr_any returns the first attribute that
+# exists on the object; _set_attr_any sets the first one that exists.
+# --------------------------------------------------------------------
+
+
+def _get_attr_any(obj, *candidates, default=None):
+    for attr in candidates:
+        if hasattr(obj, attr):
+            return getattr(obj, attr)
+    return default
+
+
+def _set_attr_any(obj, value, *candidates) -> bool:
+    for attr in candidates:
+        if hasattr(obj, attr):
+            setattr(obj, attr, value)
+            return True
+    return False
+
+
+def _role_name(role) -> str:
+    return _get_attr_any(role, "role_name", "name", default="") or ""
+
+
+def _role_description(role) -> str:
+    return (
+        _get_attr_any(role, "role_description", "description", "role_desc", default="")
+        or ""
+    )
+
+
+def _set_role_name(role, value) -> None:
+    _set_attr_any(role, value, "role_name", "name")
+
+
+def _set_role_description(role, value) -> None:
+    _set_attr_any(role, value, "role_description", "description", "role_desc")
+
+
+# --------------------------------------------------------------------
+# Privilege lookups (uses privilege_name as code, privilege_id as FK)
+# --------------------------------------------------------------------
 
 
 async def list_all_privileges(db: AsyncSession) -> list[Privilege]:
@@ -21,7 +65,7 @@ async def list_all_privileges(db: AsyncSession) -> list[Privilege]:
         (
             await db.execute(
                 select(Privilege).order_by(
-                    Privilege.category.asc(), Privilege.privilege_code.asc()
+                    Privilege.category.asc(), Privilege.privilege_name.asc()
                 )
             )
         )
@@ -31,17 +75,57 @@ async def list_all_privileges(db: AsyncSession) -> list[Privilege]:
     return list(rows)
 
 
+async def _resolve_codes_to_ids(
+    db: AsyncSession, codes: list[str]
+) -> tuple[dict[str, int], list[str]]:
+    if not codes:
+        return {}, []
+    rows = (
+        await db.execute(
+            select(Privilege.privilege_name, Privilege.privilege_id).where(
+                Privilege.privilege_name.in_(codes)
+            )
+        )
+    ).all()
+    found = {name: pid for name, pid in rows}
+    missing = [c for c in codes if c not in found]
+    return found, missing
+
+
+async def _current_role_codes(db: AsyncSession, role_code: str) -> set[str]:
+    rows = (
+        (
+            await db.execute(
+                select(Privilege.privilege_name)
+                .join(
+                    RolePrivilege, RolePrivilege.privilege_id == Privilege.privilege_id
+                )
+                .where(RolePrivilege.role_code == role_code)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return set(rows)
+
+
+# --------------------------------------------------------------------
+# Listing / detail
+# --------------------------------------------------------------------
+
+
 async def list_roles(db: AsyncSession) -> tuple[list[dict], int]:
-    # Roles with aggregate counts
     priv_count_sq = (
         select(
             RolePrivilege.role_code,
-            func.count(RolePrivilege.privilege_code).label("priv_count"),
+            func.count(RolePrivilege.privilege_id).label("priv_count"),
         ).group_by(RolePrivilege.role_code)
     ).subquery()
+
     staff_count_sq = (
         select(
-            Account.role_code, func.count(Account.user_id).label("staff_count")
+            Account.role_code,
+            func.count(Account.user_id).label("staff_count"),
         ).group_by(Account.role_code)
     ).subquery()
 
@@ -62,8 +146,8 @@ async def list_roles(db: AsyncSession) -> tuple[list[dict], int]:
         items.append(
             {
                 "role_code": role.role_code,
-                "name": role.name,
-                "description": role.description,
+                "name": _role_name(role),
+                "description": _role_description(role),
                 "privilege_count": priv_count or 0,
                 "staff_count": staff_count or 0,
                 "is_protected": role.role_code in PROTECTED_ROLE_CODES,
@@ -79,19 +163,7 @@ async def get_role_with_privileges(db: AsyncSession, role_code: str) -> dict:
     if role is None:
         raise HTTPException(status_code=404, detail=f"Role {role_code} not found")
 
-    # All privileges + flag whether this role has each
-    assigned_codes = set(
-        (
-            await db.execute(
-                select(RolePrivilege.privilege_code).where(
-                    RolePrivilege.role_code == role_code
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
-
+    assigned_codes = await _current_role_codes(db, role_code)
     all_privs = await list_all_privileges(db)
 
     staff_count = (
@@ -102,21 +174,27 @@ async def get_role_with_privileges(db: AsyncSession, role_code: str) -> dict:
 
     return {
         "role_code": role.role_code,
-        "name": role.name,
-        "description": role.description,
+        "name": _role_name(role),
+        "description": _role_description(role),
         "is_protected": role.role_code in PROTECTED_ROLE_CODES,
         "staff_count": staff_count,
         "privileges": [
             {
-                "privilege_code": p.privilege_code,
-                "name": p.name,
-                "description": p.description,
-                "category": getattr(p, "category", "general"),
-                "is_assigned": p.privilege_code in assigned_codes,
+                "privilege_code": p.privilege_name,
+                "name": p.privilege_name,
+                "description": p.privilege_description or "",
+                "category": p.category or "general",
+                "is_assigned": p.privilege_name in assigned_codes,
             }
             for p in all_privs
         ],
     }
+
+
+# --------------------------------------------------------------------
+# Create / Update / Delete — use _set_attr_any to avoid Role(__init__)
+# blowing up on unknown kwargs
+# --------------------------------------------------------------------
 
 
 async def create_role(
@@ -135,35 +213,31 @@ async def create_role(
             status_code=409, detail=f"Role {payload.role_code} already exists"
         )
 
-    # Validate all privilege codes exist
-    if payload.privilege_codes:
-        found = (
-            (
-                await db.execute(
-                    select(Privilege.privilege_code).where(
-                        Privilege.privilege_code.in_(payload.privilege_codes)
-                    )
-                )
-            )
-            .scalars()
-            .all()
+    code_to_id, missing = await _resolve_codes_to_ids(db, payload.privilege_codes)
+    if missing:
+        raise HTTPException(
+            status_code=400, detail=f"Unknown privileges: {sorted(missing)}"
         )
-        missing = set(payload.privilege_codes) - set(found)
-        if missing:
-            raise HTTPException(
-                status_code=400, detail=f"Unknown privileges: {sorted(missing)}"
-            )
 
-    role = Role(
-        role_code=payload.role_code,
-        name=payload.name,
-        description=payload.description or "",
-    )
+    # Construct Role with ONLY the PK in __init__, then set other attrs defensively
+    # so we don't crash if the Role model doesn't have role_description/description/etc.
+    now_ts = _now()
+    role = Role(role_code=payload.role_code)
+    _set_role_name(role, payload.name)
+    _set_role_description(role, payload.description or "")
+    _set_attr_any(role, False, "is_system_role")
+    _set_attr_any(role, now_ts, "created_at")
     db.add(role)
     await db.flush()
 
-    for pc in payload.privilege_codes:
-        db.add(RolePrivilege(role_code=payload.role_code, privilege_code=pc))
+    for pid in code_to_id.values():
+        rp = RolePrivilege(
+            role_code=payload.role_code,
+            privilege_id=pid,
+            granted_at=now_ts,
+            granted_by_user_id=actor_id,
+        )
+        db.add(rp)
 
     await db.commit()
 
@@ -172,10 +246,7 @@ async def create_role(
         action_type="role_created",
         entity_type="role",
         entity_id=payload.role_code,
-        after_state={
-            "name": payload.name,
-            "privileges": sorted(payload.privilege_codes),
-        },
+        after_state={"name": payload.name, "privileges": sorted(code_to_id.keys())},
         ip_address=ip,
         user_agent=user_agent,
     )
@@ -200,9 +271,17 @@ async def update_role_metadata(
     updates = payload.model_dump(exclude_unset=True)
     if not updates:
         return role
-    before = {k: getattr(role, k) for k in updates.keys()}
-    for k, v in updates.items():
-        setattr(role, k, v)
+
+    before = {"name": _role_name(role), "description": _role_description(role)}
+    after = dict(before)
+
+    if "name" in updates:
+        _set_role_name(role, updates["name"])
+        after["name"] = updates["name"]
+    if "description" in updates:
+        _set_role_description(role, updates["description"])
+        after["description"] = updates["description"]
+
     await db.commit()
     await db.refresh(role)
 
@@ -212,7 +291,7 @@ async def update_role_metadata(
         entity_type="role",
         entity_id=role_code,
         before_state={k: str(v) if v is not None else None for k, v in before.items()},
-        after_state={k: str(v) if v is not None else None for k, v in updates.items()},
+        after_state={k: str(v) if v is not None else None for k, v in after.items()},
         ip_address=ip,
         user_agent=user_agent,
     )
@@ -234,60 +313,39 @@ async def replace_role_privileges(
     if role is None:
         raise HTTPException(status_code=404, detail=f"Role {role_code} not found")
 
-    # Validate all privilege codes
-    found = (
-        (
-            await db.execute(
-                select(Privilege.privilege_code).where(
-                    Privilege.privilege_code.in_(new_privilege_codes)
-                )
-            )
-        )
-        .scalars()
-        .all()
-        if new_privilege_codes
-        else []
-    )
-    missing = set(new_privilege_codes) - set(found)
+    code_to_id, missing = await _resolve_codes_to_ids(db, new_privilege_codes)
     if missing:
         raise HTTPException(
             status_code=400, detail=f"Unknown privileges: {sorted(missing)}"
         )
 
-    # Safety: super_admin must keep role_manage (otherwise nobody can unlock it)
-    if role_code in PROTECTED_ROLE_CODES and "role_manage" not in new_privilege_codes:
+    if role_code in PROTECTED_ROLE_CODES and "role_manage" not in code_to_id:
         raise HTTPException(
             status_code=400,
-            detail=f"Role {role_code} is protected — cannot remove role_manage privilege "
+            detail=f"Role {role_code} is protected — cannot remove role_manage "
             f"(it would lock out role administration permanently).",
         )
 
-    # Snapshot current privileges for audit
-    current_codes = set(
-        (
-            await db.execute(
-                select(RolePrivilege.privilege_code).where(
-                    RolePrivilege.role_code == role_code
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
-    target_codes = set(new_privilege_codes)
-
+    current_codes = await _current_role_codes(db, role_code)
+    target_codes = set(code_to_id.keys())
     added = target_codes - current_codes
     removed = current_codes - target_codes
 
     if not added and not removed:
         return await get_role_with_privileges(db, role_code)
 
-    # Replace: delete all current, insert all target
     await db.execute(
         sql_delete(RolePrivilege).where(RolePrivilege.role_code == role_code)
     )
-    for pc in target_codes:
-        db.add(RolePrivilege(role_code=role_code, privilege_code=pc))
+    now_ts = _now()
+    for pid in code_to_id.values():
+        rp = RolePrivilege(
+            role_code=role_code,
+            privilege_id=pid,
+            granted_at=now_ts,
+            granted_by_user_id=actor_id,
+        )
+        db.add(rp)
 
     await db.commit()
 
@@ -302,7 +360,6 @@ async def replace_role_privileges(
         ip_address=ip,
         user_agent=user_agent,
     )
-
     return await get_role_with_privileges(db, role_code)
 
 
@@ -325,7 +382,6 @@ async def delete_role(
     if role is None:
         raise HTTPException(status_code=404, detail=f"Role {role_code} not found")
 
-    # Refuse if any staff member has this role
     staff_count = (
         await db.execute(
             select(func.count(Account.user_id)).where(Account.role_code == role_code)
@@ -338,11 +394,10 @@ async def delete_role(
             f"Reassign them first.",
         )
 
-    # Delete role_privileges rows then the role
     await db.execute(
         sql_delete(RolePrivilege).where(RolePrivilege.role_code == role_code)
     )
-    snapshot = {"role_code": role.role_code, "name": role.name}
+    snapshot = {"role_code": role.role_code, "name": _role_name(role)}
     await db.delete(role)
     await db.commit()
 

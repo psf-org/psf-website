@@ -38,5 +38,11 @@ class Settings(BaseSettings):
     UPLOAD_ROOT: str = "./uploads"
     SMS_COST_PER_SEGMENT_RWF: int = 20
 
+    INTOUCH_SMS_USERNAME: str = ""
+    INTOUCH_SMS_PASSWORD: str = ""
+    INTOUCH_SMS_SENDER: str = "PSF"
+    INTOUCH_SMS_DLR_URL: str = "http://www.dlrurl.rw/deliversms/"
+    INTOUCH_SMS_API_URL: str = "https://www.intouchsms.co.rw/api/sendsms/.json"
+
 
 settings = Settings()

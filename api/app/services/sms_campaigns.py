@@ -12,9 +12,10 @@ from app.core.config import settings
 
 # Existing SMS sender — used elsewhere for OTP
 try:
-    from app.services.sms import send_sms_intouch
+    from app.services.sms import send_sms_intouch_batch, normalize_to_local
 except ImportError:
-    send_sms_intouch = None
+    send_sms_intouch_batch = None
+    normalize_to_local = None
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +37,11 @@ def _now():
 
 
 def normalize_phone(raw: str) -> str | None:
+    """Delegate to services/sms.normalize_to_local — single source of truth."""
+    """if normalize_to_local is None:
+        return None
+    return normalize_to_local(raw)"""
+
     """Normalize a phone number to '250XXXXXXXXX' (E.164 without +).
     Returns None if the input cannot be normalized to a valid Rwandan mobile.
     """
@@ -342,13 +348,6 @@ async def dispatch_campaign(
             detail=f"Cannot send campaign in status '{c.status}'. Only 'draft' or 'failed' can be (re)dispatched.",
         )
 
-    now_ts = _now()
-    c.status = "sending"
-    c.sent_at = now_ts
-    c.updated_at = now_ts
-    await db.commit()
-
-    # Pull recipients that haven't been sent yet
     pending = (
         (
             await db.execute(
@@ -362,55 +361,112 @@ async def dispatch_campaign(
         .all()
     )
 
-    success = 0
-    failed = 0
-    credits_total = 0
-
-    for r in pending:
-        try:
-            if send_sms_intouch is None:
-                # SMS service not wired — mark as sent for dev, log warning
-                logger.warning(
-                    "services/sms.py not available — marking recipient %s as sent (DEV ONLY)",
-                    r.phone_number,
-                )
-                r.status = "sent"
-                r.external_message_id = f"DEV-{r.recipient_id}"
-            else:
-                result = await send_sms_intouch(r.phone_number, c.message_body)
-                if result.get("ok"):
-                    r.status = "sent"
-                    r.external_message_id = result.get("message_id")
-                    success += 1
-                else:
-                    r.status = "failed"
-                    r.error_message = (result.get("error") or "Unknown error")[:500]
-                    failed += 1
-                    continue
-            r.credits_used = c.segment_count
-            credits_total += c.segment_count
-            r.sent_at = _now()
-            success += 1
-        except Exception as e:
-            logger.exception("SMS dispatch failed for %s", r.phone_number)
-            r.status = "failed"
-            r.error_message = str(e)[:500]
-            failed += 1
-
-    c.total_sent = (c.total_sent or 0) + success
-    c.total_failed = (c.total_failed or 0) + failed
-    c.credits_used = (c.credits_used or 0) + credits_total
-
-    # Status: completed if everything sent, partial-fail if some failed but some sent, failed if all failed
-    if failed == 0:
+    if not pending:
         c.status = "completed"
-    elif success == 0:
-        c.status = "failed"
-    else:
-        c.status = "completed"  # treat as completed with errors; per-recipient detail shows fails
+        c.completed_at = _now()
+        c.updated_at = _now()
+        await db.commit()
+        await db.refresh(c)
+        return c
 
+    now_ts = _now()
+    c.status = "sending"
+    c.sent_at = c.sent_at or now_ts
+    c.updated_at = now_ts
+    for r in pending:
+        r.status = "sending"
+    await db.commit()
+
+    # Build phone list, normalizing each to local format
+    phone_to_recipient: dict[str, SmsCampaignRecipient] = {}
+    for r in pending:
+        local = (
+            normalize_to_local(r.phone_number) if normalize_to_local else r.phone_number
+        )
+        if local is None:
+            r.status = "invalid_phone"
+            r.error_message = f"Could not normalize phone '{r.phone_number}'"
+        else:
+            phone_to_recipient[local] = r
+
+    # Persist invalid_phone markings before sending
+    await db.commit()
+
+    # Aggregate counters
+    success_count = 0
+    failed_count = sum(1 for r in pending if r.status == "invalid_phone")
+    credits_added = 0
+
+    if phone_to_recipient and send_sms_intouch_batch is not None:
+        phone_list = list(phone_to_recipient.keys())
+        try:
+            result = await send_sms_intouch_batch(phone_list, c.message_body)
+        except Exception as e:
+            logger.exception("SMS batch dispatch raised: %s", e)
+            for r in phone_to_recipient.values():
+                r.status = "failed"
+                r.error_message = f"Dispatch exception: {e}"[:500]
+                failed_count += 1
+            result = None
+
+        if result is not None:
+            api_success = result.get("success") is True
+
+            if api_success:
+                # All recipients in the batch are considered sent by InTouch
+                external_id = str(
+                    result.get("response_code")
+                    or result.get("messageid")
+                    or result.get("id")
+                    or ""
+                )
+                ts = _now()
+                for r in phone_to_recipient.values():
+                    r.status = "sent"
+                    r.credits_used = c.segment_count
+                    r.sent_at = ts
+                    r.external_message_id = external_id
+                    success_count += 1
+                    credits_added += c.segment_count
+            else:
+                err_msg = (
+                    result.get("response_message")
+                    or result.get("error")
+                    or result.get("message")
+                    or str(result)[:300]
+                )
+                for r in phone_to_recipient.values():
+                    r.status = "failed"
+                    r.error_message = err_msg[:500]
+                    failed_count += 1
+    elif send_sms_intouch_batch is None:
+        # SMS service not wired — DEV path: mark all as sent
+        logger.warning(
+            "services/sms.py.send_sms_intouch_batch not available — DEV stub"
+        )
+        ts = _now()
+        for r in phone_to_recipient.values():
+            r.status = "sent"
+            r.credits_used = c.segment_count
+            r.sent_at = ts
+            r.external_message_id = f"DEV-{r.recipient_id}"
+            success_count += 1
+            credits_added += c.segment_count
+
+    # Roll up campaign aggregates
+    c.total_sent = (c.total_sent or 0) + success_count
+    c.total_failed = (c.total_failed or 0) + failed_count
+    c.credits_used = (c.credits_used or 0) + credits_added
     c.completed_at = _now()
     c.updated_at = _now()
+
+    if failed_count == 0:
+        c.status = "completed"
+    elif success_count == 0:
+        c.status = "failed"
+    else:
+        c.status = "completed"
+
     await db.commit()
     await db.refresh(c)
 
@@ -421,9 +477,9 @@ async def dispatch_campaign(
         entity_id=str(c.campaign_id),
         after_state={
             "status": c.status,
-            "success": success,
-            "failed": failed,
-            "credits_used_now": credits_total,
+            "success": success_count,
+            "failed": failed_count,
+            "credits_used_now": credits_added,
         },
         ip_address=ip,
         user_agent=user_agent,
