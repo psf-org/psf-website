@@ -19,6 +19,9 @@ from app.api.v1.galleries import router as galleries_router
 from app.api.v1.partners import router as partners_router
 from app.api.v1.sms import router as sms_router
 from app.api.v1.admin_roles import router as admin_roles_router
+from app.api.v1.inbox import public_router as inbox_public_router
+from app.api.v1.inbox import admin_router as inbox_admin_router
+
 
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
@@ -91,6 +94,8 @@ app.include_router(galleries_router, prefix="/api/v1")
 app.include_router(partners_router, prefix="/api/v1")
 app.include_router(sms_router, prefix="/api/v1")
 app.include_router(admin_roles_router, prefix="/api/v1")
+app.include_router(inbox_public_router, prefix="/api/v1")
+app.include_router(inbox_admin_router, prefix="/api/v1")
 
 upload_root = Path(settings.UPLOAD_ROOT).resolve()
 upload_root.mkdir(parents=True, exist_ok=True)

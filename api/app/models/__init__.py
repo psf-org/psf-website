@@ -16,6 +16,7 @@ from app.models.event import Event
 from app.models.gallery import Gallery, GalleryItem
 from app.models.partner import Partner
 from app.models.sms import SmsCampaign, SmsCampaignRecipient
+from app.models.inbox import InboxMessage
 
 __all__ = [
     "Department",
@@ -39,4 +40,5 @@ __all__ = [
     "Partner",
     "SmsCampaign",
     "SmsCampaignRecipient",
+    "InboxMessage",
 ]
