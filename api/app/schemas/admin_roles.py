@@ -19,9 +19,10 @@ class RoleListItem(BaseModel):
     role_code: str
     name: str
     description: str | None
+    hierarchy_level: int = 5
     privilege_count: int
     staff_count: int
-    is_protected: bool  # True for R01 super_admin
+    is_protected: bool
 
     model_config = {"from_attributes": True}
 
@@ -35,6 +36,7 @@ class RoleDetail(BaseModel):
     role_code: str
     name: str
     description: str | None
+    hierarchy_level: int = 5
     is_protected: bool
     staff_count: int
     privileges: list[PrivilegeWithAssignment]
@@ -46,6 +48,7 @@ class RoleCreate(BaseModel):
     role_code: str = Field(min_length=2, max_length=5)
     name: str = Field(min_length=2, max_length=100)
     description: str | None = Field(None, max_length=500)
+    hierarchy_level: int = Field(default=5, ge=0, le=99)
     privilege_codes: list[str] = Field(default_factory=list)
 
     @field_validator("role_code")
@@ -62,9 +65,8 @@ class RoleCreate(BaseModel):
 class RoleUpdate(BaseModel):
     name: str | None = Field(None, min_length=2, max_length=100)
     description: str | None = Field(None, max_length=500)
+    hierarchy_level: int | None = Field(None, ge=0, le=99)
 
 
 class RolePrivilegesReplace(BaseModel):
-    """Bulk replace the set of privileges for a role."""
-
     privilege_codes: list[str]
