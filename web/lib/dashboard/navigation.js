@@ -60,6 +60,11 @@ export const navigationSections = [
         href: "/dashboard/content/partners",
         requires: { privilege: "post_create" },
       },
+      {
+        label: "Top-bar announcements",
+        href: "/dashboard/content/announcements",
+        requires: { privilege: "announcement_manage" },
+      },
     ],
   },
 
