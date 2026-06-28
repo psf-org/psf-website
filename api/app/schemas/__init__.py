@@ -125,6 +125,16 @@ from app.schemas.inbox import (
     TestimonialApprovalRequest,
 )
 
+from app.schemas.announcements import (
+    AnnouncementListItem,
+    AnnouncementListResponse,
+    AnnouncementDetail,
+    AnnouncementCreate,
+    AnnouncementUpdate,
+    AnnouncementStatusUpdate,
+    PublicAnnouncement,
+)
+
 __all__ = [
     "LoginRequest",
     "LoginResponse",
@@ -216,4 +226,11 @@ __all__ = [
     "InboxUpdate",
     "InboxResponseRequest",
     "TestimonialApprovalRequest",
+    "AnnouncementListItem",
+    "AnnouncementListResponse",
+    "AnnouncementDetail",
+    "AnnouncementCreate",
+    "AnnouncementUpdate",
+    "AnnouncementStatusUpdate",
+    "PublicAnnouncement",
 ]
