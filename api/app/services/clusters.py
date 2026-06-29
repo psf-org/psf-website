@@ -504,20 +504,10 @@ async def update_association(
     association_id: int,
     payload,
     actor_id: int,
-    actor_user_id: int,
-    actor_has_cluster_manage: bool,
     ip: str | None,
     user_agent: str | None,
 ) -> Association:
     a = await get_association(db, association_id)
-
-    # Row-level access: cluster_manage privilege OR designated manager
-    if not actor_has_cluster_manage and a.managed_by_user_id != actor_user_id:
-        raise HTTPException(
-            status_code=403,
-            detail="Only the cluster_manage privilege holder or the staff assigned to manage "
-            "this association can edit it.",
-        )
 
     updates = payload.model_dump(exclude_unset=True)
     if not updates:
