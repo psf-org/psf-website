@@ -25,6 +25,8 @@ from app.api.v1.announcements import public_router as announcements_public_route
 from app.api.v1.announcements import admin_router as announcements_admin_router
 from app.api.v1.clusters import public_router as clusters_public_router
 from app.api.v1.clusters import admin_router as clusters_admin_router
+from app.api.v1.public_extras import router as public_extras_router
+
 
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
@@ -103,6 +105,7 @@ app.include_router(announcements_public_router, prefix="/api/v1")
 app.include_router(announcements_admin_router, prefix="/api/v1")
 app.include_router(clusters_public_router, prefix="/api/v1")
 app.include_router(clusters_admin_router, prefix="/api/v1")
+app.include_router(public_extras_router, prefix="/api/v1")
 
 upload_root = Path(settings.UPLOAD_ROOT).resolve()
 upload_root.mkdir(parents=True, exist_ok=True)

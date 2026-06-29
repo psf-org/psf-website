@@ -153,6 +153,14 @@ from app.schemas.clusters import (
     AssociationUpdate,
 )
 
+from app.schemas.public_endpoints import (
+    StatsOverview,
+    PublicTestimonial,
+    PublicTestimonialsResponse,
+    NewsletterSubscribeRequest,
+    NewsletterSubscribeResponse,
+)
+
 __all__ = [
     "LoginRequest",
     "LoginResponse",
@@ -266,4 +274,9 @@ __all__ = [
     "ClusterLeaderUpdate",
     "AssociationCreate",
     "AssociationUpdate",
+    "StatsOverview",
+    "PublicTestimonial",
+    "PublicTestimonialsResponse",
+    "NewsletterSubscribeRequest",
+    "NewsletterSubscribeResponse",
 ]
