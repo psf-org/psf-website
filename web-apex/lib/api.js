@@ -1,0 +1,127 @@
+import { SITE } from "@/config/site";
+
+/** Base fetch wrapper for /api/v1/public/*. Handles JSON, retries, timeouts. */
+async function apiFetch(
+  path,
+  { method = "GET", body, timeout = 12000, revalidate, tags } = {},
+) {
+  const url = `${SITE.apiBase}${path}`;
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeout);
+
+  try {
+    const res = await fetch(url, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: ctrl.signal,
+      // Next.js cache hints
+      next: revalidate !== undefined ? { revalidate, tags } : undefined,
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      const e = new Error(errBody.detail || `HTTP ${res.status}`);
+      e.status = res.status;
+      e.body = errBody;
+      throw e;
+    }
+    return await res.json();
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+// -------------------------------------------------------------
+// Public endpoints — each function pinned to one resource
+// -------------------------------------------------------------
+
+export const api = {
+  // Announcements (Kwibuka top bar)
+  activeAnnouncement: () =>
+    apiFetch("/api/v1/public/announcements/active", {
+      revalidate: 60,
+      tags: ["announcement"],
+    }),
+
+  // Banners (homepage hero slides)
+  banners: (placement = "homepage_hero") =>
+    apiFetch(`/api/v1/public/banners?placement=${placement}`, {
+      revalidate: 300,
+      tags: ["banners"],
+    }),
+
+  // Stats overview
+  statsOverview: () =>
+    apiFetch("/api/v1/public/stats/overview", {
+      revalidate: 3600,
+      tags: ["stats"],
+    }),
+
+  // Clusters
+  clusters: () =>
+    apiFetch("/api/v1/public/clusters", {
+      revalidate: 300,
+      tags: ["clusters"],
+    }),
+  cluster: (slug) =>
+    apiFetch(`/api/v1/public/clusters/${slug}`, {
+      revalidate: 300,
+      tags: [`cluster-${slug}`],
+    }),
+
+  // Posts / news
+  posts: ({ category, limit = 3, order = "published_desc" } = {}) => {
+    const qs = new URLSearchParams();
+    if (category) qs.set("category", category);
+    qs.set("limit", String(limit));
+    qs.set("order", order);
+    return apiFetch(`/api/v1/public/posts?${qs.toString()}`, {
+      revalidate: 300,
+      tags: ["posts"],
+    });
+  },
+  post: (slug) => apiFetch(`/api/v1/public/posts/${slug}`, { revalidate: 300 }),
+
+  // Events
+  events: ({ status = "upcoming", limit = 6 } = {}) => {
+    const qs = new URLSearchParams({ status, limit: String(limit) });
+    return apiFetch(`/api/v1/public/events?${qs.toString()}`, {
+      revalidate: 300,
+      tags: ["events"],
+    });
+  },
+  event: (slug) =>
+    apiFetch(`/api/v1/public/events/${slug}`, { revalidate: 300 }),
+
+  // Partners
+  partners: (placement = "homepage") =>
+    apiFetch(`/api/v1/public/partners?placement=${placement}`, {
+      revalidate: 3600,
+      tags: ["partners"],
+    }),
+
+  // Testimonials
+  testimonials: (limit = 10) =>
+    apiFetch(`/api/v1/public/testimonials?limit=${limit}`, {
+      revalidate: 600,
+      tags: ["testimonials"],
+    }),
+
+  // Newsletter
+  subscribeNewsletter: (payload) =>
+    apiFetch("/api/v1/public/newsletter/subscribe", {
+      method: "POST",
+      body: payload,
+    }),
+
+  // Inbox (contact / feedback submit)
+  submitInbox: (payload) =>
+    apiFetch("/api/v1/public/inbox/contact", { method: "POST", body: payload }),
+
+  // Galleries
+  galleries: ({ limit = 12 } = {}) =>
+    apiFetch(`/api/v1/public/galleries?limit=${limit}`, { revalidate: 600 }),
+};

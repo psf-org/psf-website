@@ -1,0 +1,89 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import '../styles/reset.css';
+@import '../styles/tokens.css';
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-regular);
+  line-height: var(--lh-relaxed);
+  color: var(--psf-ink-800);
+  background: var(--psf-white);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Body wrapper that holds page content + footer at bottom */
+main {
+  flex: 1 0 auto;
+  display: block;
+}
+
+a {
+  color: var(--psf-green-700);
+  transition: color var(--transition-fast);
+}
+a:hover { color: var(--psf-green-800); }
+
+::selection { background: var(--psf-green-200); color: var(--psf-ink-900); }
+
+:focus-visible {
+  outline: 2px solid var(--psf-green-500);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Headings */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-sans);
+  color: var(--psf-ink-900);
+  font-weight: var(--fw-bold);
+}
+h1 { font-size: var(--fs-5xl); line-height: var(--lh-tight); font-weight: var(--fw-black); }
+h2 { font-size: var(--fs-4xl); line-height: var(--lh-snug); }
+h3 { font-size: var(--fs-2xl); line-height: var(--lh-snug); }
+h4 { font-size: var(--fs-lg); line-height: var(--lh-snug); font-weight: var(--fw-semibold); }
+
+@media (max-width: 768px) {
+  h1 { font-size: var(--fs-4xl); }
+  h2 { font-size: var(--fs-3xl); }
+  h3 { font-size: var(--fs-xl); }
+}
+
+/* Body text utility */
+p { line-height: var(--lh-relaxed); }
+p + p { margin-top: var(--s-3); }
+
+/* Tabular numerals for stat counters */
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* Skip-to-content (a11y) */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  background: var(--psf-green-700);
+  color: white;
+  padding: var(--s-2) var(--s-4);
+  border-radius: var(--radius);
+  z-index: var(--z-toast);
+}
+.skip-link:focus { left: 8px; }
