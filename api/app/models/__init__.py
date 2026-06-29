@@ -19,6 +19,7 @@ from app.models.sms import SmsCampaign, SmsCampaignRecipient
 from app.models.inbox import InboxMessage
 from app.models.site_announcement import SiteAnnouncement
 from app.models.cluster import Cluster, ClusterLeader, Association
+from app.models.newsletter_subscriber import NewsletterSubscriber
 
 __all__ = [
     "Department",
@@ -47,4 +48,5 @@ __all__ = [
     "Cluster",
     "ClusterLeader",
     "Association",
+    "NewsletterSubscriber",
 ]
