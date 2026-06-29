@@ -307,23 +307,13 @@ async def associations_update(
     payload: AssociationUpdate,
     request: Request,
     apex_db: AsyncSession = Depends(get_apex_db),
-    actor: Account = Depends(get_current_user_default := None),
+    actor: Account = Depends(require_privilege("cluster_manage")),
 ):
-    # We need actor + their privilege list for row-level checks
-    from app.api.deps import get_current_user
-    from app.services.rbac import get_user_privileges
-
-    actor = await get_current_user(request)
-    privileges = await get_user_privileges(actor.user_id)
-    has_cluster_manage = "cluster_manage" in privileges
-
     a = await update_association(
         apex_db,
         association_id=association_id,
         payload=payload,
         actor_id=actor.user_id,
-        actor_user_id=actor.user_id,
-        actor_has_cluster_manage=has_cluster_manage,
         ip=get_client_ip(request),
         user_agent=request.headers.get("user-agent"),
     )

@@ -65,6 +65,11 @@ export const navigationSections = [
         href: "/dashboard/content/announcements",
         requires: { privilege: "announcement_manage" },
       },
+      {
+        label: "Clusters",
+        href: "/dashboard/content/clusters",
+        requires: { privilege: "cluster_manage" },
+      },
     ],
   },
 
