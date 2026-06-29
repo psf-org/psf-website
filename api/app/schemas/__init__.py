@@ -135,6 +135,24 @@ from app.schemas.announcements import (
     PublicAnnouncement,
 )
 
+from app.schemas.clusters import (
+    PublicAssociation,
+    PublicClusterLeader,
+    PublicClusterDetail,
+    PublicClusterListItem,
+    PublicClustersResponse,
+    AdminClusterListItem,
+    AdminClusterListResponse,
+    AdminClusterLeader,
+    AdminAssociation,
+    AdminClusterDetail,
+    ClusterUpdate,
+    ClusterLeaderCreate,
+    ClusterLeaderUpdate,
+    AssociationCreate,
+    AssociationUpdate,
+)
+
 __all__ = [
     "LoginRequest",
     "LoginResponse",
@@ -233,4 +251,19 @@ __all__ = [
     "AnnouncementUpdate",
     "AnnouncementStatusUpdate",
     "PublicAnnouncement",
+    "PublicAssociation",
+    "PublicClusterLeader",
+    "PublicClusterDetail",
+    "PublicClusterListItem",
+    "PublicClustersResponse",
+    "AdminClusterListItem",
+    "AdminClusterListResponse",
+    "AdminClusterLeader",
+    "AdminAssociation",
+    "AdminClusterDetail",
+    "ClusterUpdate",
+    "ClusterLeaderCreate",
+    "ClusterLeaderUpdate",
+    "AssociationCreate",
+    "AssociationUpdate",
 ]

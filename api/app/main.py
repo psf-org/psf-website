@@ -23,7 +23,8 @@ from app.api.v1.inbox import public_router as inbox_public_router
 from app.api.v1.inbox import admin_router as inbox_admin_router
 from app.api.v1.announcements import public_router as announcements_public_router
 from app.api.v1.announcements import admin_router as announcements_admin_router
-
+from app.api.v1.clusters import public_router as clusters_public_router
+from app.api.v1.clusters import admin_router as clusters_admin_router
 
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
@@ -100,6 +101,8 @@ app.include_router(inbox_public_router, prefix="/api/v1")
 app.include_router(inbox_admin_router, prefix="/api/v1")
 app.include_router(announcements_public_router, prefix="/api/v1")
 app.include_router(announcements_admin_router, prefix="/api/v1")
+app.include_router(clusters_public_router, prefix="/api/v1")
+app.include_router(clusters_admin_router, prefix="/api/v1")
 
 upload_root = Path(settings.UPLOAD_ROOT).resolve()
 upload_root.mkdir(parents=True, exist_ok=True)
