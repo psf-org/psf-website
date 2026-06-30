@@ -1,0 +1,51 @@
+.ann-bar {
+  background: linear-gradient(90deg, #0a1f0e, #1a2e1a 50%, #0a1f0e);
+  color: #e5e7eb;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.ann-bar__inner {
+  max-width: var(--container-wide);
+  margin: 0 auto;
+  padding: 10px var(--container-padding-x);
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-height: 56px;
+}
+.ann-bar__icon { font-size: 22px; line-height: 1; }
+.ann-bar__main { flex: 1; min-width: 0; }
+.ann-bar__title {
+  font-family: 'Inter', serif;
+  font-style: italic;
+  font-size: 16px;
+  letter-spacing: 0.02em;
+}
+.ann-bar__title strong { font-style: normal; font-weight: 700; letter-spacing: 0.18em; }
+.ann-bar__subtitle { opacity: 0.85; font-size: 12px; letter-spacing: 0.15em; text-transform: uppercase; }
+.ann-bar__tagline { font-size: 12px; font-style: italic; opacity: 0.75; margin-top: 2px; }
+
+.ann-bar__countdown {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 4px 14px; border-left: 1px solid rgba(255,255,255,0.15); border-right: 1px solid rgba(255,255,255,0.15);
+}
+.ann-bar__countdown-num { font-size: 24px; font-weight: 800; line-height: 1; }
+.ann-bar__countdown-label { font-size: 9px; letter-spacing: 0.15em; opacity: 0.8; margin-top: 2px; }
+
+.ann-bar__cta {
+  background: var(--psf-orange);
+  color: white;
+  padding: 6px 14px;
+  border-radius: var(--radius);
+  font-weight: 600;
+  font-size: 12px;
+  transition: background var(--transition-fast);
+}
+.ann-bar__cta:hover { background: var(--psf-orange-hover); color: white; }
+
+@media (max-width: 768px) {
+  .ann-bar__inner { padding: 8px 16px; gap: 12px; min-height: 48px; }
+  .ann-bar__title { font-size: 14px; }
+  .ann-bar__subtitle, .ann-bar__tagline { display: none; }
+  .ann-bar__countdown-num { font-size: 18px; }
+}

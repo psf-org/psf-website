@@ -1,6 +1,13 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     reactStrictMode: true,
+
+    // Disable barrel-optimization for known-problematic packages.
+    // (We removed lucide-react entirely from Icon.jsx, but this is belt-and-suspenders.)
+    experimental: {
+        optimizePackageImports: [],
+    },
+
     images: {
         remotePatterns: [
             { protocol: "https", hostname: "accounts.psf.org.rw" },
@@ -8,9 +15,9 @@ const nextConfig = {
             { protocol: "http", hostname: "localhost" },
         ],
     },
+
     async rewrites() {
         return [
-            // Local dev convenience: proxy /api/v1/* to the FastAPI backend
             {
                 source: "/api/v1/:path*",
                 destination: "http://127.0.0.1:8000/api/v1/:path*",
