@@ -20,7 +20,10 @@ from app.schemas import (
     ClusterLeaderUpdate,
     AssociationCreate,
     AssociationUpdate,
+    RequestAssociationsRequest,
+    RequestAssociationsResponse,
 )
+
 from app.services.clusters import (
     list_clusters_admin,
     get_cluster,
@@ -38,6 +41,7 @@ from app.services.clusters import (
     delete_association,
     fetch_public_clusters,
     fetch_public_cluster_detail,
+    request_associations_list,
 )
 from app.services.images import process_image, ImageException, ALLOWED_MIME
 from app.services.rbac import get_user_privileges
@@ -340,3 +344,22 @@ async def associations_delete(
         user_agent=request.headers.get("user-agent"),
     )
     return None
+
+
+@public_router.post(
+    "/{slug}/request-associations", response_model=RequestAssociationsResponse
+)
+async def request_associations_endpoint(
+    slug: str,
+    payload: RequestAssociationsRequest,
+    request: Request,
+    apex_db: AsyncSession = Depends(get_apex_db),
+):
+    result = await request_associations_list(
+        apex_db,
+        slug=slug,
+        payload=payload,
+        ip_address=get_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
+    )
+    return RequestAssociationsResponse(**result)

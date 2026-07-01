@@ -304,3 +304,17 @@ class AssociationUpdate(BaseModel):
         if v not in VALID_ASSOC_STATUSES:
             raise ValueError(f"status must be one of {sorted(VALID_ASSOC_STATUSES)}")
         return v
+
+
+class RequestAssociationsRequest(BaseModel):
+    requester_name: str = Field(min_length=2, max_length=200)
+    requester_email: EmailStr
+    organization: str | None = Field(None, max_length=200)
+    purpose: str = Field(min_length=10, max_length=2000)
+    phone: str | None = Field(None, max_length=50)
+
+
+class RequestAssociationsResponse(BaseModel):
+    ok: bool
+    message: str
+    request_id: int | None = None
