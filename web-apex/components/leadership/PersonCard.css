@@ -1,0 +1,52 @@
+.pc {
+  background: white;
+  border-radius: var(--radius-lg);
+  border: 2px solid var(--psf-orange-100);
+  padding: var(--s-5) var(--s-4);
+  text-align: center;
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+.pc:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--psf-orange);
+}
+
+.pc__photo-wrap { margin-bottom: var(--s-3); display: flex; justify-content: center; }
+.pc__photo {
+  width: 130px; height: 130px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px dashed var(--psf-ink-200);
+  padding: 4px;
+  background: white;
+}
+.pc__photo--blank {
+  display: flex; align-items: center; justify-content: center;
+  background: var(--psf-ink-100);
+}
+
+.pc__name {
+  color: var(--psf-green-700);
+  font-size: var(--fs-base);
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.pc__position {
+  font-size: 13px;
+  color: var(--psf-ink-600);
+}
+.pc__bio {
+  margin-top: var(--s-3);
+  font-size: 13px;
+  color: var(--psf-ink-700);
+  line-height: 1.5;
+}
+
+/* Highlighted variant for CEO */
+.pc--featured {
+  border: 2px solid var(--psf-green-500);
+  background: linear-gradient(180deg, var(--psf-green-50), white);
+}
+.pc--featured .pc__photo { border-color: var(--psf-green-500); }
+.pc--featured .pc__name { font-size: var(--fs-lg); }
