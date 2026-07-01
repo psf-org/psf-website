@@ -682,3 +682,89 @@ async def fetch_public_cluster_detail(db: AsyncSession, slug: str) -> dict:
         "associations_publicly_visible": c.associations_publicly_visible,
         "associations": list(associations_public),
     }
+
+
+async def request_associations_list(
+    db: AsyncSession,
+    *,
+    slug: str,
+    payload,
+    ip_address: str | None,
+    user_agent: str | None,
+) -> dict:
+    """
+    Visitor requests the association list for a cluster whose associations
+    are not publicly visible. Routes an inbox message to the cluster's
+    current leader so they can decide what (if anything) to share back.
+    """
+    from app.models.inbox import (
+        InboxMessage,
+    )  # adjust import path to match your inbox module
+
+    cluster = await get_cluster_by_slug(db, slug)
+    if cluster.status != "active":
+        raise HTTPException(status_code=404, detail="Cluster not available")
+
+    # If the list IS already public, redirect logically — return ok with hint
+    if cluster.associations_publicly_visible:
+        return {
+            "ok": True,
+            "message": "This cluster's associations are publicly listed below — no request needed.",
+            "request_id": None,
+        }
+
+    # Find current leader to route to
+    current = await get_current_leader(db, cluster.cluster_id)
+    routed_to = current.staff_user_id if current else None
+    routed_name = current.staff_name_cached if current else None
+
+    body = (
+        f"Visitor is requesting the list of associations under the "
+        f"{cluster.name_en} cluster.\n\n"
+        f"REQUESTER: {payload.requester_name}\n"
+        f"EMAIL: {payload.requester_email}\n"
+        f"PHONE: {payload.phone or '—'}\n"
+        f"ORGANIZATION: {payload.organization or '—'}\n\n"
+        f"PURPOSE / CONTEXT:\n{payload.purpose}\n\n"
+        f"--\n"
+        f"Decide what to share: respond directly via email, or contact the "
+        f"requester through your preferred channel. You may also choose to "
+        f"flip the cluster's 'Associations publicly visible' toggle if the "
+        f"list should be open to everyone going forward."
+    )
+
+    now = datetime.now(timezone.utc)
+    msg = InboxMessage(
+        submitter_name=payload.requester_name,
+        submitter_email=payload.requester_email,
+        submitter_phone=payload.phone,
+        submitter_organization=payload.organization,
+        subject=f"[Cluster] Associations list request — {cluster.name_en}",
+        body=body,
+        category="contact",
+        service_category="cluster_request",
+        status="new",
+        priority="normal",
+        routed_to_user_id=routed_to,
+        routed_to_name_cached=routed_name,
+        source_url=f"/clusters/{slug}",
+        ip_address=ip_address,
+        user_agent=user_agent,
+        extra_metadata={
+            "cluster_id": cluster.cluster_id,
+            "cluster_slug": cluster.slug,
+            "request_type": "associations_list",
+        },
+        submitted_at=now,
+        created_at=now,
+        updated_at=now,
+    )
+    db.add(msg)
+    await db.commit()
+    await db.refresh(msg)
+
+    return {
+        "ok": True,
+        "message": "Your request has been sent. The cluster lead will respond directly to your email.",
+        "request_id": msg.message_id,
+    }
