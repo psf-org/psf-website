@@ -124,4 +124,11 @@ export const api = {
   // Galleries
   galleries: ({ limit = 12 } = {}) =>
     apiFetch(`/api/v1/public/galleries?limit=${limit}`, { revalidate: 600 }),
+
+  // In the `api` object literal:
+  requestClusterAssociations: (slug, payload) =>
+    apiFetch(`/api/v1/public/clusters/${slug}/request-associations`, {
+      method: "POST",
+      body: payload,
+    }),
 };
