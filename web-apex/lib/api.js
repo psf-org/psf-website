@@ -131,4 +131,14 @@ export const api = {
       method: "POST",
       body: payload,
     }),
+
+  events: ({ status = "upcoming", limit = 20, eventType, series } = {}) => {
+    const qs = new URLSearchParams({ status, limit: String(limit) });
+    if (eventType) qs.set("event_type", eventType);
+    if (series) qs.set("series", series);
+    return apiFetch(`/api/v1/public/events?${qs.toString()}`, {
+      revalidate: 300,
+      tags: ["events"],
+    });
+  },
 };
