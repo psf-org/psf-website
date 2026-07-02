@@ -14,7 +14,11 @@ from app.api.v1.audit import router as audit_router
 from app.api.v1.articles import router as content_router
 from app.api.v1.newsletters import router as newsletters_router
 from app.api.v1.banners import router as banners_router
-from app.api.v1.events import router as events_router
+from app.api.v1.events import (
+    router as events_router,
+    public_router as events_public_router,
+)
+
 from app.api.v1.galleries import router as galleries_router
 from app.api.v1.partners import router as partners_router
 from app.api.v1.sms import router as sms_router
@@ -27,7 +31,6 @@ from app.api.v1.clusters import public_router as clusters_public_router
 from app.api.v1.clusters import admin_router as clusters_admin_router
 from app.api.v1.public_extras import router as public_extras_router
 from app.api.v1.public_homepage import router as public_homepage_router
-
 
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
@@ -96,6 +99,8 @@ app.include_router(content_router, prefix="/api/v1")
 app.include_router(newsletters_router, prefix="/api/v1")
 app.include_router(banners_router, prefix="/api/v1")
 app.include_router(events_router, prefix="/api/v1")
+app.include_router(events_public_router, prefix="/api/v1")
+
 app.include_router(galleries_router, prefix="/api/v1")
 app.include_router(partners_router, prefix="/api/v1")
 app.include_router(sms_router, prefix="/api/v1")

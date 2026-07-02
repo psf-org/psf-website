@@ -64,12 +64,17 @@ from app.schemas.banners import (
 )
 
 from app.schemas.events import (
+    # Admin
     EventListItem,
     EventListResponse,
     EventDetail,
     EventCreate,
     EventUpdate,
     EventStatusUpdate,
+    # Public (new)
+    PublicEventSummary,
+    PublicEventDetail,
+    PublicEventsResponse,
 )
 
 from app.schemas.galleries import (

@@ -1,9 +1,7 @@
 from datetime import datetime
-
-from sqlalchemy import String, Integer, Boolean, DateTime, Text, BigInteger
+from sqlalchemy import String, Boolean, DateTime, Text, BigInteger
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
-
 from app.db.apex_base import ApexBase
 
 
@@ -13,44 +11,57 @@ class Event(ApexBase):
     event_id: Mapped[int] = mapped_column(primary_key=True)
     slug: Mapped[str] = mapped_column(String(200), unique=True, nullable=False)
 
+    # Multilang title / subtitle / description / body
     title_en: Mapped[str] = mapped_column(String(300), nullable=False)
     title_rw: Mapped[str | None] = mapped_column(String(300))
     title_fr: Mapped[str | None] = mapped_column(String(300))
+
+    subtitle_en: Mapped[str | None] = mapped_column(String(500))
+    subtitle_rw: Mapped[str | None] = mapped_column(String(500))
+    subtitle_fr: Mapped[str | None] = mapped_column(String(500))
 
     description_en: Mapped[str | None] = mapped_column(Text)
     description_rw: Mapped[str | None] = mapped_column(Text)
     description_fr: Mapped[str | None] = mapped_column(Text)
 
-    # Location: single field, NOT multilang (venues have one canonical name)
+    body_en: Mapped[str | None] = mapped_column(Text)
+    body_rw: Mapped[str | None] = mapped_column(Text)
+    body_fr: Mapped[str | None] = mapped_column(Text)
+
+    # Categorization
+    event_type: Mapped[str] = mapped_column(String(30), nullable=False, default="other")
+    series: Mapped[str | None] = mapped_column(String(50))
+
+    # Timing — REAL column names
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    # Location — REAL column names
     location_name: Mapped[str | None] = mapped_column(String(300))
     location_address: Mapped[str | None] = mapped_column(String(500))
 
-    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    is_all_day: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Contact
+    contact_email: Mapped[str | None] = mapped_column(String(200))
 
-    cover_image_path: Mapped[str | None] = mapped_column(String(500))
-    cover_image_alt_en: Mapped[str | None] = mapped_column(String(300))
-
-    registration_required: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False
-    )
+    # Registration
     registration_url: Mapped[str | None] = mapped_column(String(500))
-    attendee_capacity: Mapped[int | None] = mapped_column(Integer)
 
+    # Media
+    cover_image_path: Mapped[str | None] = mapped_column(String(500))
+
+    # Lifecycle
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")
-    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-
-    author_user_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    author_name_cached: Mapped[str | None] = mapped_column(String(300))
-
-    view_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     is_featured: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    ai_indexable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    is_public_visible: Mapped[bool] = mapped_column(
+    is_publicly_visible: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True
     )
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
+    # Author
+    author_user_id: Mapped[int | None] = mapped_column(BigInteger)
+    author_name_cached: Mapped[str | None] = mapped_column(String(200))
+
+    # Metadata & audit
     extra_metadata: Mapped[dict] = mapped_column(
         "metadata", JSONB, nullable=False, default=dict
     )
