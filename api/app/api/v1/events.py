@@ -6,12 +6,17 @@ from app.db.session import get_db
 from app.api.deps import get_current_user, require_privilege, get_client_ip
 from app.models import Account
 from app.schemas import (
+    # Admin
     EventListItem,
     EventListResponse,
     EventDetail,
     EventCreate,
     EventUpdate,
     EventStatusUpdate,
+    # Public
+    PublicEventSummary,
+    PublicEventDetail,
+    PublicEventsResponse,
 )
 from app.services.events import (
     list_events,
@@ -21,9 +26,16 @@ from app.services.events import (
     set_cover_image,
     change_status,
     delete_event,
+    list_public_events,
+    get_public_event_by_slug,
 )
 from app.services.images import process_image, ImageException, ALLOWED_MIME
 from app.services.rbac import get_user_privileges
+
+
+# ==========================================================
+# Admin router — original /content/events endpoints
+# ==========================================================
 
 router = APIRouter(prefix="/content", tags=["content"])
 
@@ -70,7 +82,8 @@ async def create(
         apex_db,
         payload=payload,
         author_user_id=actor.user_id,
-        author_name_cached=actor.full_name,
+        author_name_cached=getattr(actor, "full_name", None)
+        or getattr(actor, "email", None),
         ip=get_client_ip(request),
         user_agent=request.headers.get("user-agent"),
     )
@@ -97,7 +110,7 @@ async def update(
 
 
 @router.post("/events/{event_id}/cover-image", response_model=EventDetail)
-async def upload_cover(
+async def cover_image(
     event_id: int,
     request: Request,
     file: UploadFile = File(...),
@@ -107,7 +120,7 @@ async def upload_cover(
     if file.content_type not in ALLOWED_MIME:
         raise HTTPException(
             status_code=400,
-            detail=f"Unsupported MIME. Allowed: {', '.join(sorted(ALLOWED_MIME))}",
+            detail=f"Unsupported image type. Allowed: {', '.join(sorted(ALLOWED_MIME))}",
         )
     file_bytes = await file.read()
     try:
@@ -168,3 +181,42 @@ async def delete(
         user_agent=request.headers.get("user-agent"),
     )
     return None
+
+
+# ==========================================================
+# Public router — new /public/events endpoints
+# ==========================================================
+
+public_router = APIRouter(prefix="/public/events", tags=["events-public"])
+
+
+@public_router.get("", response_model=PublicEventsResponse)
+async def public_list(
+    status: str = Query("all", pattern="^(all|upcoming|past|featured)$"),
+    event_type: str | None = Query(None),
+    series: str | None = Query(None),
+    featured: bool = Query(False),
+    limit: int = Query(50, ge=1, le=200),
+    apex_db: AsyncSession = Depends(get_apex_db),
+):
+    items = await list_public_events(
+        apex_db,
+        status=status,
+        event_type=event_type,
+        series=series,
+        featured_only=featured,
+        limit=limit,
+    )
+    return PublicEventsResponse(
+        items=[PublicEventSummary.model_validate(e) for e in items],
+        total=len(items),
+    )
+
+
+@public_router.get("/{slug}", response_model=PublicEventDetail)
+async def public_detail(
+    slug: str,
+    apex_db: AsyncSession = Depends(get_apex_db),
+):
+    e = await get_public_event_by_slug(apex_db, slug)
+    return PublicEventDetail.model_validate(e)
