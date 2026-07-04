@@ -18,6 +18,8 @@ from app.api.v1.events import (
     router as events_router,
     public_router as events_public_router,
 )
+from app.api.v1.analytics import router as analytics_router
+
 
 from app.api.v1.galleries import router as galleries_router
 from app.api.v1.partners import router as partners_router
@@ -113,6 +115,7 @@ app.include_router(clusters_public_router, prefix="/api/v1")
 app.include_router(clusters_admin_router, prefix="/api/v1")
 app.include_router(public_extras_router, prefix="/api/v1")
 app.include_router(public_homepage_router, prefix="/api/v1")
+app.include_router(analytics_router, prefix="/api/v1")
 
 
 upload_root = Path(settings.UPLOAD_ROOT).resolve()
