@@ -114,6 +114,18 @@ export const navigationSections = [
       },
     ],
   },
+
+  {
+    group: "Analytics",
+    privilege: "analytics_view",
+    items: [
+      {
+        label: "Page views",
+        href: "/dashboard/analytics/views",
+        icon: "BarChart3",
+      },
+    ],
+  },
 ];
 
 export function isItemVisible(item, user) {

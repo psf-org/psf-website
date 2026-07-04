@@ -168,6 +168,17 @@ from app.schemas.public_endpoints import (
     NewsletterSubscribeResponse,
 )
 
+from app.schemas.analytics import (
+    TrackViewRequest,
+    TrackViewResponse,
+    AnalyticsOverview,
+    TopPage,
+    DailyViews,
+    CountryBreakdown,
+    DeviceBreakdown,
+    AnalyticsReport,
+)
+
 __all__ = [
     "LoginRequest",
     "LoginResponse",
@@ -288,4 +299,12 @@ __all__ = [
     "PublicTestimonialsResponse",
     "NewsletterSubscribeRequest",
     "NewsletterSubscribeResponse",
+    "TrackViewRequest",
+    "TrackViewResponse",
+    "AnalyticsOverview",
+    "TopPage",
+    "DailyViews",
+    "CountryBreakdown",
+    "DeviceBreakdown",
+    "AnalyticsReport",
 ]

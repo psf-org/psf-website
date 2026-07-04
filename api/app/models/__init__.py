@@ -20,6 +20,8 @@ from app.models.inbox import InboxMessage
 from app.models.site_announcement import SiteAnnouncement
 from app.models.cluster import Cluster, ClusterLeader, Association
 from app.models.newsletter_subscriber import NewsletterSubscriber
+from app.models.page_view import PageView
+
 
 __all__ = [
     "Department",
@@ -49,4 +51,5 @@ __all__ = [
     "ClusterLeader",
     "Association",
     "NewsletterSubscriber",
+    "PageView",
 ]
