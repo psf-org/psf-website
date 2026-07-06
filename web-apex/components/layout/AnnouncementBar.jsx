@@ -8,32 +8,31 @@ export default async function AnnouncementBar() {
   } catch {
     return null;
   }
-  if (!ann || !ann.title) return null;
+  if (!ann || !(ann.title_en || ann.title)) return null;
 
+  const label = ann.title_en || ann.title;
+  const isKwibuka = ann.codename === "commemoration";
   const variant = ann.layout_variant || "A";
 
   return (
-    <div className="ann-bar" data-variant={variant}>
+    <div
+      className="ann-bar"
+      data-variant={variant}
+      data-kwibuka={isKwibuka ? "true" : "false"}
+    >
       <div className="ann-bar__inner">
-        {ann.codename === "commemoration" && (
-          <div className="ann-bar__icon" aria-hidden="true">
+        {isKwibuka && (
+          <span className="ann-bar__flame" aria-hidden="true">
             🕯️
-          </div>
+          </span>
         )}
-        <div className="ann-bar__main">
-          <div className="ann-bar__title">
-            <strong>{ann.title_en || ann.title}</strong>
-            {ann.subtitle_en && (
-              <span className="ann-bar__subtitle"> — {ann.subtitle_en}</span>
-            )}
-          </div>
-          {ann.tagline_en && (
-            <div className="ann-bar__tagline">{ann.tagline_en}</div>
-          )}
-        </div>
+
+        <span className="ann-bar__label">{label}</span>
+
         {ann.countdown_target_at && (
           <CountdownPill targetIso={ann.countdown_target_at} />
         )}
+
         {ann.cta_label && ann.cta_url && (
           <a
             className="ann-bar__cta"
@@ -54,10 +53,5 @@ function CountdownPill({ targetIso }) {
   const diff = target.getTime() - Date.now();
   if (diff <= 0) return null;
   const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
-  return (
-    <div className="ann-bar__countdown">
-      <div className="ann-bar__countdown-num">{days}</div>
-      <div className="ann-bar__countdown-label">DAYS LEFT</div>
-    </div>
-  );
+  return <span className="ann-bar__days">{days}d</span>;
 }

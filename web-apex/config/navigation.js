@@ -60,6 +60,7 @@ export const TOP_NAV = [
           { label: "RITF Expo", href: "/events/ritf-expo" },
           { label: "GBF", href: "/events/gbf" },
           { label: "Calendar", href: "/events/calendar" },
+          { label: "Trade Missions", href: "/trade-missions" },
         ],
       },
     ],

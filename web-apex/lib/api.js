@@ -73,17 +73,27 @@ export const api = {
     }),
 
   // Posts / news
-  posts: ({ category, limit = 3, order = "published_desc" } = {}) => {
+  // posts
+  posts: ({ category, limit = 10, order } = {}) => {
     const qs = new URLSearchParams();
     if (category) qs.set("category", category);
-    qs.set("limit", String(limit));
-    qs.set("order", order);
-    return apiFetch(`/api/v1/public/posts?${qs.toString()}`, {
+    if (limit) qs.set("limit", String(limit));
+    if (order) qs.set("order", order);
+    const q = qs.toString();
+    return apiFetch(`/api/v1/public/posts${q ? `?${q}` : ""}`, {
       revalidate: 300,
       tags: ["posts"],
     });
   },
-  post: (slug) => apiFetch(`/api/v1/public/posts/${slug}`, { revalidate: 300 }),
+  post: (slug) =>
+    apiFetch(`/api/v1/public/posts/${slug}`, {
+      revalidate: 300,
+      tags: [`post-${slug}`],
+    }),
+
+  // inbox
+  submitInbox: (payload) =>
+    apiFetch("/api/v1/public/inbox/contact", { method: "POST", body: payload }),
 
   // Events
   events: ({ status = "upcoming", limit = 6 } = {}) => {
@@ -141,4 +151,47 @@ export const api = {
       tags: ["events"],
     });
   },
+
+  tradeMissions: ({ status } = {}) => {
+    const qs = new URLSearchParams();
+    if (status) qs.set("status", status);
+    const q = qs.toString();
+    return apiFetch(`/api/v1/public/trade-missions${q ? `?${q}` : ""}`, {
+      revalidate: 300,
+      tags: ["trade-missions"],
+    });
+  },
+  tradeMission: (slug) =>
+    apiFetch(`/api/v1/public/trade-missions/${slug}`, {
+      revalidate: 300,
+      tags: [`trade-mission-${slug}`],
+    }),
+
+  registerTradeMissionInterest: (slug, payload) =>
+    apiFetch(`/api/v1/public/trade-missions/${slug}/register-interest`, {
+      method: "POST",
+      body: payload,
+    }),
+
+  // posts
+  posts: ({ category, limit = 10, order } = {}) => {
+    const qs = new URLSearchParams();
+    if (category) qs.set("category", category);
+    if (limit) qs.set("limit", String(limit));
+    if (order) qs.set("order", order);
+    const q = qs.toString();
+    return apiFetch(`/api/v1/public/posts${q ? `?${q}` : ""}`, {
+      revalidate: 300,
+      tags: ["posts"],
+    });
+  },
+  post: (slug) =>
+    apiFetch(`/api/v1/public/posts/${slug}`, {
+      revalidate: 300,
+      tags: [`post-${slug}`],
+    }),
+
+  // inbox
+  submitInbox: (payload) =>
+    apiFetch("/api/v1/public/inbox/contact", { method: "POST", body: payload }),
 };
