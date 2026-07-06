@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import select, func, update as sql_update
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException
 
@@ -26,8 +26,7 @@ async def list_banners(
         .scalars()
         .all()
     )
-    total = (await db.execute(select(func.count(Banner.banner_id)))).scalar_one()
-    return list(rows), total
+    return rows, len(rows)
 
 
 async def get_banner(db: AsyncSession, banner_id: int) -> Banner:
@@ -45,25 +44,31 @@ async def create_banner(
     image_path: str,
     title_en: str | None,
     subtitle_en: str | None,
+    placement: str,
     actor_id: int,
     ip: str | None,
     user_agent: str | None,
 ) -> Banner:
-    now_ts = _now()
-    # New banner goes to the end of the order
-    max_order = (
-        await db.execute(select(func.coalesce(func.max(Banner.display_order), -1)))
-    ).scalar_one()
+    # New banners go to the end of their placement group
+    existing = (
+        await db.execute(
+            select(Banner.display_order)
+            .where(Banner.placement == placement)
+            .order_by(Banner.display_order.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    next_order = (existing or 0) + 1
 
     b = Banner(
         image_path=image_path,
-        title_en=title_en,
-        subtitle_en=subtitle_en,
-        display_order=max_order + 1,
+        title_en=title_en or None,
+        subtitle_en=subtitle_en or None,
+        placement=placement,
+        display_order=next_order,
         is_active=True,
-        extra_metadata={},
-        created_at=now_ts,
-        updated_at=now_ts,
+        created_at=_now(),
+        updated_at=_now(),
     )
     db.add(b)
     await db.commit()
@@ -74,10 +79,11 @@ async def create_banner(
         action_type="banner_created",
         entity_type="banner",
         entity_id=str(b.banner_id),
+        before_state={},
         after_state={
-            "image_path": image_path,
-            "title_en": title_en,
-            "display_order": b.display_order,
+            "title_en": b.title_en,
+            "image_path": b.image_path,
+            "placement": b.placement,
         },
         ip_address=ip,
         user_agent=user_agent,
@@ -95,11 +101,10 @@ async def update_banner(
     user_agent: str | None,
 ) -> Banner:
     b = await get_banner(db, banner_id)
-    updates = payload.model_dump(exclude_unset=True)
-    if not updates:
-        return b
 
+    updates = payload.model_dump(exclude_unset=True)
     before = {k: getattr(b, k) for k in updates.keys()}
+
     for k, v in updates.items():
         setattr(b, k, v)
     b.updated_at = _now()
@@ -191,7 +196,6 @@ async def reorder_banner(
     my_order = b.display_order
 
     if direction == "up":
-        # Find the row with the next-lower display_order
         neighbour = (
             await db.execute(
                 select(Banner)
@@ -211,11 +215,9 @@ async def reorder_banner(
         ).scalar_one_or_none()
 
     if neighbour is None:
-        # Already at the edge — no-op
         rows, _ = await list_banners(db)
         return rows
 
-    # Swap
     b.display_order, neighbour.display_order = neighbour.display_order, my_order
     now_ts = _now()
     b.updated_at = now_ts
@@ -262,6 +264,24 @@ async def delete_banner(
         entity_type="banner",
         entity_id=str(banner_id),
         before_state=snapshot,
+        after_state={},
         ip_address=ip,
         user_agent=user_agent,
     )
+
+
+# ==========================================================
+# Public — anonymous carousel query (web-apex)
+# ==========================================================
+
+
+async def list_public_banners(
+    db: AsyncSession, *, placement: str = "homepage_hero"
+) -> list[Banner]:
+    q = (
+        select(Banner)
+        .where(Banner.placement == placement)
+        .where(Banner.is_active.is_(True))
+        .order_by(Banner.display_order.asc(), Banner.banner_id.asc())
+    )
+    return (await db.execute(q)).scalars().all()

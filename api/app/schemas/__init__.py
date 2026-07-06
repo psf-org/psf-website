@@ -61,7 +61,10 @@ from app.schemas.banners import (
     BannerDetail,
     BannerUpdate,
     BannerReorderRequest,
+    PublicBanner,
+    PublicBannersResponse,
 )
+
 
 from app.schemas.events import (
     # Admin
@@ -179,6 +182,16 @@ from app.schemas.analytics import (
     AnalyticsReport,
 )
 
+from app.schemas.trade_missions import (
+    TradeMissionCreate,
+    TradeMissionUpdate,
+    AdminTradeMission,
+    PublicTradeMissionSummary,
+    PublicTradeMissionDetail,
+    RegisterInterestRequest,
+    RegisterInterestResponse,
+)
+
 __all__ = [
     "LoginRequest",
     "LoginResponse",
@@ -226,6 +239,8 @@ __all__ = [
     "BannerDetail",
     "BannerUpdate",
     "BannerReorderRequest",
+    "PublicBanner",
+    "PublicBannersResponse",
     "EventListItem",
     "EventListResponse",
     "EventDetail",
@@ -307,4 +322,11 @@ __all__ = [
     "CountryBreakdown",
     "DeviceBreakdown",
     "AnalyticsReport",
+    "TradeMissionCreate",
+    "TradeMissionUpdate",
+    "AdminTradeMission",
+    "PublicTradeMissionSummary",
+    "PublicTradeMissionDetail",
+    "RegisterInterestRequest",
+    "RegisterInterestResponse",
 ]

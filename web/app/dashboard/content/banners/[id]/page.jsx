@@ -51,6 +51,7 @@ export default function EditBannerPage() {
         display_order: data.display_order,
         starts_at: data.starts_at ? data.starts_at.slice(0, 16) : "",
         ends_at: data.ends_at ? data.ends_at.slice(0, 16) : "",
+        placement: data.placement || "homepage_hero",
       });
     } catch (e) {
       setError(e.body?.detail || e.message);
@@ -227,6 +228,20 @@ export default function EditBannerPage() {
               />
             </div>
           </div>
+        </section>
+
+        <section className="psf-profile__section">
+          <h2 className="psf-profile__section-title">Placement</h2>
+          <label className="psf-field">
+            <span className="psf-field__label">Where this banner appears</span>
+            <select
+              className="psf-field__input"
+              value={form.placement}
+              onChange={(e) => set("placement", e.target.value)}
+            >
+              <option value="homepage_hero">Homepage hero carousel</option>
+            </select>
+          </label>
         </section>
 
         {/* MULTILANG SUBTITLE */}

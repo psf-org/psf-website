@@ -14,6 +14,7 @@ export default function NewBannerPage() {
   const [imagePreview, setImagePreview] = useState(null);
   const [titleEn, setTitleEn] = useState("");
   const [subtitleEn, setSubtitleEn] = useState("");
+  const [placement, setPlacement] = useState("homepage_hero");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState(null);
   const fileRef = useRef(null);
@@ -37,7 +38,9 @@ export default function NewBannerPage() {
       const created = await createBanner(accessToken, imageFile, {
         title_en: titleEn,
         subtitle_en: subtitleEn,
+        placement,
       });
+
       router.push(`/dashboard/content/banners/${created.banner_id}`);
     } catch (e) {
       setError(e.body?.detail || e.message);
@@ -138,6 +141,20 @@ export default function NewBannerPage() {
               />
             </div>
           </div>
+        </section>
+
+        <section className="psf-profile__section">
+          <h2 className="psf-profile__section-title">Placement</h2>
+          <label className="psf-field">
+            <span className="psf-field__label">Where this banner appears</span>
+            <select
+              className="psf-field__input"
+              value={placement}
+              onChange={(e) => setPlacement(e.target.value)}
+            >
+              <option value="homepage_hero">Homepage hero carousel</option>
+            </select>
+          </label>
         </section>
 
         <p

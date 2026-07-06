@@ -13,13 +13,15 @@ from app.api.v1.reference import router_dept, router_pos
 from app.api.v1.audit import router as audit_router
 from app.api.v1.articles import router as content_router
 from app.api.v1.newsletters import router as newsletters_router
-from app.api.v1.banners import router as banners_router
 from app.api.v1.events import (
     router as events_router,
     public_router as events_public_router,
 )
 from app.api.v1.analytics import router as analytics_router
-
+from app.api.v1.trade_missions import (
+    admin_router as tm_admin,
+    public_router as tm_public,
+)
 
 from app.api.v1.galleries import router as galleries_router
 from app.api.v1.partners import router as partners_router
@@ -33,6 +35,10 @@ from app.api.v1.clusters import public_router as clusters_public_router
 from app.api.v1.clusters import admin_router as clusters_admin_router
 from app.api.v1.public_extras import router as public_extras_router
 from app.api.v1.public_homepage import router as public_homepage_router
+from app.api.v1.banners import (
+    router as banners_router,
+    public_router as banners_public_router,
+)
 
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
@@ -100,6 +106,7 @@ app.include_router(audit_router, prefix="/api/v1")
 app.include_router(content_router, prefix="/api/v1")
 app.include_router(newsletters_router, prefix="/api/v1")
 app.include_router(banners_router, prefix="/api/v1")
+app.include_router(banners_public_router, prefix="/api/v1")
 app.include_router(events_router, prefix="/api/v1")
 app.include_router(events_public_router, prefix="/api/v1")
 
@@ -116,7 +123,8 @@ app.include_router(clusters_admin_router, prefix="/api/v1")
 app.include_router(public_extras_router, prefix="/api/v1")
 app.include_router(public_homepage_router, prefix="/api/v1")
 app.include_router(analytics_router, prefix="/api/v1")
-
+app.include_router(tm_admin, prefix="/api/v1")
+app.include_router(tm_public, prefix="/api/v1")
 
 upload_root = Path(settings.UPLOAD_ROOT).resolve()
 upload_root.mkdir(parents=True, exist_ok=True)

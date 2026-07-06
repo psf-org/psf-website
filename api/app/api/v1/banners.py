@@ -19,6 +19,8 @@ from app.schemas import (
     BannerDetail,
     BannerUpdate,
     BannerReorderRequest,
+    PublicBanner,
+    PublicBannersResponse,
 )
 from app.services.banners import (
     list_banners,
@@ -29,6 +31,7 @@ from app.services.banners import (
     toggle_active,
     reorder_banner,
     delete_banner,
+    list_public_banners,
 )
 from app.services.images import process_image, ImageException, ALLOWED_MIME
 
@@ -63,6 +66,7 @@ async def create(
     image: UploadFile = File(...),
     title_en: str = Form(""),
     subtitle_en: str = Form(""),
+    placement: str = Form("homepage_hero"),
     apex_db: AsyncSession = Depends(get_apex_db),
     actor: Account = Depends(require_privilege("post_create")),
 ):
@@ -85,8 +89,9 @@ async def create(
     b = await create_banner(
         apex_db,
         image_path=public_path,
-        title_en=title_en or None,
-        subtitle_en=subtitle_en or None,
+        title_en=title_en,
+        subtitle_en=subtitle_en,
+        placement=placement,
         actor_id=actor.user_id,
         ip=get_client_ip(request),
         user_agent=request.headers.get("user-agent"),
@@ -122,7 +127,10 @@ async def replace_banner_image(
     actor: Account = Depends(require_privilege("post_edit")),
 ):
     if file.content_type not in ALLOWED_MIME:
-        raise HTTPException(status_code=400, detail="Image required")
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported MIME. Allowed: {', '.join(sorted(ALLOWED_MIME))}",
+        )
     file_bytes = await file.read()
     try:
         public_path, _, _, _ = process_image(
@@ -198,3 +206,22 @@ async def delete(
         user_agent=request.headers.get("user-agent"),
     )
     return None
+
+
+# ==========================================================
+# Public router — anonymous, read-only (web-apex carousel)
+# ==========================================================
+
+public_router = APIRouter(prefix="/public/banners", tags=["banners-public"])
+
+
+@public_router.get("", response_model=PublicBannersResponse)
+async def public_list(
+    placement: str = Query("homepage_hero"),
+    apex_db: AsyncSession = Depends(get_apex_db),
+):
+    rows = await list_public_banners(apex_db, placement=placement)
+    return PublicBannersResponse(
+        items=[PublicBanner.model_validate(b) for b in rows],
+        total=len(rows),
+    )
