@@ -1,0 +1,27 @@
+.psf-quicklinks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--fabric-space-3, 12px);
+}
+.psf-quicklink {
+  display: block;
+  padding: 14px 16px;
+  border: 1px solid var(--fabric-gray-200, #e2e8f0);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--fabric-gray-800, #1e293b);
+  font-weight: 600;
+  font-size: 14px;
+  transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+.psf-quicklink:hover {
+  border-color: var(--psf-green-400, #34d399);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,.06);
+}
+.psf-page__section-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--fabric-gray-700, #334155);
+  margin-bottom: 12px;
+}
