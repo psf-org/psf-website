@@ -162,6 +162,48 @@ async def get_post(
     return _serialize(row, fields)
 
 
+@router.get("/posts/{slug}")
+async def get_post(
+    slug: str,
+    apex_db: AsyncSession = Depends(get_apex_db),
+):
+    Post = _maybe_import("Post") or _maybe_import("Article")
+    if Post is None:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=404, detail="Post not found")
+
+    q = select(Post).where(Post.slug == slug)
+    if hasattr(Post, "status"):
+        q = q.where(Post.status == "published")
+
+    try:
+        row = (await apex_db.execute(q)).scalar_one_or_none()
+    except Exception:
+        row = None
+
+    if row is None:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=404, detail="Post not found")
+
+    fields = [
+        "post_id",
+        "slug",
+        "title_en",
+        "title",
+        "excerpt",
+        "body_en",
+        "body",
+        "cover_image_path",
+        "category_label",
+        "category",
+        "published_at",
+        "author_name",
+    ]
+    return _serialize(row, fields)
+
+
 # --------------------------------------------------------
 # Events
 # --------------------------------------------------------
