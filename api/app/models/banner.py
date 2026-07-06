@@ -31,6 +31,9 @@ class Banner(ApexBase):
 
     display_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    placement: Mapped[str] = mapped_column(
+        String(40), nullable=False, default="homepage_hero"
+    )
 
     starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

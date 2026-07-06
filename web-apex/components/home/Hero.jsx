@@ -6,6 +6,7 @@ import Container from "@/components/common/Container";
 import Eyebrow from "@/components/common/Eyebrow";
 import Button from "@/components/common/Button";
 import Icon from "@/components/common/Icon";
+import { resolveMediaUrl } from "@/lib/media";
 import "./Hero.css";
 
 const DEFAULT_SLIDES = [
@@ -26,13 +27,46 @@ function isUsableImagePath(p) {
   return (
     typeof p === "string" &&
     p.length > 1 &&
-    p.startsWith("/") &&
+    (p.startsWith("/") || p.startsWith("http")) &&
     !p.includes(" ")
   );
 }
 
+function normalizeSlide(raw) {
+  if (!raw) return DEFAULT_SLIDES[0];
+
+  if ("banner_id" in raw || "title_en" in raw || "link_label_en" in raw) {
+    return {
+      title: raw.title_en || "",
+      subtitle: raw.subtitle_en || "",
+      eyebrow: null,
+      image_path: resolveMediaUrl(raw.image_path),
+      image_alt: raw.image_alt_en || "",
+      cta_primary_label: raw.link_label_en || null,
+      cta_primary_url: raw.link_url || null,
+      cta_secondary_label: null,
+      cta_secondary_url: null,
+    };
+  }
+
+  return {
+    title: raw.title || "",
+    subtitle: raw.subtitle || "",
+    eyebrow: raw.eyebrow || null,
+    image_path: raw.image_path ? resolveMediaUrl(raw.image_path) : null,
+    image_alt: raw.image_alt || "",
+    cta_primary_label: raw.cta_primary_label || null,
+    cta_primary_url: raw.cta_primary_url || null,
+    cta_secondary_label: raw.cta_secondary_label || null,
+    cta_secondary_url: raw.cta_secondary_url || null,
+  };
+}
+
 export default function Hero({ slides = [] }) {
-  const items = slides.length > 0 ? slides : DEFAULT_SLIDES;
+  const source =
+    Array.isArray(slides) && slides.length > 0 ? slides : DEFAULT_SLIDES;
+  const items = source.map(normalizeSlide);
+
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [imgFailed, setImgFailed] = useState({});
@@ -71,7 +105,7 @@ export default function Hero({ slides = [] }) {
         {showImage ? (
           <Image
             src={slide.image_path}
-            alt=""
+            alt={slide.image_alt || ""}
             fill
             priority
             sizes="100vw"
@@ -89,7 +123,7 @@ export default function Hero({ slides = [] }) {
           {slide.eyebrow && (
             <Eyebrow color="rgba(255,255,255,0.9)">{slide.eyebrow}</Eyebrow>
           )}
-          <h1 className="hero__title">{slide.title}</h1>
+          {slide.title && <h1 className="hero__title">{slide.title}</h1>}
           {slide.subtitle && <p className="hero__subtitle">{slide.subtitle}</p>}
 
           <div className="hero__ctas">

@@ -21,6 +21,7 @@ from app.models.site_announcement import SiteAnnouncement
 from app.models.cluster import Cluster, ClusterLeader, Association
 from app.models.newsletter_subscriber import NewsletterSubscriber
 from app.models.page_view import PageView
+from app.models.trade_mission import TradeMission, TradeMissionRegistration
 
 
 __all__ = [
@@ -52,4 +53,6 @@ __all__ = [
     "Association",
     "NewsletterSubscriber",
     "PageView",
+    "TradeMission",
+    "TradeMissionRegistration",
 ]
