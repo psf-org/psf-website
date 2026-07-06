@@ -48,16 +48,19 @@ export default function Sidebar({ isOpen, onClose }) {
         )}
 
         <nav className="psf-sidebar__nav" aria-label="Sections">
-          {sections.map((section) => (
-            <div key={section.title} className="psf-sidebar__section">
+          {sections.map((section, si) => (
+            <div
+              key={section.title || `section-${si}`}
+              className="psf-sidebar__section"
+            >
               <div className="psf-sidebar__section-title">{section.title}</div>
               <ul className="psf-sidebar__list">
-                {section.items.map((item) => {
+                {section.items.map((item, ii) => {
                   const isActive =
                     pathname === item.href ||
                     pathname.startsWith(item.href + "/");
                   return (
-                    <li key={item.href}>
+                    <li key={item.href || `${section.title}-${ii}`}>
                       <Link
                         href={item.href}
                         className={`psf-sidebar__link ${isActive ? "psf-sidebar__link--active" : ""}`}

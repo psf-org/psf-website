@@ -1,11 +1,64 @@
+// Navigation config for the accounts dashboard.
+// Sections render only if at least one item is visible to the user.
+// Gating: requires: { privilege | privilegeAny | role | roleAny }.
+// Roles: R01 super_admin, R02 admin_limited, R05 finance_manager,
+// R06 executive_level, R08 senior_manager, R10 ceo_office, R37 finance_officer, etc.
+
 export const navigationSections = [
   {
     title: "Workspace",
     items: [
       { label: "Overview", href: "/dashboard" },
-      { label: "My Profile", href: "/dashboard/profile" },
+      { label: "My profile", href: "/dashboard/profile" },
     ],
   },
+
+  {
+    title: "Content",
+    items: [
+      {
+        label: "Articles",
+        href: "/dashboard/content/articles",
+        requires: { privilegeAny: ["post_create", "post_edit"] },
+      },
+      {
+        label: "Events",
+        href: "/dashboard/content/events",
+        requires: { privilegeAny: ["post_create", "post_edit"] },
+      },
+      {
+        label: "Banners",
+        href: "/dashboard/content/banners",
+        requires: { privilege: "post_create" },
+      },
+      {
+        label: "Gallery",
+        href: "/dashboard/content/galleries",
+        requires: { privilege: "post_create" },
+      },
+      {
+        label: "Partners",
+        href: "/dashboard/content/partners",
+        requires: { privilege: "post_create" },
+      },
+      {
+        label: "Newsletters",
+        href: "/dashboard/content/newsletters",
+        requires: { privilegeAny: ["post_create", "post_edit"] },
+      },
+      {
+        label: "Announcements",
+        href: "/dashboard/content/announcements",
+        requires: { privilege: "announcement_manage" },
+      },
+      {
+        label: "Clusters",
+        href: "/dashboard/content/clusters",
+        requires: { privilege: "cluster_manage" },
+      },
+    ],
+  },
+
   {
     title: "People",
     items: [
@@ -28,53 +81,7 @@ export const navigationSections = [
   },
 
   {
-    title: "Content",
-    items: [
-      {
-        label: "Articles",
-        href: "/dashboard/content/articles",
-        requires: { privilegeAny: ["post_create", "post_edit"] },
-      },
-      {
-        label: "Newsletters",
-        href: "/dashboard/content/newsletters",
-        requires: { privilegeAny: ["post_create", "post_edit"] },
-      },
-      {
-        label: "Banners & Carousel",
-        href: "/dashboard/content/banners",
-        requires: { privilege: "post_create" },
-      },
-      {
-        label: "Events & Calendar",
-        href: "/dashboard/content/events",
-        requires: { privilegeAny: ["post_create", "post_edit"] },
-      },
-      {
-        label: "Gallery",
-        href: "/dashboard/content/galleries",
-        requires: { privilege: "post_create" },
-      },
-      {
-        label: "Partners",
-        href: "/dashboard/content/partners",
-        requires: { privilege: "post_create" },
-      },
-      {
-        label: "Top-bar announcements",
-        href: "/dashboard/content/announcements",
-        requires: { privilege: "announcement_manage" },
-      },
-      {
-        label: "Clusters",
-        href: "/dashboard/content/clusters",
-        requires: { privilege: "cluster_manage" },
-      },
-    ],
-  },
-
-  {
-    title: "Communication",
+    title: "Messages",
     items: [
       {
         label: "Inbox",
@@ -82,47 +89,53 @@ export const navigationSections = [
         requires: { privilege: "inbox_manage" },
       },
       {
-        label: "SMS Campaigns",
+        label: "SMS",
         href: "/dashboard/sms",
         requires: { privilege: "sms_send" },
       },
     ],
   },
+
   {
-    title: "Operations",
-    items: [
-      { label: "Trade Missions", href: "/dashboard/trade-missions" },
-      {
-        label: "Audit Logs",
-        href: "/dashboard/audit",
-        requires: { privilege: "log_view" },
-      },
-      {
-        label: "Super Admin",
-        href: "/dashboard/admin",
-        requires: { role: "R01" },
-      },
-    ],
-  },
-  {
-    title: "Administration",
+    title: "Programs",
     items: [
       {
-        label: "Roles & Privileges",
-        href: "/dashboard/admin/roles",
-        requires: { privilege: "role_manage" },
+        label: "Trade missions",
+        href: "/dashboard/trade-missions",
+        requires: { privilegeAny: ["post_create", "post_edit"] },
       },
     ],
   },
 
   {
-    group: "Analytics",
-    privilege: "analytics_view",
+    title: "Insights",
     items: [
       {
         label: "Page views",
         href: "/dashboard/analytics/views",
-        icon: "BarChart3",
+        requires: { privilege: "report_generate" },
+      },
+
+      {
+        label: "Audit logs",
+        href: "/dashboard/audit",
+        requires: { privilege: "log_view" },
+      },
+    ],
+  },
+
+  {
+    title: "System",
+    items: [
+      {
+        label: "Roles & privileges",
+        href: "/dashboard/admin/roles",
+        requires: { privilege: "role_manage" },
+      },
+      {
+        label: "Admin console",
+        href: "/dashboard/admin",
+        requires: { role: "R01" },
       },
     ],
   },
@@ -149,7 +162,7 @@ export function filterSections(sections, user) {
   return sections
     .map((s) => ({
       ...s,
-      items: s.items.filter((i) => isItemVisible(i, user)),
+      items: (s.items || []).filter((i) => isItemVisible(i, user)),
     }))
-    .filter((s) => s.items.length > 0);
+    .filter((s) => s.title && s.items.length > 0);
 }
