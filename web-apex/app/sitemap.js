@@ -1,11 +1,8 @@
 import { SITE } from "@/config/site";
 import { api } from "@/lib/api";
-import { ABOUT_PAGES } from "@/config/about-content";
-import { MEMBERSHIP_CATEGORIES } from "@/config/membership";
-import { SERVICES } from "@/config/services-content";
 
 export default async function sitemap() {
-  const base = SITE.url;
+  const base = SITE.url || "https://psf.org.rw";
   const now = new Date().toISOString();
 
   const staticUrls = [
@@ -30,51 +27,53 @@ export default async function sitemap() {
     "/feedback",
     "/privacy",
     "/terms",
-  ].map((p) => ({ url: `${base}${p}`, lastModified: now }));
-
-  const aboutUrls = Object.keys(ABOUT_PAGES).map((s) => ({
-    url: `${base}/about/${s}`,
+  ].map((p) => ({
+    url: `${base}${p}`,
     lastModified: now,
-  }));
-  const memUrls = Object.keys(MEMBERSHIP_CATEGORIES).map((s) => ({
-    url: `${base}/membership/${s}`,
-    lastModified: now,
-  }));
-  const svcUrls = Object.keys(SERVICES).map((s) => ({
-    url: `${base}/services/${s}`,
-    lastModified: now,
+    changeFrequency: "weekly",
+    priority: p === "/" ? 1 : 0.7,
   }));
 
-  // Dynamic — clusters, events, posts
-  const [clusters, events, posts] = await Promise.all([
-    api
-      .clusters()
-      .then((d) => d.items || [])
-      .catch(() => []),
-    api
-      .events({ status: "all", limit: 100 })
-      .then((d) => d.items || [])
-      .catch(() => []),
-    api
-      .posts({ limit: 100 })
-      .then((d) => d.items || [])
-      .catch(() => []),
+  // Dynamic routes — best effort, silently skip on failure
+  const dyn = [];
+  const safeFetch = async (fn, mapper) => {
+    try {
+      const items = (await fn())?.items || [];
+      dyn.push(...items.map(mapper));
+    } catch {
+      /* skip */
+    }
+  };
+
+  await Promise.all([
+    safeFetch(
+      () => api.clusters(),
+      (c) => ({
+        url: `${base}/clusters/${c.slug}`,
+        lastModified: now,
+        changeFrequency: "monthly",
+        priority: 0.6,
+      }),
+    ),
+    safeFetch(
+      () => api.events({ status: "all", limit: 100 }),
+      (e) => ({
+        url: `${base}/events/${e.slug}`,
+        lastModified: e.updated_at || e.updatedAt || now,
+        changeFrequency: "monthly",
+        priority: 0.5,
+      }),
+    ),
+    safeFetch(
+      () => api.posts({ limit: 100 }),
+      (p) => ({
+        url: `${base}/publications/${p.slug}`,
+        lastModified: p.updated_at || p.updatedAt || now,
+        changeFrequency: "monthly",
+        priority: 0.5,
+      }),
+    ),
   ]);
 
-  const dynUrls = [
-    ...clusters.map((c) => ({
-      url: `${base}/clusters/${c.slug}`,
-      lastModified: now,
-    })),
-    ...events.map((e) => ({
-      url: `${base}/events/${e.slug}`,
-      lastModified: e.updated_at || now,
-    })),
-    ...posts.map((p) => ({
-      url: `${base}/publications/${p.slug}`,
-      lastModified: p.updated_at || now,
-    })),
-  ];
-
-  return [...staticUrls, ...aboutUrls, ...memUrls, ...svcUrls, ...dynUrls];
+  return [...staticUrls, ...dyn];
 }
