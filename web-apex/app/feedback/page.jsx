@@ -4,6 +4,8 @@ import Container from "@/components/common/Container";
 import Eyebrow from "@/components/common/Eyebrow";
 import FeedbackQR from "@/components/contact/FeedbackQR";
 import ContactForm from "@/components/contact/ContactForm";
+import FeedbackHowTo from "@/components/common/FeedbackHowTo";
+
 import { SITE } from "@/config/site";
 import "@/components/contact/Contact.css";
 import "@/components/contact/Feedback.css";
@@ -49,6 +51,7 @@ export default function FeedbackPage() {
                 if you'd like a reply, include your email and we'll respond
                 directly.
               </p>
+              <FeedbackHowTo />
               <ContactForm />
             </div>
           </div>

@@ -34,13 +34,14 @@ async def submit_message(
     extra_metadata: dict | None = None,
 ) -> InboxMessage:
     now_ts = _now()
+    display_name = (name or "").strip() or "Anonymous"
     msg = InboxMessage(
         category=category,
         subject=subject,
         body=body,
-        submitter_name=name,
-        submitter_email=email.lower().strip() if email else None,
-        submitter_phone=phone.strip() if phone else None,
+        submitter_name=display_name,
+        submitter_email=(email or None),
+        submitter_phone=(phone or None),
         submitter_organization=organization,
         service_category=service_category,
         service_event_id=service_event_id,

@@ -73,31 +73,27 @@ export const api = {
     }),
 
   // Posts / news
-  // posts
-  posts: ({ category, limit = 10, order } = {}) => {
+  posts: ({ category, limit = 12, page = 1 } = {}) => {
     const qs = new URLSearchParams();
     if (category) qs.set("category", category);
-    if (limit) qs.set("limit", String(limit));
-    if (order) qs.set("order", order);
-    const q = qs.toString();
-    return apiFetch(`/api/v1/public/posts${q ? `?${q}` : ""}`, {
-      revalidate: 300,
+    qs.set("limit", String(Math.min(limit, 15)));
+    qs.set("page", String(page));
+    return apiFetch(`/api/v1/public/posts?${qs.toString()}`, {
+      revalidate: 120,
       tags: ["posts"],
     });
   },
   post: (slug) =>
     apiFetch(`/api/v1/public/posts/${slug}`, {
-      revalidate: 300,
+      revalidate: 120,
       tags: [`post-${slug}`],
     }),
 
-  // inbox
-  submitInbox: (payload) =>
-    apiFetch("/api/v1/public/inbox/contact", { method: "POST", body: payload }),
-
   // Events
-  events: ({ status = "upcoming", limit = 6 } = {}) => {
+  events: ({ status = "upcoming", limit = 20, eventType, series } = {}) => {
     const qs = new URLSearchParams({ status, limit: String(limit) });
+    if (eventType) qs.set("event_type", eventType);
+    if (series) qs.set("series", series);
     return apiFetch(`/api/v1/public/events?${qs.toString()}`, {
       revalidate: 300,
       tags: ["events"],
@@ -127,31 +123,18 @@ export const api = {
       body: payload,
     }),
 
-  // Inbox (contact / feedback submit)
-  submitInbox: (payload) =>
-    apiFetch("/api/v1/public/inbox/contact", { method: "POST", body: payload }),
-
   // Galleries
   galleries: ({ limit = 12 } = {}) =>
     apiFetch(`/api/v1/public/galleries?limit=${limit}`, { revalidate: 600 }),
 
-  // In the `api` object literal:
+  // Cluster association requests
   requestClusterAssociations: (slug, payload) =>
     apiFetch(`/api/v1/public/clusters/${slug}/request-associations`, {
       method: "POST",
       body: payload,
     }),
 
-  events: ({ status = "upcoming", limit = 20, eventType, series } = {}) => {
-    const qs = new URLSearchParams({ status, limit: String(limit) });
-    if (eventType) qs.set("event_type", eventType);
-    if (series) qs.set("series", series);
-    return apiFetch(`/api/v1/public/events?${qs.toString()}`, {
-      revalidate: 300,
-      tags: ["events"],
-    });
-  },
-
+  // Trade missions
   tradeMissions: ({ status } = {}) => {
     const qs = new URLSearchParams();
     if (status) qs.set("status", status);
@@ -166,32 +149,24 @@ export const api = {
       revalidate: 300,
       tags: [`trade-mission-${slug}`],
     }),
-
   registerTradeMissionInterest: (slug, payload) =>
     apiFetch(`/api/v1/public/trade-missions/${slug}/register-interest`, {
       method: "POST",
       body: payload,
     }),
 
-  // posts
-  posts: ({ category, limit = 10, order } = {}) => {
-    const qs = new URLSearchParams();
-    if (category) qs.set("category", category);
-    if (limit) qs.set("limit", String(limit));
-    if (order) qs.set("order", order);
-    const q = qs.toString();
-    return apiFetch(`/api/v1/public/posts${q ? `?${q}` : ""}`, {
-      revalidate: 300,
-      tags: ["posts"],
-    });
-  },
-  post: (slug) =>
-    apiFetch(`/api/v1/public/posts/${slug}`, {
-      revalidate: 300,
-      tags: [`post-${slug}`],
-    }),
-
-  // inbox
+  // Inbox (contact / feedback submit) — single definition
   submitInbox: (payload) =>
     apiFetch("/api/v1/public/inbox/contact", { method: "POST", body: payload }),
+
+  submitSuggestion: (payload) =>
+    apiFetch("/api/v1/public/inbox/suggestion", {
+      method: "POST",
+      body: payload,
+    }),
+  submitTestimonial: (payload) =>
+    apiFetch("/api/v1/public/inbox/testimonial", {
+      method: "POST",
+      body: payload,
+    }),
 };

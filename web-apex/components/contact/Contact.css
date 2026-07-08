@@ -162,3 +162,14 @@
   color: var(--psf-red-600);
   border: 1px solid #fecaca;
 }
+
+.ct-form__privacy {
+  font-size: 12px;
+  color: var(--psf-ink-500, #64748b);
+  line-height: 1.5;
+  background: var(--psf-ink-50, #f8fafc);
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+
+.ct-field__label small { font-weight: 400; color: var(--psf-ink-400, #94a3b8); }
