@@ -38,7 +38,15 @@
   margin-bottom: var(--s-3);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
+
+.news-card__excerpt {
+  font-size: 13px; color: var(--psf-ink-600, #475569);
+  line-height: 1.5; margin: 6px 0 10px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
 .news-card__cta { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--psf-green-700); }
 .latest-news__view-all { text-align: center; margin-top: var(--s-7); }
 @media (max-width: 1024px) { .latest-news__grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 640px)  { .latest-news__grid { grid-template-columns: 1fr; } }
+

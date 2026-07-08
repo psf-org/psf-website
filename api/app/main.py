@@ -68,9 +68,34 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+
+# Origins that may call the API from a browser.
+# Includes localhost + 127.0.0.1 for both apps, and prod hosts.
+_DEV_ORIGINS = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
+]
+_PROD_ORIGINS = [
+    "https://psf.org.rw",
+    "https://www.psf.org.rw",
+    "https://accounts.psf.org.rw",
+]
+
+# Merge with whatever is configured in settings (dedup, drop blanks).
+_configured = list(getattr(settings, "CORS_ORIGINS", []) or [])
+CORS_ALLOW_ORIGINS = sorted(
+    {
+        o.strip().rstrip("/")
+        for o in (_configured + _DEV_ORIGINS + _PROD_ORIGINS)
+        if o and o.strip()
+    }
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS,
+    allow_origins=CORS_ALLOW_ORIGINS,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
