@@ -13,13 +13,16 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }) {
-  const m = MEMBERSHIP_CATEGORIES[params.slug];
+  const { slug } = await params;
+  const m = MEMBERSHIP_CATEGORIES[slug];
   if (!m) return { title: "Membership" };
   return { title: m.title, description: m.subtitle };
 }
 
 export default function MembershipCategoryPage({ params }) {
-  const m = MEMBERSHIP_CATEGORIES[params.slug];
+
+  const { slug } = await params;
+  const m = MEMBERSHIP_CATEGORIES[slug];
   if (!m) notFound();
 
   return (
