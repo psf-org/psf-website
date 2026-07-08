@@ -5,6 +5,7 @@ import { useI18n } from "@/lib/i18n-context";
 import { api } from "@/lib/api";
 import Icon from "./Icon";
 import Button from "./Button";
+import FeedbackHowTo from "./FeedbackHowTo";
 import "./FeedbackModal.css";
 
 export default function FeedbackModal({ open, onClose }) {
@@ -12,6 +13,8 @@ export default function FeedbackModal({ open, onClose }) {
   const [form, setForm] = useState({
     name: "",
     email: "",
+    phone: "",
+    organization: "",
     subject: "",
     body: "",
     category: "suggestion",
@@ -39,24 +42,53 @@ export default function FeedbackModal({ open, onClose }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (form.body.trim().length < 5) {
+      setStatus("err");
+      setMsg("Please write a short message (at least 5 characters).");
+      return;
+    }
     setBusy(true);
     setStatus(null);
     setMsg("");
+
+    const base = {
+      name: form.name.trim() || "Anonymous",
+      email: form.email.trim() || null,
+      phone: form.phone.trim() || null,
+      organization: form.organization.trim() || null,
+      subject: form.subject.trim() || "Feedback from website",
+      body: form.body.trim(),
+      service_category: "general",
+      source_url: typeof window !== "undefined" ? window.location.href : null,
+    };
+
     try {
-      await api.submitInbox({
-        name: form.name,
-        email: form.email,
-        subject: form.subject || "Feedback from website",
-        body: form.body,
-        category: form.category,
-        service_category: "general",
-        source_url: window.location.href,
-      });
+      if (form.category === "complaint" || form.category === "suggestion") {
+        await api.submitSuggestion({
+          ...base,
+          is_complaint: form.category === "complaint",
+        });
+      } else if (form.category === "testimonial") {
+        await api.submitTestimonial(base);
+      } else {
+        // contact / general — needs a reply channel
+        if (!base.email && !base.phone) {
+          setStatus("err");
+          setMsg(
+            "For a general inquiry, add an email or phone so we can reply.",
+          );
+          setBusy(false);
+          return;
+        }
+        await api.submitInbox(base);
+      }
       setStatus("ok");
       setMsg("Thanks — we received your message.");
       setForm({
         name: "",
         email: "",
+        phone: "",
+        organization: "",
         subject: "",
         body: "",
         category: "suggestion",
@@ -92,26 +124,55 @@ export default function FeedbackModal({ open, onClose }) {
         </h2>
         <p className="fbm__lead">{t("feedback.modalLead")}</p>
 
+        <FeedbackHowTo compact />
+
         <form onSubmit={handleSubmit} className="fbm__form">
           <div className="fbm__grid">
             <div className="fbm__field">
-              <label htmlFor="fbm-name">Name *</label>
+              <label htmlFor="fbm-name">
+                Name <small>(optional)</small>
+              </label>
               <input
                 id="fbm-name"
                 type="text"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                required
+                placeholder="Leave blank to stay anonymous"
               />
             </div>
             <div className="fbm__field">
-              <label htmlFor="fbm-email">Email *</label>
+              <label htmlFor="fbm-email">
+                Email <small>(optional — for a reply)</small>
+              </label>
               <input
                 id="fbm-email"
                 type="email"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
-                required
+              />
+            </div>
+            <div className="fbm__field">
+              <label htmlFor="fbm-phone">
+                Phone <small>(optional)</small>
+              </label>
+              <input
+                id="fbm-phone"
+                type="tel"
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              />
+            </div>
+            <div className="fbm__field">
+              <label htmlFor="fbm-org">
+                Organization <small>(optional)</small>
+              </label>
+              <input
+                id="fbm-org"
+                type="text"
+                value={form.organization}
+                onChange={(e) =>
+                  setForm({ ...form, organization: e.target.value })
+                }
               />
             </div>
           </div>
@@ -124,8 +185,12 @@ export default function FeedbackModal({ open, onClose }) {
               onChange={(e) => setForm({ ...form, category: e.target.value })}
             >
               <option value="suggestion">💡 Suggestion / compliment</option>
-              <option value="complaint">⚠️ Concern / complaint</option>
-              <option value="contact">📧 General inquiry</option>
+              <option value="complaint">
+                ⚠️ Concern / complaint (anonymous OK)
+              </option>
+              <option value="contact">
+                📧 General inquiry (needs contact)
+              </option>
               <option value="testimonial">⭐ Testimonial</option>
             </select>
           </div>
@@ -152,6 +217,12 @@ export default function FeedbackModal({ open, onClose }) {
               placeholder="Tell us what's on your mind…"
             />
           </div>
+
+          <p className="fbm__privacy">
+            Name and email are optional — leave blank to stay anonymous. Useful
+            if your message concerns someone else. We only use your email to
+            reply.
+          </p>
 
           {status === "ok" && (
             <div className="fbm__msg fbm__msg--ok">{msg}</div>

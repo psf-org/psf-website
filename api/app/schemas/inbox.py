@@ -22,22 +22,27 @@ VALID_STATUSES = {"new", "in_progress", "resolved", "spam"}
 
 
 class PublicContactSubmission(BaseModel):
-    """Contact form — basic 'get in touch' message."""
+    """Contact form — 'get in touch'. Name optional (defaults to Anonymous).
+    For general contact we still want a reply channel, so email-or-phone is
+    required here. Suggestion/complaint subclasses relax that."""
 
-    name: str = Field(min_length=2, max_length=300)
+    name: str | None = Field(None, max_length=300)
     email: EmailStr | None = None
     phone: str | None = Field(None, max_length=50)
     organization: str | None = Field(None, max_length=300)
     subject: str | None = Field(None, max_length=300)
-    body: str = Field(min_length=10, max_length=5000)
+    body: str = Field(min_length=5, max_length=5000)
     service_category: str | None = None
     service_event_id: int | None = None
     source_url: str | None = Field(None, max_length=500)
 
+    # Subclasses set this to False to allow fully anonymous submissions.
+    _require_contact: bool = True
+
     @model_validator(mode="after")
-    def require_email_or_phone(self):
-        if not self.email and not self.phone:
-            raise ValueError("At least one of email or phone is required")
+    def require_contact_if_needed(self):
+        if self._require_contact and not self.email and not self.phone:
+            raise ValueError("Please provide an email or phone so we can reply.")
         return self
 
     @field_validator("service_category")
@@ -53,15 +58,19 @@ class PublicContactSubmission(BaseModel):
 
 
 class PublicSuggestionSubmission(PublicContactSubmission):
-    """Suggestion form — public can also flag this as complaint via `is_complaint`."""
+    """Suggestion / complaint. Fully anonymous allowed — no contact required,
+    so someone can safely report a concern about another person."""
 
     is_complaint: bool = False
+    _require_contact: bool = False
 
 
 class PublicTestimonialSubmission(PublicContactSubmission):
-    """Testimonial form. Goes to inbox; admin reviews; if approved → public."""
+    """Testimonial. A name makes it publishable, but we don't hard-require it;
+    admin can decline to publish an anonymous one. Contact not required."""
 
     rating: int | None = Field(None, ge=1, le=5)
+    _require_contact: bool = False
 
 
 # ====================================================================
