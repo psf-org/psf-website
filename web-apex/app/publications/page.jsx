@@ -5,6 +5,7 @@ import PageHero from "@/components/common/PageHero";
 import Section from "@/components/common/Section";
 import Container from "@/components/common/Container";
 import Icon from "@/components/common/Icon";
+import { resolveMediaUrl } from "@/lib/media";
 import { timeAgo } from "@/lib/format";
 import "./Publications.css";
 
@@ -32,11 +33,22 @@ function isUsablePath(p) {
 export default async function PublicationsIndex({ searchParams }) {
   const params = (await searchParams) || {};
   const category = params?.category || null;
+  const page = Math.max(1, parseInt(params?.page || "1", 10) || 1);
 
   const data = await api
-    .posts({ category, limit: 24 })
-    .catch(() => ({ items: [] }));
+    .posts({ category, limit: 15, page })
+    .catch(() => ({ items: [], total: 0, page: 1, pages: 0 }));
+
   const posts = Array.isArray(data.items) ? data.items : [];
+  const pages = data.pages || 1;
+
+  function pageHref(p) {
+    const qs = new URLSearchParams();
+    if (category) qs.set("category", category);
+    if (p > 1) qs.set("page", String(p));
+    const q = qs.toString();
+    return `/publications${q ? `?${q}` : ""}`;
+  }
 
   return (
     <>
@@ -76,44 +88,73 @@ export default async function PublicationsIndex({ searchParams }) {
               </p>
             </div>
           ) : (
-            <div className="pub-grid">
-              {posts.map((p) => (
-                <Link
-                  key={p.post_id || p.slug}
-                  href={`/publications/${p.slug}`}
-                  className="pub-card"
-                >
-                  <div className="pub-card__media">
-                    {isUsablePath(p.cover_image_path) ? (
-                      <Image
-                        src={p.cover_image_path}
-                        alt={p.title_en || p.title || ""}
-                        fill
-                        sizes="(max-width: 768px) 100vw, 33vw"
-                        style={{ objectFit: "cover" }}
-                      />
-                    ) : (
-                      <div className="pub-card__media-fallback" />
-                    )}
-                    {p.category_label && (
-                      <span className="pub-card__tag">{p.category_label}</span>
-                    )}
-                  </div>
-                  <div className="pub-card__body">
-                    <div className="pub-card__meta">
-                      {p.published_at ? timeAgo(p.published_at) : "Recent"}
-                    </div>
-                    <h3 className="pub-card__title">{p.title_en || p.title}</h3>
-                    {p.excerpt && (
-                      <p className="pub-card__excerpt">{p.excerpt}</p>
-                    )}
-                    <span className="pub-card__cta">
-                      Read more <Icon name="arrowRight" size={14} />
-                    </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
+            <>
+              <div className="pub-grid">
+                {posts.map((p) => {
+                  const img = resolveMediaUrl(p.featured_image_path);
+                  return (
+                    <Link
+                      key={p.article_id || p.slug}
+                      href={`/publications/${p.slug}`}
+                      className="pub-card"
+                    >
+                      <div className="pub-card__media">
+                        {isUsablePath(img) ? (
+                          <Image
+                            src={img}
+                            alt={p.title_en || ""}
+                            fill
+                            sizes="(max-width: 768px) 100vw, (max-width: 1100px) 50vw, 33vw"
+                            style={{ objectFit: "cover" }}
+                          />
+                        ) : (
+                          <div className="pub-card__media-fallback" />
+                        )}
+                      </div>
+                      <div className="pub-card__body">
+                        <div className="pub-card__meta">
+                          {p.published_at ? timeAgo(p.published_at) : "Recent"}
+                          {p.author_name_cached
+                            ? ` · ${p.author_name_cached}`
+                            : ""}
+                        </div>
+                        <h3 className="pub-card__title">{p.title_en}</h3>
+                        {p.excerpt_en && (
+                          <p className="pub-card__excerpt">{p.excerpt_en}</p>
+                        )}
+                        <span className="pub-card__cta">
+                          Read more <Icon name="arrowRight" size={14} />
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              {pages > 1 && (
+                <nav className="pub-pagination" aria-label="Publications pages">
+                  {page > 1 && (
+                    <Link
+                      href={pageHref(page - 1)}
+                      className="pub-pagination__link"
+                    >
+                      <Icon name="chevronLeft" size={16} /> Previous
+                    </Link>
+                  )}
+                  <span className="pub-pagination__info">
+                    Page {page} of {pages}
+                  </span>
+                  {page < pages && (
+                    <Link
+                      href={pageHref(page + 1)}
+                      className="pub-pagination__link"
+                    >
+                      Next <Icon name="chevronRight" size={16} />
+                    </Link>
+                  )}
+                </nav>
+              )}
+            </>
           )}
         </Container>
       </Section>
