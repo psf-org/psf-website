@@ -3,10 +3,10 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import { api } from "@/lib/api";
 import { SITE } from "@/config/site";
-import PageHero from "@/components/common/PageHero";
 import Section from "@/components/common/Section";
 import Container from "@/components/common/Container";
 import ContentArticle from "@/components/common/ContentArticle";
+import NewsletterAside from "@/components/publications/NewsletterAside";
 import Icon from "@/components/common/Icon";
 import { resolveMediaUrl } from "@/lib/media";
 import "./../Publications.css";
@@ -32,15 +32,14 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   try {
     const p = await api.post(slug);
+    const cover = resolveMediaUrl(p.featured_image_path);
     return {
       title: p.title_en,
       description: p.excerpt_en || undefined,
       openGraph: {
         title: p.title_en,
         description: p.excerpt_en || undefined,
-        images: isUsablePath(resolveMediaUrl(p.featured_image_path))
-          ? [resolveMediaUrl(p.featured_image_path)]
-          : undefined,
+        images: isUsablePath(cover) ? [cover] : undefined,
       },
     };
   } catch {
@@ -50,6 +49,7 @@ export async function generateMetadata({ params }) {
 
 export default async function PublicationDetail({ params }) {
   const { slug } = await params;
+
   let post;
   try {
     post = await api.post(slug);
@@ -57,6 +57,11 @@ export default async function PublicationDetail({ params }) {
     if (e?.status === 404) notFound();
     throw e;
   }
+
+  const newslettersData = await api
+    .newsletters({ limit: 4 })
+    .catch(() => ({ items: [] }));
+  const newsletters = newslettersData.items || [];
 
   const title = post.title_en || "Article";
   const body = post.body_en || "";
@@ -88,50 +93,57 @@ export default async function PublicationDetail({ params }) {
   ];
 
   return (
-    <>
-      <PageHero
-        title={title}
-        kicker={post.category_label || "Publication"}
-        breadcrumb={[
-          { label: "Publications", href: "/publications" },
-          { label: title },
-        ]}
-      />
+    <article className="art">
+      {/* Cinematic cover — wider + shorter */}
+      {isUsablePath(cover) && (
+        <div className="art__cover">
+          <Image
+            src={cover}
+            alt={post.featured_image_alt_en || title}
+            fill
+            priority
+            sizes="100vw"
+            style={{ objectFit: "cover" }}
+          />
+          <div className="art__cover-scrim" />
+        </div>
+      )}
 
       <Section padding="default">
         <Container>
-          <div className="pub-detail">
-            <article className="pub-article">
-              <div className="pub-article__meta">
-                {post.published_at && (
-                  <span className="pub-article__meta-item">
-                    <Icon name="calendar" size={14} />{" "}
-                    {formatDate(post.published_at)}
+          <div className="art__layout">
+            {/* Main reading column */}
+            <div className="art__main">
+              {/* Breadcrumb */}
+              <nav className="art__crumb">
+                <Link href="/publications">Publications</Link>
+                <span aria-hidden="true">/</span>
+                <span>{post.category_label || "Article"}</span>
+              </nav>
+
+              <h1 className="art__title">{title}</h1>
+
+              {post.excerpt_en && (
+                <p className="art__lead">{post.excerpt_en}</p>
+              )}
+
+              <div className="art__meta">
+                {post.author_name_cached && (
+                  <span className="art__meta-item">
+                    <Icon name="user" size={15} /> {post.author_name_cached}
                   </span>
                 )}
-                {post.author_name_cached && (
-                  <span className="pub-article__meta-item">
-                    <Icon name="user" size={14} /> {post.author_name_cached}
+                {post.published_at && (
+                  <span className="art__meta-item">
+                    <Icon name="calendar" size={15} />{" "}
+                    {formatDate(post.published_at)}
                   </span>
                 )}
               </div>
 
-              {isUsablePath(cover) && (
-                <div className="pub-article__cover">
-                  <Image
-                    src={cover}
-                    alt={post.featured_image_alt_en || title}
-                    fill
-                    sizes="(max-width: 880px) 100vw, 880px"
-                    style={{ objectFit: "cover" }}
-                    priority
-                  />
-                </div>
-              )}
-
-              {/* Share row */}
-              <div className="pub-share">
-                <span className="pub-share__label">Share</span>
+              {/* Share */}
+              <div className="art__share">
+                <span className="art__share-label">Share</span>
                 {shareLinks.map((s) => (
                   <a
                     key={s.name}
@@ -139,78 +151,82 @@ export default async function PublicationDetail({ params }) {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`Share on ${s.name}`}
-                    className="pub-share__link"
+                    className="art__share-link"
                   >
                     <Icon name={s.icon} size={16} />
                   </a>
                 ))}
               </div>
 
-              {body ? (
-                <ContentArticle markdown={body} />
-              ) : (
-                <p className="pub-article__excerpt">{post.excerpt_en}</p>
-              )}
+              {/* Body */}
+              <div className="art__body">
+                {body ? (
+                  <ContentArticle markdown={body} />
+                ) : (
+                  <p>{post.excerpt_en}</p>
+                )}
+              </div>
 
               {Array.isArray(post.tags) && post.tags.length > 0 && (
-                <div className="pub-tags">
+                <div className="art__tags">
                   {post.tags.map((t) => (
-                    <span key={t} className="pub-tag">
+                    <span key={t} className="art__tag">
                       #{t}
                     </span>
                   ))}
                 </div>
               )}
-            </article>
+            </div>
 
-            {/* Related sidebar */}
-            {related.length > 0 && (
-              <aside className="pub-related">
-                <h3 className="pub-related__title">More to read</h3>
-                <div className="pub-related__list">
-                  {related.map((r) => {
-                    const rImg = resolveMediaUrl(r.featured_image_path);
-                    return (
-                      <Link
-                        key={r.slug}
-                        href={`/publications/${r.slug}`}
-                        className="pub-related__card"
-                      >
-                        <div className="pub-related__media">
-                          {isUsablePath(rImg) ? (
-                            <Image
-                              src={rImg}
-                              alt={r.title_en || ""}
-                              fill
-                              sizes="120px"
-                              style={{ objectFit: "cover" }}
-                            />
-                          ) : (
-                            <div className="pub-card__media-fallback" />
-                          )}
-                        </div>
-                        <div className="pub-related__body">
-                          <div className="pub-related__card-title">
-                            {r.title_en}
+            {/* Sidebar */}
+            <aside className="art__aside">
+              {related.length > 0 && (
+                <div className="art__related">
+                  <h3 className="art__related-title">More to read</h3>
+                  <div className="art__related-list">
+                    {related.map((r) => {
+                      const rImg = resolveMediaUrl(r.featured_image_path);
+                      return (
+                        <Link
+                          key={r.slug}
+                          href={`/publications/${r.slug}`}
+                          className="art__related-card"
+                        >
+                          <div className="art__related-thumb">
+                            {isUsablePath(rImg) ? (
+                              <Image
+                                src={rImg}
+                                alt={r.title_en || ""}
+                                fill
+                                sizes="80px"
+                                style={{ objectFit: "cover" }}
+                              />
+                            ) : (
+                              <div className="art__related-thumb-fallback" />
+                            )}
                           </div>
-                          {r.published_at && (
-                            <div className="pub-related__date">
-                              {formatDate(r.published_at)}
+                          <div className="art__related-body">
+                            <div className="art__related-card-title">
+                              {r.title_en}
                             </div>
-                          )}
-                        </div>
-                      </Link>
-                    );
-                  })}
+                            {r.published_at && (
+                              <div className="art__related-date">
+                                {formatDate(r.published_at)}
+                              </div>
+                            )}
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
                 </div>
-                <Link href="/publications" className="pub-related__all">
-                  View all publications <Icon name="arrowRight" size={14} />
-                </Link>
-              </aside>
-            )}
+              )}
+
+              <NewsletterAside newsletters={newsletters} />
+            </aside>
           </div>
         </Container>
       </Section>
-    </>
+    </article>
   );
 }

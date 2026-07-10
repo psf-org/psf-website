@@ -15,6 +15,6 @@ router = APIRouter(prefix="/analytics", tags=["analytics"])
 async def analytics_views(
     days: int = Query(30, ge=1, le=365),
     apex_db: AsyncSession = Depends(get_apex_db),
-    actor: Account = Depends(require_privilege("analytics_view")),
+    actor: Account = Depends(require_privilege("report_generate")),
 ):
     return AnalyticsReport(**(await build_report(apex_db, days=days)))

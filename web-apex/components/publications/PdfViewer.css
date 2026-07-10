@@ -1,0 +1,47 @@
+.pdfv {
+  border: 1px solid var(--psf-ink-200, #e2e8f0);
+  border-radius: var(--radius-lg, 14px);
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.07);
+}
+.pdfv__bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--psf-green-deep, #0f5132);
+  color: #fff;
+}
+.pdfv__bar-title { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+.pdfv__download {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--psf-orange, #f97316); color: #fff;
+  padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: 600;
+  transition: background .15s;
+}
+.pdfv__download:hover { background: var(--psf-orange-hover, #ea580c); color: #fff; }
+
+.pdfv__frame-wrap { position: relative; width: 100%; height: 80vh; min-height: 520px; background: var(--psf-ink-100, #f1f5f9); }
+.pdfv__frame { width: 100%; height: 100%; border: 0; }
+
+.pdfv__loading {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  color: var(--psf-ink-500, #64748b); font-size: 14px;
+}
+.pdfv__spinner {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 3px solid var(--psf-ink-200, #e2e8f0);
+  border-top-color: var(--psf-green-600, #059669);
+  animation: pdfv-spin 0.8s linear infinite;
+}
+@keyframes pdfv-spin { to { transform: rotate(360deg); } }
+
+.pdfv__hint { font-size: 12px; color: var(--psf-ink-500, #64748b); padding: 10px 16px; margin: 0; }
+.pdfv--empty {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 48px; color: var(--psf-ink-500, #64748b);
+}
+
+@media (max-width: 640px) {
+  .pdfv__frame-wrap { height: 65vh; min-height: 380px; }
+}

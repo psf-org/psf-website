@@ -308,3 +308,99 @@ async def list_partners(
     fields = ["partner_id", "name", "website_url", "logo_path"]
     items = [_serialize(r, fields) for r in rows]
     return {"items": items, "total": len(items)}
+
+
+# --------------------------------------------------------
+# Newsletters (public) — list + detail
+# --------------------------------------------------------
+@router.get("/newsletters")
+async def list_newsletters_public(
+    limit: int = Query(6, ge=1, le=24),
+    apex_db: AsyncSession = Depends(get_apex_db),
+):
+    Newsletter = _maybe_import("Newsletter")
+    if Newsletter is None:
+        return {"items": [], "total": 0}
+
+    rows = (
+        (
+            await apex_db.execute(
+                select(Newsletter)
+                .where(
+                    Newsletter.status == "published",
+                    Newsletter.is_public_visible == True,  # noqa: E712
+                )
+                .order_by(Newsletter.publication_month.desc())
+                .limit(limit)
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+    items = [
+        {
+            "newsletter_id": n.newsletter_id,
+            "slug": n.slug,
+            "title_en": n.title_en,
+            "description_en": getattr(n, "description_en", None),
+            "publication_month": (
+                n.publication_month.isoformat() if n.publication_month else None
+            ),
+            "pdf_path": n.pdf_path,
+            "thumbnail_path": getattr(n, "thumbnail_path", None),
+            "is_featured": getattr(n, "is_featured", False),
+            "published_at": n.published_at.isoformat() if n.published_at else None,
+        }
+        for n in rows
+    ]
+    return {"items": items, "total": len(items)}
+
+
+@router.get("/newsletters/{slug}")
+async def get_newsletter_public(
+    slug: str,
+    apex_db: AsyncSession = Depends(get_apex_db),
+):
+    from fastapi import HTTPException
+
+    Newsletter = _maybe_import("Newsletter")
+    if Newsletter is None:
+        raise HTTPException(status_code=404, detail="Newsletter not found")
+
+    n = (
+        await apex_db.execute(
+            select(Newsletter).where(
+                Newsletter.slug == slug,
+                Newsletter.status == "published",
+                Newsletter.is_public_visible == True,  # noqa: E712
+            )
+        )
+    ).scalar_one_or_none()
+
+    if n is None:
+        raise HTTPException(status_code=404, detail="Newsletter not found")
+
+    # best-effort download/view count bump
+    try:
+        n.download_count = (getattr(n, "download_count", 0) or 0) + 1
+        await apex_db.commit()
+        await apex_db.refresh(n)
+    except Exception:
+        await apex_db.rollback()
+
+    return {
+        "newsletter_id": n.newsletter_id,
+        "slug": n.slug,
+        "title_en": n.title_en,
+        "title_rw": getattr(n, "title_rw", None),
+        "title_fr": getattr(n, "title_fr", None),
+        "description_en": getattr(n, "description_en", None),
+        "publication_month": (
+            n.publication_month.isoformat() if n.publication_month else None
+        ),
+        "pdf_path": n.pdf_path,
+        "pdf_size_bytes": getattr(n, "pdf_size_bytes", None),
+        "thumbnail_path": getattr(n, "thumbnail_path", None),
+        "published_at": n.published_at.isoformat() if n.published_at else None,
+    }
