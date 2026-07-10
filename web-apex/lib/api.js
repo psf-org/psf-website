@@ -169,4 +169,15 @@ export const api = {
       method: "POST",
       body: payload,
     }),
+
+  newsletters: ({ limit = 6 } = {}) =>
+    apiFetch(`/api/v1/public/newsletters?limit=${limit}`, {
+      revalidate: 600,
+      tags: ["newsletters"],
+    }),
+  newsletter: (slug) =>
+    apiFetch(`/api/v1/public/newsletters/${slug}`, {
+      revalidate: 600,
+      tags: [`newsletter-${slug}`],
+    }),
 };
