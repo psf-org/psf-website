@@ -162,3 +162,23 @@
 @media (max-width: 420px) {
   .ann-bar__countdown { display: none; }   /* title + CTA only on tiny screens */
 }
+
+
+
+
+/* Secondary text link */
+.ann-bar__link {
+  flex-shrink: 0;
+  color: inherit;
+  font-weight: 600;
+  font-size: 12.5px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  opacity: 0.92;
+  transition: opacity 0.15s;
+}
+.ann-bar__link:hover { opacity: 1; color: inherit; }
+
+/* When admin sets a bg color, the base gradient must not override it.
+   Inline style already wins for background; ensure the ::after sheen stays subtle. */
+.ann-bar[style*="background"]::after { opacity: 0.6; }

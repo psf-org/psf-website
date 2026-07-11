@@ -9,6 +9,13 @@ html {
   text-rendering: optimizeLegibility;
 }
 
+/* Prevent any single element from forcing horizontal scroll
+   (fractional zoom like 110%, long URLs, wide media). */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
 body {
   font-family: var(--font-sans);
   font-size: var(--fs-base);
@@ -19,6 +26,17 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+}
+
+/* Flex/grid children must be allowed to shrink below their content width,
+   otherwise a long word/URL/table pushes the layout wider than the viewport. */
+*, *::before, *::after {
+  min-width: 0;
+}
+
+/* Media never exceeds its container */
+img, video, iframe, svg, table {
+  max-width: 100%;
 }
 
 /* Body wrapper that holds page content + footer at bottom */
