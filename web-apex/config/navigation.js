@@ -81,8 +81,21 @@ export const TOP_NAV = [
       },
     ],
   },
-
-  { key: "publications", href: "/publications", labelKey: "nav.publications" },
+  {
+    key: "publications",
+    href: "/publications",
+    labelKey: "nav.publications",
+    columns: [
+      {
+        title: "Publications",
+        items: [
+          { label: "Articles & Press", href: "/publications" },
+          { label: "Newsletters", href: "/newsletters" },
+          { label: "Testimonials", href: "/testimonials" },
+        ],
+      },
+    ],
+  },
 
   {
     key: "booking",
