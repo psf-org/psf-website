@@ -5,6 +5,7 @@ import Section from "@/components/common/Section";
 import Container from "@/components/common/Container";
 import Icon from "@/components/common/Icon";
 import EventCard from "@/components/events/EventCard";
+import "./Events.css";
 
 export const metadata = {
   title: "Events",
@@ -14,36 +15,45 @@ export const metadata = {
 
 const FLAGSHIP_TILES = [
   {
-    href: "/events/exhibitions",
-    label: "Exhibitions",
-    blurb: "Trade exhibitions across sectors.",
-    icon: "calendar",
-  },
-  {
-    href: "/events/ritf-expo",
+    href: "/events?series=ritf",
     label: "RITF Expo",
     blurb: "Rwanda International Trade Fair.",
     icon: "award",
   },
   {
-    href: "/events/gbf",
+    href: "/events?series=gbf",
     label: "GBF",
     blurb: "Global Business Forum — annual flagship.",
     icon: "users",
   },
   {
-    href: "/events/calendar",
-    label: "Calendar",
-    blurb: "Full chronological calendar.",
+    href: "/events?series=kwibuka",
+    label: "Kwibuka",
+    blurb: "Commemoration activities.",
     icon: "calendar",
+  },
+  {
+    href: "/trade-missions",
+    label: "Trade Missions",
+    blurb: "International business delegations.",
+    icon: "briefcase",
   },
 ];
 
-export default async function EventsIndex() {
-  const data = await api
-    .events({ status: "upcoming", limit: 12 })
-    .catch(() => ({ items: [] }));
-  const upcoming = data.items || [];
+export default async function EventsIndex({ searchParams }) {
+  const params = (await searchParams) || {};
+  const series = params?.series || null;
+
+  // Featured + upcoming in parallel
+  const [featuredData, upcomingData] = await Promise.all([
+    api.events({ status: "featured", limit: 6 }).catch(() => ({ items: [] })),
+    api
+      .events({ status: "upcoming", limit: 12, series: series || undefined })
+      .catch(() => ({ items: [] })),
+  ]);
+
+  const featured = featuredData.items || [];
+  const upcoming = upcomingData.items || [];
 
   return (
     <>
@@ -54,82 +64,68 @@ export default async function EventsIndex() {
         breadcrumb={[{ label: "Events" }]}
       />
 
-      {/* Flagship navigation */}
+      {/* Flagship quick-links */}
       <Section padding="default">
         <Container>
-          <div
-            style={{
-              display: "grid",
-              gap: "var(--s-4)",
-              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-              marginBottom: "var(--s-7)",
-            }}
-          >
+          <div className="ev-flagship">
             {FLAGSHIP_TILES.map((t) => (
-              <Link
-                key={t.href}
-                href={t.href}
-                style={{
-                  background: "white",
-                  border: "1px solid var(--psf-ink-100)",
-                  borderRadius: "var(--radius-lg)",
-                  padding: "var(--s-5)",
-                  textAlign: "center",
-                  color: "inherit",
-                  transition: "transform 0.18s, border-color 0.18s",
-                }}
-              >
-                <Icon name={t.icon} size={32} color="#10b981" />
-                <h3 style={{ marginTop: 10, color: "var(--psf-ink-900)" }}>
-                  {t.label}
-                </h3>
-                <p
-                  style={{
-                    fontSize: 13,
-                    color: "var(--psf-ink-600)",
-                    margin: "6px 0 0",
-                  }}
-                >
-                  {t.blurb}
-                </p>
+              <Link key={t.href} href={t.href} className="ev-flagship__tile">
+                <div className="ev-flagship__icon">
+                  <Icon name={t.icon} size={28} color="#10b981" />
+                </div>
+                <h3 className="ev-flagship__label">{t.label}</h3>
+                <p className="ev-flagship__blurb">{t.blurb}</p>
               </Link>
             ))}
           </div>
         </Container>
       </Section>
 
-      {/* Upcoming events list */}
+      {/* Featured events (real) */}
+      {featured.length > 0 && (
+        <Section padding="default">
+          <Container>
+            <div className="ev-section-head">
+              <Icon name="star" size={18} color="#f97316" />
+              <h2>Featured events</h2>
+            </div>
+            <div className="ev-grid">
+              {featured.map((ev) => (
+                <EventCard
+                  key={ev.event_id || ev.slug}
+                  event={ev}
+                  variant="wide"
+                />
+              ))}
+            </div>
+          </Container>
+        </Section>
+      )}
+
+      {/* Upcoming events */}
       <Section variant="tinted" padding="default">
         <Container>
-          <div style={{ marginBottom: "var(--s-5)" }}>
+          <div className="ev-section-head">
             <h2>Upcoming events</h2>
-            <p style={{ color: "var(--psf-ink-600)", marginTop: 8 }}>
-              {upcoming.length} event{upcoming.length === 1 ? "" : "s"} on the
-              calendar.
-            </p>
+            <span className="ev-count">
+              {upcoming.length} event{upcoming.length === 1 ? "" : "s"}
+              {series ? ` · ${series.toUpperCase()}` : ""}
+            </span>
           </div>
 
+          {series && (
+            <Link href="/events" className="ev-clear-filter">
+              <Icon name="close" size={14} /> Clear filter
+            </Link>
+          )}
+
           {upcoming.length === 0 ? (
-            <div
-              style={{
-                padding: "var(--s-7)",
-                background: "white",
-                borderRadius: "var(--radius-lg)",
-                textAlign: "center",
-                color: "var(--psf-ink-500)",
-              }}
-            >
-              No upcoming events listed at the moment. Check back soon or
-              subscribe to our newsletter.
+            <div className="ev-empty">
+              No upcoming events{series ? " in this series" : ""} right now.
+              Check back soon or subscribe to our newsletter.
             </div>
           ) : (
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))",
-                gap: "var(--s-4)",
-              }}
-            >
+            <div className="ev-grid">
               {upcoming.map((ev) => (
                 <EventCard
                   key={ev.event_id || ev.slug}

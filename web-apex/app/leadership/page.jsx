@@ -4,6 +4,7 @@ import Section from "@/components/common/Section";
 import Container from "@/components/common/Container";
 import Icon from "@/components/common/Icon";
 import { PSF_BOARD, PSF_MANAGEMENT, PSF_STAFF } from "@/config/leadership";
+import "./Leadership.css";
 
 export const metadata = {
   title: "Leadership",
@@ -11,28 +12,39 @@ export const metadata = {
     "Meet the PSF Board, Management, and staff who lead Rwanda's private sector body.",
 };
 
-const SECTIONS = [
+const boardCount =
+  2 +
+  (PSF_BOARD.viceChairs?.length || 0) +
+  (PSF_BOARD.clusterChairs?.length || 0) +
+  (PSF_BOARD.experts?.length || 0);
+
+const TIERS = [
   {
     href: "/leadership/psf-board",
     label: "PSF Board",
-    count: () =>
-      2 +
-      (PSF_BOARD.viceChairs?.length || 0) +
-      (PSF_BOARD.clusterChairs?.length || 0) +
-      (PSF_BOARD.experts?.length || 0),
-    blurb: "Chairperson, Vice Chairs, CEO, Cluster Chairs, and Expert members.",
+    count: boardCount,
+    blurb:
+      "Chairperson, Vice Chairs, CEO, Cluster Chairs, and Expert members — the governing body setting PSF's direction.",
+    icon: "award",
+    tier: "apex",
   },
   {
     href: "/leadership/psf-management",
     label: "PSF Management",
-    count: () => PSF_MANAGEMENT.length,
-    blurb: "Senior leadership running PSF's operations.",
+    count: PSF_MANAGEMENT.length,
+    blurb:
+      "Senior leadership running PSF's day-to-day operations and strategy execution.",
+    icon: "briefcase",
+    tier: "mid",
   },
   {
     href: "/leadership/staff-members",
     label: "Staff Members",
-    count: () => PSF_STAFF.length,
-    blurb: "Heads of departments and clusters.",
+    count: PSF_STAFF.length,
+    blurb:
+      "Heads of departments and clusters delivering PSF's programs and member services.",
+    icon: "users",
+    tier: "base",
   },
 ];
 
@@ -42,53 +54,46 @@ export default function LeadershipIndex() {
       <PageHero
         title="Leadership"
         kicker="Who runs PSF"
-        subtitle="The Board, Management, and Staff who lead Rwanda's apex private-sector body."
+        subtitle="The Board, Management, and Staff who lead Rwanda's apex private-sector body — from governance to delivery."
         breadcrumb={[{ label: "Leadership" }]}
       />
 
       <Section padding="default">
         <Container>
-          <div
-            style={{
-              display: "grid",
-              gap: "var(--s-5)",
-              gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-              maxWidth: 960,
-              margin: "0 auto",
-            }}
-          >
-            {SECTIONS.map((s) => (
+          <div className="lead-pyramid">
+            {TIERS.map((tItem, i) => (
               <Link
-                key={s.href}
-                href={s.href}
-                style={{
-                  background: "white",
-                  border: "1px solid var(--psf-ink-100)",
-                  borderRadius: "var(--radius-lg)",
-                  padding: "var(--s-6)",
-                  transition: "transform 0.18s, box-shadow 0.18s",
-                  color: "inherit",
-                  textAlign: "center",
-                }}
+                key={tItem.href}
+                href={tItem.href}
+                className={`lead-tier lead-tier--${tItem.tier}`}
               >
-                <Icon name="users" size={40} color="#10b981" />
-                <h2 style={{ marginTop: 12, color: "var(--psf-green-700)" }}>
-                  {s.label}
-                </h2>
-                <p
-                  style={{
-                    color: "var(--psf-ink-600)",
-                    margin: "8px 0",
-                    fontSize: 14,
-                  }}
-                >
-                  {s.blurb}
-                </p>
-                <div style={{ fontSize: 12, color: "var(--psf-ink-500)" }}>
-                  {s.count()} members
+                <div className="lead-tier__rank">{i + 1}</div>
+                <div className="lead-tier__icon">
+                  <Icon name={tItem.icon} size={30} color="#fff" />
+                </div>
+                <div className="lead-tier__body">
+                  <div className="lead-tier__head">
+                    <h2 className="lead-tier__label">{tItem.label}</h2>
+                    <span className="lead-tier__count">
+                      {tItem.count} members
+                    </span>
+                  </div>
+                  <p className="lead-tier__blurb">{tItem.blurb}</p>
+                  <span className="lead-tier__cta">
+                    View {tItem.label} <Icon name="arrowRight" size={15} />
+                  </span>
                 </div>
               </Link>
             ))}
+          </div>
+
+          <div className="lead-note">
+            <Icon name="info" size={16} color="#059669" />
+            <span>
+              PSF is governed by an elected Board, led by professional
+              Management, and delivered by dedicated staff across{" "}
+              {PSF_STAFF.length} departments and clusters.
+            </span>
           </div>
         </Container>
       </Section>
