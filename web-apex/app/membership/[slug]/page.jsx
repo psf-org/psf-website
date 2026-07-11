@@ -19,8 +19,7 @@ export async function generateMetadata({ params }) {
   return { title: m.title, description: m.subtitle };
 }
 
-export default function MembershipCategoryPage({ params }) {
-
+export default async function MembershipCategoryPage({ params }) {
   const { slug } = await params;
   const m = MEMBERSHIP_CATEGORIES[slug];
   if (!m) notFound();
