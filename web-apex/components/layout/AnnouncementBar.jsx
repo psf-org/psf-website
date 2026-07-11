@@ -10,7 +10,9 @@ export default async function AnnouncementBar() {
   }
   if (!ann || !(ann.title_en || ann.title)) return null;
 
-  const label = ann.title_en || ann.title;
+  const title = ann.title_en || ann.title;
+  const subtitle = ann.subtitle_en || ann.subtitle || null;
+  const tagline = ann.tagline_en || ann.tagline || null;
   const isKwibuka = ann.codename === "commemoration";
   const variant = ann.layout_variant || "A";
 
@@ -27,12 +29,21 @@ export default async function AnnouncementBar() {
           </span>
         )}
 
-        <span className="ann-bar__label">{label}</span>
+        {/* Message block: title + subtitle */}
+        <div className="ann-bar__message">
+          <span className="ann-bar__title">{title}</span>
+          {subtitle && <span className="ann-bar__subtitle">{subtitle}</span>}
+        </div>
 
+        {/* Tagline pill */}
+        {tagline && <span className="ann-bar__tagline">{tagline}</span>}
+
+        {/* Countdown */}
         {ann.countdown_target_at && (
-          <CountdownPill targetIso={ann.countdown_target_at} />
+          <Countdown targetIso={ann.countdown_target_at} />
         )}
 
+        {/* CTA */}
         {ann.cta_label && ann.cta_url && (
           <a
             className="ann-bar__cta"
@@ -41,6 +52,21 @@ export default async function AnnouncementBar() {
             rel={ann.cta_open_in_new_tab ? "noopener noreferrer" : undefined}
           >
             {ann.cta_label}
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M5 12h14M13 6l6 6-6 6"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </a>
         )}
       </div>
@@ -48,10 +74,27 @@ export default async function AnnouncementBar() {
   );
 }
 
-function CountdownPill({ targetIso }) {
+function Countdown({ targetIso }) {
   const target = new Date(targetIso);
   const diff = target.getTime() - Date.now();
   if (diff <= 0) return null;
-  const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
-  return <span className="ann-bar__days">{days}d</span>;
+
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+
+  return (
+    <span
+      className="ann-bar__countdown"
+      aria-label={`${days} days ${hours} hours remaining`}
+    >
+      <span className="ann-bar__count-unit">
+        <span className="ann-bar__count-num">{days}</span>
+        <span className="ann-bar__count-lbl">d</span>
+      </span>
+      <span className="ann-bar__count-unit">
+        <span className="ann-bar__count-num">{hours}</span>
+        <span className="ann-bar__count-lbl">h</span>
+      </span>
+    </span>
+  );
 }
