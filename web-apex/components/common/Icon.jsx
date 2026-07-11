@@ -335,6 +335,17 @@ const Instagram = (p) => (
   </StrokeIcon>
 );
 
+const Star = (p) => (
+  <FillIcon {...p}>
+    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+  </FillIcon>
+);
+const Quote = (p) => (
+  <FillIcon {...p}>
+    <path d="M7.5 8C5.6 8 4 9.6 4 11.5S5.6 15 7.5 15c.3 0 .5 0 .8-.1-.4 1.3-1.5 2.4-2.8 2.9l.8 1.7c2.6-1 4.4-3.5 4.4-6.4V11.5C10.7 9.6 9.1 8 7.5 8zm9 0C14.6 8 13 9.6 13 11.5S14.6 15 16.5 15c.3 0 .5 0 .8-.1-.4 1.3-1.5 2.4-2.8 2.9l.8 1.7c2.6-1 4.4-3.5 4.4-6.4V11.5C19.7 9.6 18.1 8 16.5 8z" />
+  </FillIcon>
+);
+
 const ICONS = {
   chevronDown: ChevronDown,
   chevronRight: ChevronRight,
@@ -377,6 +388,8 @@ const ICONS = {
   check: Check,
   info: Info,
   qr: QrCode,
+  star: Star,
+  quote: Quote,
 };
 
 export default function Icon({
