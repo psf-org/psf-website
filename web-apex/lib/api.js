@@ -180,4 +180,7 @@ export const api = {
       revalidate: 600,
       tags: [`newsletter-${slug}`],
     }),
+
+  submitAiInquiry: (payload) =>
+    apiFetch("/api/v1/public/ai/inquiry", { method: "POST", body: payload }),
 };
