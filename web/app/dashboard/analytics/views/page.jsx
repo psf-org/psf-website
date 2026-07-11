@@ -1,119 +1,172 @@
-export default function DonutChart({
-  data = [],
-  colors = ["#10b981", "#0ea5e9", "#8b5cf6", "#f97316", "#94a3b8"],
-  size = 200,
-  thickness = 30,
-}) {
-  const total = data.reduce((s, d) => s + d.value, 0);
-  if (total === 0) {
-    return <div className="text-slate-500 text-sm py-6">No data yet.</div>;
-  }
+"use client";
 
-  const radius = size / 2;
-  const inner = radius - thickness;
-  const cx = radius,
-    cy = radius;
+import { useEffect, useState } from "react";
+import { useAuth } from "@/lib/auth/context";
+import DonutChart from "./DonutChart";
+import "./analytics.css";
 
-  let angle = -Math.PI / 2;
-  const segments = data.map((d, i) => {
-    const slice = (d.value / total) * 2 * Math.PI;
-    const end = angle + slice;
-    const x1 = cx + radius * Math.cos(angle);
-    const y1 = cy + radius * Math.sin(angle);
-    const x2 = cx + radius * Math.cos(end);
-    const y2 = cy + radius * Math.sin(end);
-    const x3 = cx + inner * Math.cos(end);
-    const y3 = cy + inner * Math.sin(end);
-    const x4 = cx + inner * Math.cos(angle);
-    const y4 = cy + inner * Math.sin(angle);
-    const largeArc = slice > Math.PI ? 1 : 0;
-    const path = `M ${x1} ${y1}
-                  A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2}
-                  L ${x3} ${y3}
-                  A ${inner} ${inner} 0 ${largeArc} 0 ${x4} ${y4} Z`;
-    angle = end;
-    return {
-      path,
-      color: colors[i % colors.length],
-      label: d.label,
-      value: d.value,
-      pct: (d.value / total) * 100,
+export default function AnalyticsViewsPage() {
+  const { accessToken } = useAuth();
+  const [report, setReport] = useState(null);
+  const [days, setDays] = useState(30);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState(null);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    let cancelled = false;
+    setLoading(true);
+    (async () => {
+      try {
+        const r = await fetch(`/api/v1/analytics/views?days=${days}`, {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          credentials: "include",
+        });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const data = await r.json();
+        if (!cancelled) setReport(data);
+      } catch (e) {
+        if (!cancelled) setErr(e.message);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
     };
-  });
+  }, [accessToken, days]);
+
+  const ov = report?.overview;
+  const maxDaily = Math.max(1, ...(report?.daily || []).map((d) => d.views));
 
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 16,
-        flexWrap: "wrap",
-      }}
-    >
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        {segments.map((s, i) => (
-          <path key={i} d={s.path} fill={s.color}>
-            <title>
-              {s.label}: {s.value} ({s.pct.toFixed(1)}%)
-            </title>
-          </path>
-        ))}
-        <text
-          x={cx}
-          y={cy - 6}
-          fontSize="16"
-          fontWeight="700"
-          fill="#0f172a"
-          textAnchor="middle"
-        >
-          {total.toLocaleString()}
-        </text>
-        <text
-          x={cx}
-          y={cy + 12}
-          fontSize="10"
-          fill="#64748b"
-          textAnchor="middle"
-        >
-          total
-        </text>
-      </svg>
+    <div className="an">
+      <div className="an__head">
+        <div>
+          <h1 className="an__title">Page views</h1>
+          <p className="an__sub">{ov?.period_label || "Traffic overview"}</p>
+        </div>
+        <div className="an__range">
+          {[7, 30, 90].map((d) => (
+            <button
+              key={d}
+              className={`an__range-btn ${days === d ? "an__range-btn--active" : ""}`}
+              onClick={() => setDays(d)}
+            >
+              {d}d
+            </button>
+          ))}
+        </div>
+      </div>
 
-      <ul
-        style={{
-          fontSize: 13,
-          flex: 1,
-          minWidth: 120,
-          listStyle: "none",
-          padding: 0,
-        }}
-      >
-        {segments.map((s, i) => (
-          <li
-            key={i}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "4px 0",
-            }}
-          >
-            <span
-              style={{
-                width: 12,
-                height: 12,
-                background: s.color,
-                borderRadius: 3,
-                flexShrink: 0,
-              }}
-            />
-            <span style={{ flex: 1, color: "#334155" }}>{s.label}</span>
-            <span style={{ color: "#64748b", fontWeight: 600 }}>
-              {s.pct.toFixed(1)}%
-            </span>
-          </li>
-        ))}
-      </ul>
+      {loading && <p className="an__note">Loading…</p>}
+      {err && (
+        <p className="an__note an__note--err">
+          Couldn't load analytics ({err}).
+        </p>
+      )}
+
+      {report && !loading && (
+        <>
+          {/* Overview cards */}
+          <div className="an__cards">
+            <div className="an__card">
+              <span className="an__card-value">
+                {ov.total_views.toLocaleString()}
+              </span>
+              <span className="an__card-label">Total views</span>
+            </div>
+            <div className="an__card">
+              <span className="an__card-value">
+                {ov.unique_sessions.toLocaleString()}
+              </span>
+              <span className="an__card-label">Unique sessions</span>
+            </div>
+            <div className="an__card">
+              <span className="an__card-value">
+                {ov.unique_sessions
+                  ? (ov.total_views / ov.unique_sessions).toFixed(1)
+                  : "0"}
+              </span>
+              <span className="an__card-label">Views / session</span>
+            </div>
+          </div>
+
+          {ov.total_views === 0 ? (
+            <div className="an__empty">
+              No page views recorded in this period yet. Views appear here once
+              visitors browse the public site (bots are excluded).
+            </div>
+          ) : (
+            <div className="an__grid">
+              {/* Daily bar chart */}
+              <div className="an__panel an__panel--wide">
+                <h2 className="an__panel-title">Daily views</h2>
+                <div className="an__bars">
+                  {(report.daily || []).map((d) => (
+                    <div
+                      key={d.date}
+                      className="an__bar-col"
+                      title={`${d.date}: ${d.views}`}
+                    >
+                      <div
+                        className="an__bar"
+                        style={{
+                          height: `${Math.max(4, (d.views / maxDaily) * 140)}px`,
+                        }}
+                      />
+                      <span className="an__bar-label">{d.date.slice(5)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Devices donut */}
+              <div className="an__panel">
+                <h2 className="an__panel-title">Devices</h2>
+                <DonutChart
+                  data={(report.devices || []).map((d) => ({
+                    label: d.ua_class,
+                    value: d.views,
+                  }))}
+                />
+              </div>
+
+              {/* Top pages */}
+              <div className="an__panel an__panel--wide">
+                <h2 className="an__panel-title">Top pages</h2>
+                <ul className="an__toplist">
+                  {(report.top_pages || []).map((p) => (
+                    <li key={p.path} className="an__toprow">
+                      <span className="an__toppath">{p.path}</span>
+                      <span className="an__topviews">
+                        {p.views.toLocaleString()}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Countries */}
+              {(report.countries || []).length > 0 && (
+                <div className="an__panel">
+                  <h2 className="an__panel-title">Countries</h2>
+                  <ul className="an__toplist">
+                    {report.countries.map((c) => (
+                      <li key={c.country_code} className="an__toprow">
+                        <span className="an__toppath">{c.country_code}</span>
+                        <span className="an__topviews">
+                          {c.views.toLocaleString()}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
