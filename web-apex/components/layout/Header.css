@@ -1,7 +1,13 @@
-.hdr {
-  position: sticky; top: 0;
-  background: white;
+/* The topstack wrapper is the single sticky element: announcement bar + header
+   scroll together, and the bar always sits above the header. */
+.topstack {
+  position: sticky;
+  top: 0;
   z-index: var(--z-sticky);
+}
+
+.hdr {
+  background: white;
   transition: box-shadow var(--transition), background var(--transition);
   border-bottom: 1px solid transparent;
 }
