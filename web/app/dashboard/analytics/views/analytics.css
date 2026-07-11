@@ -1,0 +1,30 @@
+.an { display: flex; flex-direction: column; gap: 24px; }
+.an__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.an__title { font-size: 24px; font-weight: 800; color: #0f172a; margin: 0; }
+.an__sub { color: #64748b; font-size: 14px; margin: 4px 0 0; }
+.an__range { display: inline-flex; gap: 6px; background: #f1f5f9; padding: 4px; border-radius: 10px; }
+.an__range-btn { padding: 6px 14px; border-radius: 7px; font-weight: 600; font-size: 13px; color: #475569; background: transparent; border: none; cursor: pointer; }
+.an__range-btn--active { background: #fff; color: #047857; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+.an__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
+.an__card { background: #fff; border: 1px solid #eef2f6; border-top: 3px solid #10b981; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 6px; }
+.an__card-value { font-size: 30px; font-weight: 800; color: #0f172a; font-variant-numeric: tabular-nums; }
+.an__card-label { font-size: 13px; color: #64748b; font-weight: 600; }
+
+.an__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.an__panel { background: #fff; border: 1px solid #eef2f6; border-radius: 14px; padding: 20px; }
+.an__panel--wide { grid-column: 1 / -1; }
+.an__panel-title { font-size: 14px; font-weight: 700; color: #334155; margin: 0 0 16px; }
+
+.an__bars { display: flex; align-items: flex-end; gap: 6px; height: 170px; overflow-x: auto; padding-bottom: 8px; }
+.an__bar-col { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; min-width: 22px; }
+.an__bar { width: 100%; max-width: 28px; background: linear-gradient(180deg, #34d399, #059669); border-radius: 4px 4px 0 0; }
+.an__bar-label { font-size: 10px; color: #94a3b8; white-space: nowrap; }
+
+.an__toplist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.an__toprow { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9; }
+.an__toppath { color: #334155; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.an__topviews { color: #047857; font-weight: 700; flex-shrink: 0; }
+
+.an__empty, .an__note { padding: 32px; text-align: center; color: #64748b; background: #fff; border-radius: 14px; }
+.an__note--err { color: #b91c1c; }
