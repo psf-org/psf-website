@@ -45,6 +45,13 @@ from fastapi.staticfiles import StaticFiles
 from app.api.v1.profile import router as profile_router
 from app.api.v1.dashboard import router as dashboard_router
 
+from app.api.v1.ai_inquiry import (
+    public_router as ai_public_router,
+    admin_router as ai_admin_router,
+)
+
+from app.api.v1.events_public import router as events_public_router
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -150,6 +157,10 @@ app.include_router(public_homepage_router, prefix="/api/v1")
 app.include_router(analytics_router, prefix="/api/v1")
 app.include_router(tm_admin, prefix="/api/v1")
 app.include_router(tm_public, prefix="/api/v1")
+
+app.include_router(ai_public_router, prefix="/api/v1")
+app.include_router(ai_admin_router, prefix="/api/v1")
+app.include_router(events_public_router, prefix="/api/v1")
 
 upload_root = Path(settings.UPLOAD_ROOT).resolve()
 upload_root.mkdir(parents=True, exist_ok=True)
