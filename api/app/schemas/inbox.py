@@ -183,7 +183,7 @@ class InboxUpdate(BaseModel):
 
 class InboxResponseRequest(BaseModel):
     response_text: str = Field(min_length=2, max_length=5000)
-    response_via: str = Field(default="email")
+    response_via: str = Field(default="sms")  # was "email"
     mark_resolved: bool = True  # Set status to 'resolved' after responding
 
 

@@ -34,7 +34,8 @@ export default function InboxMessagePage() {
   const [savedAt, setSavedAt] = useState(null);
 
   const [responseText, setResponseText] = useState("");
-  const [responseVia, setResponseVia] = useState("email");
+  const [responseVia, setResponseVia] = useState("sms"); // was "email"
+
   const [markResolved, setMarkResolved] = useState(true);
   const [responding, setResponding] = useState(false);
 
@@ -84,6 +85,15 @@ export default function InboxMessagePage() {
       setMsg(updated);
       setResponseText("");
       setSavedAt(new Date());
+
+      const delivery = updated.extra_metadata?.last_delivery;
+      if (delivery?.status === "sms_failed") {
+        setError(
+          `Reply saved, but SMS delivery failed: ${delivery.error}. You can resend from the message.`,
+        );
+      } else if (delivery?.status === "no_phone") {
+        setError("Reply saved. No phone number on file, so no SMS was sent.");
+      }
     } catch (e) {
       setError(e.body?.detail || e.message);
     } finally {
@@ -306,8 +316,8 @@ export default function InboxMessagePage() {
                   value={responseVia}
                   onChange={(e) => setResponseVia(e.target.value)}
                 >
-                  <option value="email">Email</option>
                   <option value="sms">SMS</option>
+                  <option value="email">Email</option>
                   <option value="phone">Phone (logged only)</option>
                   <option value="none">No outbound (internal note)</option>
                 </select>
@@ -331,14 +341,15 @@ export default function InboxMessagePage() {
                 </label>
               </div>
             </div>
+
             <p
               className="psf-page__note"
               style={{ marginTop: "var(--fabric-space-3)" }}
             >
-              Note: outbound delivery (email/SMS) is recorded here; actual send
-              happens in a follow-up phase once SMTP/InTouch outbound is wired
-              through this surface.
+              SMS responses are delivered immediately via InTouch to the
+              submitter's phone. Email/Phone/None are recorded for your records.
             </p>
+
             <div style={{ marginTop: "var(--fabric-space-3)" }}>
               <button
                 type="submit"
