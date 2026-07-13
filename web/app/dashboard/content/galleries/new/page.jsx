@@ -43,7 +43,7 @@ export default function NewGalleryPage() {
         description_en: description.en || null,
         description_rw: description.rw || null,
         description_fr: description.fr || null,
-        event_id: eventId ? parseInt(eventId) : null,
+        event_id: eventId ? parseInt(eventId, 10) : null,
       });
       router.push(`/dashboard/content/galleries/${created.gallery_id}`);
     } catch (e) {

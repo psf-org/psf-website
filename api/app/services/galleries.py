@@ -119,9 +119,23 @@ async def create_gallery(
             status_code=409, detail=f"Slug '{payload.slug}' already exists"
         )
 
+    data = payload.model_dump()
+
+    # Guard: only keep event_id if it points to a real event; else null it.
+    # Prevents FK violations from a stale/placeholder id coming from the form.
+    event_id = data.get("event_id")
+    if event_id is not None:
+        from app.models import Event
+
+        exists = (
+            await db.execute(select(Event.event_id).where(Event.event_id == event_id))
+        ).scalar_one_or_none()
+        if exists is None:
+            data["event_id"] = None  # detach rather than fail
+
     now_ts = _now()
     g = Gallery(
-        **payload.model_dump(),
+        **data,
         status="draft",
         author_user_id=author_user_id,
         author_name_cached=author_name_cached,
