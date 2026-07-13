@@ -7,11 +7,16 @@ import EventCard from "@/components/events/EventCard";
 
 export const metadata = { title: "Events Calendar" };
 
+function eventStart(ev) {
+  return ev.starts_at || ev.start_at || null;
+}
+
 function groupByMonth(events) {
   const groups = {};
   for (const ev of events) {
-    if (!ev.start_at) continue;
-    const d = new Date(ev.start_at);
+    const iso = eventStart(ev);
+    if (!iso) continue;
+    const d = new Date(iso);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     const label = d.toLocaleString("en-US", { month: "long", year: "numeric" });
     if (!groups[key]) groups[key] = { label, items: [] };

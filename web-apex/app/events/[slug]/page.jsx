@@ -8,11 +8,16 @@ import Eyebrow from "@/components/common/Eyebrow";
 import Button from "@/components/common/Button";
 import Icon from "@/components/common/Icon";
 import ContentArticle from "@/components/common/ContentArticle";
+import { resolveMediaUrl, resolveMarkdownMedia } from "@/lib/media";
 
 export async function generateMetadata({ params }) {
+  const { slug } = await params;
   try {
-    const ev = await api.event(params.slug);
-    return { title: ev.title_en || ev.title, description: ev.subtitle };
+    const ev = await api.event(slug);
+    return {
+      title: ev.title_en || ev.title,
+      description: ev.subtitle_en || ev.subtitle || undefined,
+    };
   } catch {
     return { title: "Event" };
   }
@@ -29,25 +34,43 @@ function formatDate(iso) {
   });
 }
 
+function isUsable(p) {
+  return (
+    typeof p === "string" &&
+    p.length > 1 &&
+    (p.startsWith("/") || p.startsWith("http"))
+  );
+}
+
 export default async function EventDetailPage({ params }) {
+  const { slug } = await params;
+
   let ev;
   try {
-    ev = await api.event(params.slug);
+    ev = await api.event(slug);
   } catch (e) {
-    if (e.status === 404) notFound();
+    if (e?.status === 404) notFound();
     throw e;
   }
+
+  // Field fallbacks — works whether schema outputs starts_at or start_at, etc.
+  const title = ev.title_en || ev.title || "Event";
+  const subtitle = ev.subtitle_en || ev.subtitle || null;
+  const startsAt = ev.starts_at || ev.start_at || null;
+  const endsAt = ev.ends_at || ev.end_at || null;
+  const venue = ev.location_name || ev.venue || null;
+  const address = ev.location_address || ev.address || null;
+  const cover = resolveMediaUrl(ev.cover_image_path);
+  const description = ev.description_en || ev.description || "";
+  const registrationUrl = ev.registration_url || null;
 
   return (
     <>
       <PageHero
-        title={ev.title_en || ev.title}
+        title={title}
         kicker={ev.event_type || "Event"}
-        subtitle={ev.subtitle}
-        breadcrumb={[
-          { label: "Events", href: "/events" },
-          { label: ev.title_en || ev.title },
-        ]}
+        subtitle={subtitle}
+        breadcrumb={[{ label: "Events", href: "/events" }, { label: title }]}
       />
 
       <Section padding="default">
@@ -61,7 +84,7 @@ export default async function EventDetailPage({ params }) {
             className="event-detail-grid"
           >
             <div>
-              {ev.cover_image_path && (
+              {isUsable(cover) && (
                 <div
                   style={{
                     position: "relative",
@@ -72,8 +95,8 @@ export default async function EventDetailPage({ params }) {
                   }}
                 >
                   <Image
-                    src={ev.cover_image_path}
-                    alt={ev.title_en || ev.title}
+                    src={cover}
+                    alt={title}
                     fill
                     sizes="(max-width: 1024px) 100vw, 65vw"
                     style={{ objectFit: "cover" }}
@@ -82,8 +105,11 @@ export default async function EventDetailPage({ params }) {
                 </div>
               )}
 
-              {ev.description_en && (
-                <ContentArticle markdown={ev.description_en} maxWidth="100%" />
+              {description && (
+                <ContentArticle
+                  markdown={resolveMarkdownMedia(description)}
+                  maxWidth="100%"
+                />
               )}
             </div>
 
@@ -128,11 +154,11 @@ export default async function EventDetailPage({ params }) {
                     }}
                   >
                     <Icon name="calendar" size={16} color="#047857" />
-                    <span>{formatDate(ev.start_at)}</span>
+                    <span>{formatDate(startsAt)}</span>
                   </div>
                 </div>
 
-                {ev.end_at && (
+                {endsAt && (
                   <div>
                     <div
                       style={{
@@ -153,12 +179,12 @@ export default async function EventDetailPage({ params }) {
                       }}
                     >
                       <Icon name="clock" size={16} color="#047857" />
-                      <span>{formatDate(ev.end_at)}</span>
+                      <span>{formatDate(endsAt)}</span>
                     </div>
                   </div>
                 )}
 
-                {ev.venue && (
+                {venue && (
                   <div>
                     <div
                       style={{
@@ -180,12 +206,12 @@ export default async function EventDetailPage({ params }) {
                     >
                       <Icon name="mapPin" size={16} color="#047857" />
                       <span>
-                        {ev.venue}
-                        {ev.address && (
+                        {venue}
+                        {address && (
                           <>
                             <br />
                             <small style={{ color: "var(--psf-ink-500)" }}>
-                              {ev.address}
+                              {address}
                             </small>
                           </>
                         )}
@@ -195,7 +221,7 @@ export default async function EventDetailPage({ params }) {
                 )}
               </div>
 
-              {ev.registration_url && (
+              {registrationUrl && (
                 <div
                   style={{
                     marginTop: "var(--s-5)",
@@ -204,7 +230,7 @@ export default async function EventDetailPage({ params }) {
                   }}
                 >
                   <Button
-                    href={ev.registration_url}
+                    href={registrationUrl}
                     external
                     variant="primary"
                     size="md"
