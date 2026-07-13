@@ -109,7 +109,7 @@ export const api = {
       tags: ["partners"],
     }),
 
-  // Testimonials
+  // Testimonials — matches /public/testimonials in public_extras.py
   testimonials: (limit = 10) =>
     apiFetch(`/api/v1/public/testimonials?limit=${limit}`, {
       revalidate: 600,
@@ -183,4 +183,26 @@ export const api = {
 
   submitAiInquiry: (payload) =>
     apiFetch("/api/v1/public/ai/inquiry", { method: "POST", body: payload }),
+
+  events: ({
+    status = "upcoming",
+    eventType,
+    series,
+    featured,
+    limit = 50,
+  } = {}) => {
+    const qs = new URLSearchParams({ status, limit: String(limit) });
+    if (eventType) qs.set("event_type", eventType);
+    if (series) qs.set("series", series);
+    if (featured) qs.set("featured", "true");
+    return apiFetch(`/api/v1/public/events?${qs.toString()}`, {
+      revalidate: 120,
+      tags: ["events"],
+    });
+  },
+  event: (slug) =>
+    apiFetch(`/api/v1/public/events/${slug}`, {
+      revalidate: 120,
+      tags: [`event-${slug}`],
+    }),
 };
