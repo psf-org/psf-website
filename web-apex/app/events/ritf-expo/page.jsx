@@ -19,6 +19,7 @@ export default function RitfPage() {
           { label: "RITF Expo" },
         ]}
       />
+
       <EventCategoryView
         filters={{ series: "ritf-expo" }}
         intro={

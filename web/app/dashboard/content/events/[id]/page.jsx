@@ -53,6 +53,8 @@ export default function EditEventPage() {
         description_rw: data.description_rw || "",
         description_fr: data.description_fr || "",
         location_name: data.location_name || "",
+        event_type: data.event_type || "other",
+        series: data.series || "",
         location_address: data.location_address || "",
         starts_at: data.starts_at ? data.starts_at.slice(0, 16) : "",
         ends_at: data.ends_at ? data.ends_at.slice(0, 16) : "",
@@ -256,6 +258,39 @@ export default function EditEventPage() {
                 className="fabric-input"
                 value={form.slug}
                 onChange={(e) => set("slug", e.target.value)}
+              />
+            </div>
+          </div>
+        </section>
+
+        <section className="psf-profile__section">
+          <h2 className="psf-profile__section-title">Type & series</h2>
+          <div className="psf-profile__grid">
+            <div className="psf-profile__field">
+              <label className="fabric-label">Event type *</label>
+              <select
+                className="fabric-input"
+                value={form.event_type}
+                onChange={(e) => set("event_type", e.target.value)}
+              >
+                <option value="exhibition">Exhibition</option>
+                <option value="ritf_expo">RITF Expo</option>
+                <option value="gbf">GBF</option>
+                <option value="conference">Conference</option>
+                <option value="workshop">Workshop</option>
+                <option value="webinar">Webinar</option>
+                <option value="trade_mission">Trade Mission</option>
+                <option value="ceremony">Ceremony</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div className="psf-profile__field">
+              <label className="fabric-label">Series (optional)</label>
+              <input
+                className="fabric-input"
+                value={form.series}
+                onChange={(e) => set("series", e.target.value)}
+                placeholder="e.g. ritf-2026"
               />
             </div>
           </div>

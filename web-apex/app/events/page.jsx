@@ -15,27 +15,27 @@ export const metadata = {
 
 const FLAGSHIP_TILES = [
   {
-    href: "/events?series=ritf",
+    href: "/events/ritf-expo",
     label: "RITF Expo",
     blurb: "Rwanda International Trade Fair.",
     icon: "award",
   },
   {
-    href: "/events?series=gbf",
+    href: "/events/gbf",
     label: "GBF",
-    blurb: "Global Business Forum — annual flagship.",
+    blurb: "Global Business Forum.",
     icon: "users",
-  },
+  }, // static page you maintain
   {
-    href: "/events?series=kwibuka",
-    label: "Kwibuka",
-    blurb: "Commemoration activities.",
+    href: "/events/exhibitions",
+    label: "Exhibitions",
+    blurb: "Trade showcases.",
     icon: "calendar",
   },
   {
     href: "/trade-missions",
     label: "Trade Missions",
-    blurb: "International business delegations.",
+    blurb: "International delegations.",
     icon: "briefcase",
   },
 ];

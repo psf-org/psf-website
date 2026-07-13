@@ -36,6 +36,8 @@ export default function NewEventPage() {
   const [isPublicVisible, setIsPublicVisible] = useState(true);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState(null);
+  const [eventType, setEventType] = useState("exhibition");
+  const [series, setSeries] = useState("");
 
   useEffect(() => {
     if (!slugTouched) setSlug(slugify(title.en));
@@ -55,6 +57,8 @@ export default function NewEventPage() {
         title_en: title.en,
         title_rw: title.rw || null,
         title_fr: title.fr || null,
+        event_type: eventType,
+        series: series || null,
         description_en: description.en || null,
         description_rw: description.rw || null,
         description_fr: description.fr || null,
@@ -70,6 +74,7 @@ export default function NewEventPage() {
         ai_indexable: aiIndexable,
         is_public_visible: isPublicVisible,
       });
+
       router.push(`/dashboard/content/events/${created.event_id}`);
     } catch (e) {
       setError(e.body?.detail || e.message);
@@ -114,6 +119,39 @@ export default function NewEventPage() {
               }}
               required
             />
+          </div>
+        </section>
+
+        <section className="psf-profile__section">
+          <h2 className="psf-profile__section-title">Type & series</h2>
+          <div className="psf-profile__grid">
+            <div className="psf-profile__field">
+              <label className="fabric-label">Event type *</label>
+              <select
+                className="fabric-input"
+                value={eventType}
+                onChange={(e) => setEventType(e.target.value)}
+              >
+                <option value="exhibition">Exhibition</option>
+                <option value="ritf_expo">RITF Expo</option>
+                <option value="gbf">GBF</option>
+                <option value="conference">Conference</option>
+                <option value="workshop">Workshop</option>
+                <option value="webinar">Webinar</option>
+                <option value="trade_mission">Trade Mission</option>
+                <option value="ceremony">Ceremony</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div className="psf-profile__field">
+              <label className="fabric-label">Series (optional)</label>
+              <input
+                className="fabric-input"
+                value={series}
+                onChange={(e) => setSeries(e.target.value)}
+                placeholder="e.g. ritf-2026 (free text, groups related editions)"
+              />
+            </div>
           </div>
         </section>
 
