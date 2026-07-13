@@ -22,6 +22,7 @@ from app.models.cluster import Cluster, ClusterLeader, Association
 from app.models.newsletter_subscriber import NewsletterSubscriber
 from app.models.page_view import PageView
 from app.models.trade_mission import TradeMission, TradeMissionRegistration
+from .ai_inquiry import AiInquiry
 
 
 __all__ = [
@@ -55,4 +56,5 @@ __all__ = [
     "PageView",
     "TradeMission",
     "TradeMissionRegistration",
+    "AiInquiry",
 ]

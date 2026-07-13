@@ -89,6 +89,11 @@ export const navigationSections = [
         requires: { privilege: "inbox_manage" },
       },
       {
+        label: "AI Inquiries",
+        href: "/dashboard/ai-inquiries",
+        requires: { privilege: "inbox_manage" },
+      },
+      {
         label: "SMS",
         href: "/dashboard/sms",
         requires: { privilege: "sms_send" },
