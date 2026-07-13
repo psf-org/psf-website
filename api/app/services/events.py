@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from fastapi import HTTPException
+from pydantic import Field
 from sqlalchemy import select, func, and_, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -271,7 +272,11 @@ async def list_public_events(
     db: AsyncSession,
     *,
     status: str = "all",  # all | upcoming | past | featured
-    event_type: str | None = None,
+    # event_type: str | None = None,
+    event_type: str = Field(
+        default="other",
+        pattern="^(exhibition|ritf_expo|gbf|conference|workshop|webinar|trade_mission|ceremony|other)$",
+    ),
     series: str | None = None,
     featured_only: bool = False,
     limit: int = 50,
@@ -282,9 +287,11 @@ async def list_public_events(
     )
 
     if event_type:
-        q = q.where(Event.event_type == event_type)
+        q = q.where(func.lower(Event.event_type) == event_type.lower())
+
     if series:
-        q = q.where(Event.series == series)
+        q = q.where(func.lower(Event.series) == series.lower())
+
     if featured_only:
         q = q.where(Event.is_featured == True)  # noqa: E712
 
