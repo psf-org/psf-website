@@ -123,10 +123,6 @@ export const api = {
       body: payload,
     }),
 
-  // Galleries
-  galleries: ({ limit = 12 } = {}) =>
-    apiFetch(`/api/v1/public/galleries?limit=${limit}`, { revalidate: 600 }),
-
   // Cluster association requests
   requestClusterAssociations: (slug, payload) =>
     apiFetch(`/api/v1/public/clusters/${slug}/request-associations`, {
@@ -204,5 +200,21 @@ export const api = {
     apiFetch(`/api/v1/public/events/${slug}`, {
       revalidate: 120,
       tags: [`event-${slug}`],
+    }),
+
+  // Galleries
+  galleries: ({ featured = false, limit = 60 } = {}) => {
+    const qs = new URLSearchParams({ limit: String(limit) });
+    if (featured) qs.set("featured", "true");
+    return apiFetch(`/api/v1/public/galleries?${qs.toString()}`, {
+      revalidate: 300,
+      tags: ["galleries"],
+    });
+  },
+
+  gallery: (slug) =>
+    apiFetch(`/api/v1/public/galleries/${slug}`, {
+      revalidate: 300,
+      tags: [`gallery-${slug}`],
     }),
 };
