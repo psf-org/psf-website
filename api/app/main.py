@@ -51,6 +51,7 @@ from app.api.v1.ai_inquiry import (
 )
 
 from app.api.v1.events_public import router as events_public_router
+from app.api.v1.galleries_public import router as galleries_public_router
 
 
 @asynccontextmanager
@@ -161,6 +162,7 @@ app.include_router(tm_public, prefix="/api/v1")
 app.include_router(ai_public_router, prefix="/api/v1")
 app.include_router(ai_admin_router, prefix="/api/v1")
 app.include_router(events_public_router, prefix="/api/v1")
+app.include_router(galleries_public_router, prefix="/api/v1")
 
 upload_root = Path(settings.UPLOAD_ROOT).resolve()
 upload_root.mkdir(parents=True, exist_ok=True)
