@@ -91,6 +91,7 @@ export const TOP_NAV = [
         items: [
           { label: "Articles & Press", href: "/publications" },
           { label: "Newsletters", href: "/newsletters" },
+          { label: "Gallery", href: "/gallery" },
           { label: "Testimonials", href: "/testimonials" },
         ],
       },
