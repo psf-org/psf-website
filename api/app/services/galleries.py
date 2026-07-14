@@ -93,6 +93,69 @@ async def get_gallery_with_items(
     return g, list(items)
 
 
+async def list_public_galleries(
+    db: AsyncSession,
+    *,
+    featured_only: bool = False,
+    limit: int = 60,
+) -> list[tuple[Gallery, int]]:
+    """Published, publicly-visible galleries with their item counts."""
+    from sqlalchemy import select, func
+    from app.models import GalleryItem
+
+    q = (
+        select(
+            Gallery,
+            func.count(GalleryItem.item_id).label("item_count"),
+        )
+        .outerjoin(GalleryItem, GalleryItem.gallery_id == Gallery.gallery_id)
+        .where(
+            Gallery.is_public_visible == True,  # noqa: E712
+            Gallery.status == "published",
+        )
+        .group_by(Gallery.gallery_id)
+    )
+    if featured_only:
+        q = q.where(Gallery.is_featured == True)  # noqa: E712
+    q = q.order_by(
+        Gallery.is_featured.desc(), Gallery.published_at.desc().nullslast()
+    ).limit(limit)
+
+    rows = (await db.execute(q)).all()
+    return [(r[0], int(r[1] or 0)) for r in rows]
+
+
+async def get_public_gallery_by_slug(db: AsyncSession, slug: str):
+    """A single published gallery + its items ordered by display_order."""
+    from sqlalchemy import select
+    from app.models import GalleryItem
+
+    g = (
+        await db.execute(
+            select(Gallery).where(
+                Gallery.slug == slug,
+                Gallery.is_public_visible == True,  # noqa: E712
+                Gallery.status == "published",
+            )
+        )
+    ).scalar_one_or_none()
+    if g is None:
+        return None, []
+
+    items = (
+        (
+            await db.execute(
+                select(GalleryItem)
+                .where(GalleryItem.gallery_id == g.gallery_id)
+                .order_by(GalleryItem.display_order.asc(), GalleryItem.item_id.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return g, items
+
+
 async def get_gallery(db: AsyncSession, gallery_id: int) -> Gallery:
     g = (
         await db.execute(select(Gallery).where(Gallery.gallery_id == gallery_id))
