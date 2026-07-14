@@ -14,3 +14,19 @@ export function resolveMediaUrl(path) {
   const rel = path.startsWith("/") ? path : `/${path}`;
   return base ? `${base}${rel}` : rel;
 }
+
+/**
+ * Rewrites relative /uploads/ image paths inside a markdown string to absolute
+ * API-origin URLs, so images embedded in markdown load on the public site.
+ */
+export function resolveMarkdownMedia(markdown) {
+  if (!markdown || typeof markdown !== "string") return markdown || "";
+  const base = (SITE.apiBase || "").replace(/\/$/, "");
+  if (!base) return markdown;
+  return markdown
+    .replace(/\]\((\/uploads\/[^)\s]+)\)/g, (_m, p) => `](${base}${p})`)
+    .replace(
+      /(src|href)=["'](\/uploads\/[^"']+)["']/g,
+      (_m, attr, p) => `${attr}="${base}${p}"`,
+    );
+}
