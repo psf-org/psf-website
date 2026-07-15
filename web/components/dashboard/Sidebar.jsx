@@ -1,5 +1,5 @@
 "use client";
-
+import { useLookups } from "@/lib/lookups/useLookups";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth/context";
@@ -16,6 +16,7 @@ export default function Sidebar({ isOpen, onClose }) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
   const sections = filterSections(navigationSections, user);
+  const { roleName, departmentName } = useLookups();
 
   return (
     <>
@@ -41,7 +42,8 @@ export default function Sidebar({ isOpen, onClose }) {
             <div className="psf-sidebar__user-meta">
               <div className="psf-sidebar__user-name">{user.full_name}</div>
               <div className="psf-sidebar__user-role">
-                {user.role_code} · {user.department_code || "—"}
+                {roleName(user.role_code)} ·{" "}
+                {departmentName(user.department_code)}
               </div>
             </div>
           </div>

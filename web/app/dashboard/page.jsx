@@ -1,5 +1,6 @@
 "use client";
 
+import { useLookups } from "@/lib/lookups/useLookups";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth/context";
@@ -108,6 +109,7 @@ export default function DashboardPage() {
   if (!user) return null;
 
   const privs = user.privileges || [];
+  const { roleName, departmentName } = useLookups();
   const has = (p) => privs.includes(p);
   const hasAny = (arr) => arr.some((p) => privs.includes(p));
 
@@ -155,9 +157,10 @@ export default function DashboardPage() {
           <h1 className="dash__greeting">
             {greeting}, {user.firstname}
           </h1>
+
           <p className="dash__sub">
-            {user.role_code} · {user.department_code || "—"} · {privs.length}{" "}
-            privilege{privs.length === 1 ? "" : "s"}
+            {roleName(user.role_code)} · {departmentName(user.department_code)}{" "}
+            · {privs.length} privilege{privs.length === 1 ? "" : "s"}
           </p>
         </div>
         {actions.length > 0 && (
