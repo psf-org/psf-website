@@ -2,13 +2,21 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/context";
 import { createStaff } from "@/lib/staff/api";
+import { useLookups } from "@/lib/lookups/useLookups";
+
+function suggestUsername(first, last) {
+  const f = (first || "").toLowerCase().replace(/[^a-z]/g, "");
+  const l = (last || "").toLowerCase().replace(/[^a-z]/g, "");
+  if (!f) return "";
+  return l ? `${f}.${l}` : f;
+}
 
 export default function NewStaffPage() {
   const { accessToken } = useAuth();
-  const router = useRouter();
+  const { roles, departments, positions } = useLookups();
+
   const [form, setForm] = useState({
     username: "",
     firstname: "",
@@ -16,9 +24,9 @@ export default function NewStaffPage() {
     email: "",
     telephone: "",
     gender: "unspecified",
-    role_code: "R09",
-    department_code: "DP07",
-    position_code: "PS01",
+    role_code: "",
+    department_code: "",
+    position_code: "",
     join_date: new Date().toISOString().slice(0, 10),
   });
   const [creating, setCreating] = useState(false);
@@ -43,20 +51,12 @@ export default function NewStaffPage() {
     });
   }
 
-  function suggestUsername(first, last) {
-    const f = (first || "").toLowerCase().replace(/[^a-z]/g, "");
-    const l = (last || "").toLowerCase().replace(/[^a-z]/g, "");
-    if (!f) return "";
-    return l ? `${f}.${l}` : f;
-  }
-
   async function handleSubmit(e) {
     e.preventDefault();
     setError(null);
     setCreating(true);
     try {
-      const res = await createStaff(accessToken, form);
-      setCreatedResult(res);
+      setCreatedResult(await createStaff(accessToken, form));
     } catch (e) {
       setError(e.body?.detail || e.message);
     } finally {
@@ -198,28 +198,67 @@ export default function NewStaffPage() {
 
         <section className="psf-profile__section">
           <h2 className="psf-profile__section-title">Role assignment</h2>
+          <p
+            className="psf-page__note"
+            style={{ marginBottom: "var(--fabric-space-3)" }}
+          >
+            Role decides where they appear publicly:{" "}
+            <strong>board_member</strong> → PSF Board ·{" "}
+            <strong>executive_level</strong> / <strong>senior_manager</strong> →
+            Management · everything else → Staff Members.
+          </p>
           <div className="psf-profile__grid">
-            <Field
-              label="Role code"
-              value={form.role_code}
-              onChange={(v) => set("role_code", v.toUpperCase())}
-              required
-              hint="e.g. R01-R12"
-            />
-            <Field
-              label="Department code"
-              value={form.department_code}
-              onChange={(v) => set("department_code", v.toUpperCase())}
-              required
-              hint="e.g. DP07"
-            />
-            <Field
-              label="Position code"
-              value={form.position_code}
-              onChange={(v) => set("position_code", v.toUpperCase())}
-              required
-              hint="e.g. PS17"
-            />
+            <div className="psf-profile__field">
+              <label className="fabric-label">Role *</label>
+              <select
+                className="fabric-input"
+                value={form.role_code}
+                onChange={(e) => set("role_code", e.target.value)}
+                required
+              >
+                <option value="">— Select a role —</option>
+                {roles.map((r) => (
+                  <option key={r.code} value={r.code}>
+                    {r.label} ({r.code})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="psf-profile__field">
+              <label className="fabric-label">Department *</label>
+              <select
+                className="fabric-input"
+                value={form.department_code}
+                onChange={(e) => set("department_code", e.target.value)}
+                required
+              >
+                <option value="">— Select a department —</option>
+                {departments.map((d) => (
+                  <option key={d.code} value={d.code}>
+                    {d.name} ({d.code})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="psf-profile__field">
+              <label className="fabric-label">Position *</label>
+              <select
+                className="fabric-input"
+                value={form.position_code}
+                onChange={(e) => set("position_code", e.target.value)}
+                required
+              >
+                <option value="">— Select a position —</option>
+                {positions.map((p) => (
+                  <option key={p.code} value={p.code}>
+                    {p.name} ({p.code})
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <Field
               label="Join date"
               type="date"
