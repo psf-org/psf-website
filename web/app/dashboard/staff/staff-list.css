@@ -1,0 +1,30 @@
+.stafflist__person { display: flex; align-items: center; gap: 12px; }
+
+.stafflist__avatar {
+  width: 42px; height: 42px; flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--fabric-green-50, #ecfdf5);
+  border: 2px solid var(--fabric-green-200, #a7f3d0);
+  display: grid; place-items: center;
+}
+.stafflist__avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.stafflist__avatar span {
+  font-size: 13px; font-weight: 700;
+  color: var(--fabric-green-700, #047857);
+}
+
+.stafflist__meta { display: flex; flex-direction: column; min-width: 0; }
+.stafflist__name { font-weight: 600; color: var(--fabric-gray-900, #0f172a); }
+.stafflist__name:hover { color: var(--fabric-green-700, #047857); }
+.stafflist__sub {
+  font-size: 11.5px; color: var(--fabric-gray-500, #64748b);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px;
+}
+
+.stafflist__cell { display: block; font-size: 13.5px; color: var(--fabric-gray-800, #1e293b); }
+.stafflist__code {
+  display: block; font-size: 11px;
+  color: var(--fabric-gray-400, #94a3b8);
+  font-family: var(--fabric-font-mono, monospace);
+}

@@ -4,9 +4,19 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth/context";
 import { listStaff } from "@/lib/staff/api";
+import { useLookups } from "@/lib/lookups/useLookups";
+import "./staff-list.css";
+
+function initials(name) {
+  if (!name) return "?";
+  const parts = name.trim().split(/\s+/).slice(0, 2);
+  return parts.map((p) => p[0]?.toUpperCase() || "").join("") || "?";
+}
 
 export default function StaffListPage() {
   const { accessToken } = useAuth();
+  const { roles, departments, roleName, departmentName, positionName } =
+    useLookups();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [filters, setFilters] = useState({
@@ -21,8 +31,7 @@ export default function StaffListPage() {
     if (!accessToken) return;
     setError(null);
     try {
-      const res = await listStaff(accessToken, { ...filters, page, size: 20 });
-      setData(res);
+      setData(await listStaff(accessToken, { ...filters, page, size: 20 }));
     } catch (e) {
       setError(e.body?.detail || e.message);
     }
@@ -93,21 +102,33 @@ export default function StaffListPage() {
           </div>
           <div className="psf-profile__field">
             <label className="fabric-label">Role</label>
-            <input
+            <select
               className="fabric-input"
-              placeholder="e.g. R02"
               value={filters.role}
               onChange={(e) => applyFilter("role", e.target.value)}
-            />
+            >
+              <option value="">All roles</option>
+              {roles.map((r) => (
+                <option key={r.code} value={r.code}>
+                  {r.label} ({r.code})
+                </option>
+              ))}
+            </select>
           </div>
           <div className="psf-profile__field">
             <label className="fabric-label">Department</label>
-            <input
+            <select
               className="fabric-input"
-              placeholder="e.g. DP07"
               value={filters.department}
               onChange={(e) => applyFilter("department", e.target.value)}
-            />
+            >
+              <option value="">All departments</option>
+              {departments.map((d) => (
+                <option key={d.code} value={d.code}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
@@ -120,13 +141,13 @@ export default function StaffListPage() {
         {data && (
           <>
             <div className="psf-staff__table-wrap">
-              <table className="psf-staff__table">
+              <table className="psf-staff__table stafflist">
                 <thead>
                   <tr>
-                    <th>Name</th>
-                    <th>Username</th>
-                    <th>Email</th>
-                    <th>Role · Dept · Position</th>
+                    <th>Employee</th>
+                    <th>Position</th>
+                    <th>Department</th>
+                    <th>Role</th>
                     <th>Status</th>
                     <th>Last login</th>
                     <th></th>
@@ -136,18 +157,48 @@ export default function StaffListPage() {
                   {data.items.map((s) => (
                     <tr key={s.user_id}>
                       <td>
-                        <Link
-                          href={`/dashboard/staff/${s.user_id}`}
-                          className="psf-staff__name-link"
-                        >
-                          {s.full_name}
-                        </Link>
+                        <div className="stafflist__person">
+                          <div className="stafflist__avatar">
+                            {s.profile_photo_path ? (
+                              <img src={s.profile_photo_path} alt="" />
+                            ) : (
+                              <span>{initials(s.full_name)}</span>
+                            )}
+                          </div>
+                          <div className="stafflist__meta">
+                            <Link
+                              href={`/dashboard/staff/${s.user_id}`}
+                              className="stafflist__name"
+                            >
+                              {s.full_name}
+                            </Link>
+                            <span className="stafflist__sub">
+                              @{s.username} · {s.email}
+                            </span>
+                          </div>
+                        </div>
                       </td>
-                      <td className="psf-staff__mono">{s.username}</td>
-                      <td className="psf-staff__mono">{s.email}</td>
-                      <td className="psf-staff__mono">
-                        {s.role_code} · {s.department_code || "—"} ·{" "}
-                        {s.position_code || "—"}
+                      <td>
+                        <span className="stafflist__cell">
+                          {positionName(s.position_code)}
+                        </span>
+                        <span className="stafflist__code">
+                          {s.position_code || "—"}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="stafflist__cell">
+                          {departmentName(s.department_code)}
+                        </span>
+                        <span className="stafflist__code">
+                          {s.department_code || "—"}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="stafflist__cell">
+                          {roleName(s.role_code)}
+                        </span>
+                        <span className="stafflist__code">{s.role_code}</span>
                       </td>
                       <td>
                         <span
@@ -158,7 +209,7 @@ export default function StaffListPage() {
                       </td>
                       <td className="psf-page__note">
                         {s.last_login_at
-                          ? new Date(s.last_login_at).toLocaleString()
+                          ? new Date(s.last_login_at).toLocaleDateString()
                           : "never"}
                       </td>
                       <td>

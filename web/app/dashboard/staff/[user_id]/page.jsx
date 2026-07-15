@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useAuth } from "@/lib/auth/context";
 import {
   getStaffDetail,
@@ -11,11 +11,27 @@ import {
   reactivateStaff,
   resetStaffPassword,
 } from "@/lib/staff/api";
+import { useLookups } from "@/lib/lookups/useLookups";
+import "../staff-list.css";
+
+function initials(name) {
+  if (!name) return "?";
+  const parts = name.trim().split(/\s+/).slice(0, 2);
+  return parts.map((p) => p[0]?.toUpperCase() || "").join("") || "?";
+}
 
 export default function StaffEditPage() {
   const { user_id } = useParams();
-  const router = useRouter();
   const { accessToken, user } = useAuth();
+
+  const {
+    roles,
+    departments,
+    positions,
+    roleName,
+    departmentName,
+    positionName,
+  } = useLookups();
 
   const [staff, setStaff] = useState(null);
   const [form, setForm] = useState(null);
@@ -33,15 +49,18 @@ export default function StaffEditPage() {
     try {
       const data = await getStaffDetail(accessToken, user_id);
       setStaff(data);
+      // Fallback splits full_name in case an older API build omits firstname/lastname
+      const parts = (data.full_name || "").trim().split(/\s+/);
       setForm({
-        firstname: data.firstname || "",
-        lastname: data.lastname || "",
+        firstname: data.firstname ?? parts[0] ?? "",
+        lastname: data.lastname ?? parts.slice(1).join(" ") ?? "",
         email: data.email || "",
         telephone: data.telephone || "",
         role_code: data.role_code || "",
         department_code: data.department_code || "",
         position_code: data.position_code || "",
         biography: data.biography || "",
+        title_override: data.title_override || "",
         is_public_visible: data.is_public_visible || false,
         must_change_password: data.must_change_password || false,
       });
@@ -85,8 +104,7 @@ export default function StaffEditPage() {
     setError(null);
     setActionResult(null);
     try {
-      const updated = await deactivateStaff(accessToken, user_id);
-      setStaff(updated);
+      setStaff(await deactivateStaff(accessToken, user_id));
     } catch (e) {
       setError(e.body?.detail || e.message);
     } finally {
@@ -99,8 +117,7 @@ export default function StaffEditPage() {
     setError(null);
     setActionResult(null);
     try {
-      const updated = await reactivateStaff(accessToken, user_id);
-      setStaff(updated);
+      setStaff(await reactivateStaff(accessToken, user_id));
     } catch (e) {
       setError(e.body?.detail || e.message);
     } finally {
@@ -118,7 +135,6 @@ export default function StaffEditPage() {
       )
     )
       return;
-
     setActing(true);
     setError(null);
     setActionResult(null);
@@ -145,15 +161,33 @@ export default function StaffEditPage() {
   return (
     <div className="psf-page">
       <div className="psf-page__header">
-        <h1 className="psf-page__title">{staff.full_name}</h1>
-        <p className="psf-page__lead">
-          <span
-            className={`psf-staff__status psf-staff__status--${staff.status}`}
-          >
-            {staff.status}
-          </span>
-          {" · "}@{staff.username} · {staff.email}
-        </p>
+        <div className="stafflist__person" style={{ gap: 16 }}>
+          <div className="stafflist__avatar" style={{ width: 64, height: 64 }}>
+            {staff.profile_photo_path ? (
+              <img src={staff.profile_photo_path} alt="" />
+            ) : (
+              <span style={{ fontSize: 20 }}>{initials(staff.full_name)}</span>
+            )}
+          </div>
+          <div>
+            <h1 className="psf-page__title" style={{ marginBottom: 4 }}>
+              {staff.full_name}
+            </h1>
+            <p className="psf-page__lead" style={{ margin: 0 }}>
+              <span
+                className={`psf-staff__status psf-staff__status--${staff.status}`}
+              >
+                {staff.status}
+              </span>
+              {" · "}
+              {positionName(staff.position_code)} ·{" "}
+              {departmentName(staff.department_code)}
+            </p>
+            <p className="psf-page__note" style={{ marginTop: 2 }}>
+              @{staff.username} · {staff.email}
+            </p>
+          </div>
+        </div>
       </div>
 
       {isSelf && (
@@ -264,32 +298,84 @@ export default function StaffEditPage() {
             employment_timeline entry and opens a new one with today's date.
           </p>
           <div className="psf-profile__grid">
-            <Field
-              label="Role code"
-              value={form.role_code}
-              onChange={(v) => set("role_code", v.toUpperCase())}
-            />
-            <Field
-              label="Department code"
-              value={form.department_code}
-              onChange={(v) => set("department_code", v.toUpperCase())}
-            />
-            <Field
-              label="Position code"
-              value={form.position_code}
-              onChange={(v) => set("position_code", v.toUpperCase())}
-            />
+            <div className="psf-profile__field">
+              <label className="fabric-label">Role</label>
+              <select
+                className="fabric-input"
+                value={form.role_code}
+                onChange={(e) => set("role_code", e.target.value)}
+              >
+                <option value="">— None —</option>
+                {roles.map((r) => (
+                  <option key={r.code} value={r.code}>
+                    {r.label} ({r.code})
+                  </option>
+                ))}
+              </select>
+              <div className="psf-page__note" style={{ marginTop: 4 }}>
+                Currently: <strong>{roleName(staff.role_code)}</strong>
+              </div>
+            </div>
+
+            <div className="psf-profile__field">
+              <label className="fabric-label">Department</label>
+              <select
+                className="fabric-input"
+                value={form.department_code}
+                onChange={(e) => set("department_code", e.target.value)}
+              >
+                <option value="">— None —</option>
+                {departments.map((d) => (
+                  <option key={d.code} value={d.code}>
+                    {d.name} ({d.code})
+                  </option>
+                ))}
+              </select>
+              <div className="psf-page__note" style={{ marginTop: 4 }}>
+                Currently:{" "}
+                <strong>{departmentName(staff.department_code)}</strong>
+              </div>
+            </div>
+
+            <div className="psf-profile__field">
+              <label className="fabric-label">Position</label>
+              <select
+                className="fabric-input"
+                value={form.position_code}
+                onChange={(e) => set("position_code", e.target.value)}
+              >
+                <option value="">— None —</option>
+                {positions.map((p) => (
+                  <option key={p.code} value={p.code}>
+                    {p.name} ({p.code})
+                  </option>
+                ))}
+              </select>
+              <div className="psf-page__note" style={{ marginTop: 4 }}>
+                Currently: <strong>{positionName(staff.position_code)}</strong>
+              </div>
+            </div>
           </div>
         </section>
 
         <section className="psf-profile__section">
-          <h2 className="psf-profile__section-title">Profile content</h2>
+          <h2 className="psf-profile__section-title">Public presentation</h2>
+          <Field
+            label="Display title override"
+            value={form.title_override}
+            onChange={(v) => set("title_override", v)}
+            fullWidth
+            hint={`Temporary label shown publicly instead of the position name — e.g. "Acting Director of Advocacy". Leave empty to use "${positionName(
+              staff.position_code,
+            )}".`}
+          />
           <Field
             label="Biography"
             type="textarea"
             value={form.biography}
             onChange={(v) => set("biography", v)}
             fullWidth
+            hint="400–700 characters reads best on the public profile — 2 to 3 short paragraphs."
           />
           <div
             style={{
