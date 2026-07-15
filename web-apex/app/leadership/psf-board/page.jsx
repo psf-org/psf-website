@@ -1,19 +1,28 @@
+import { api } from "@/lib/api";
 import PageHero from "@/components/common/PageHero";
 import Section from "@/components/common/Section";
 import Container from "@/components/common/Container";
 import Eyebrow from "@/components/common/Eyebrow";
 import PersonCard from "@/components/leadership/PersonCard";
 import PersonGrid from "@/components/leadership/PersonGrid";
-import { PSF_BOARD } from "@/config/leadership";
 
 export const metadata = { title: "PSF Board" };
 
-export default function PsfBoardPage() {
+export default async function PsfBoardPage() {
+  const data = await api.leadership().catch(() => ({ board: [] }));
+  const board = data.board || [];
+
+  const chair = board.filter((p) => p.position_level === 1);
+  const vice = board.filter((p) => p.position_level === 2);
+  const clusters = board.filter((p) => p.position_level === 3);
+  const members = board.filter((p) => p.position_level >= 4);
+
   return (
     <>
       <PageHero
         title="PSF Board"
-        kicker="PSF Board Members"
+        kicker="Governing Body"
+        subtitle="The elected Board that sets PSF's strategic direction on behalf of Rwanda's private sector."
         breadcrumb={[
           { label: "Leadership", href: "/leadership" },
           { label: "PSF Board" },
@@ -22,52 +31,72 @@ export default function PsfBoardPage() {
 
       <Section padding="default">
         <Container>
-          {/* Chairperson + Vice Chairs */}
-          {(PSF_BOARD.chairperson || PSF_BOARD.viceChairs?.length > 0) && (
-            <div style={{ marginBottom: "var(--s-7)" }}>
-              <div style={{ textAlign: "center", marginBottom: "var(--s-5)" }}>
-                <Eyebrow>Chairmanship</Eyebrow>
-              </div>
-              <PersonGrid
-                people={[
-                  PSF_BOARD.chairperson,
-                  ...(PSF_BOARD.viceChairs || []),
-                ]}
-                cols={3}
-              />
+          {board.length === 0 ? (
+            <div
+              style={{
+                textAlign: "center",
+                padding: "var(--s-7)",
+                color: "var(--psf-ink-500)",
+              }}
+            >
+              Board profiles are being prepared.
             </div>
-          )}
+          ) : (
+            <>
+              {chair.length > 0 && (
+                <div style={{ marginBottom: "var(--s-7)" }}>
+                  <div
+                    style={{ textAlign: "center", marginBottom: "var(--s-5)" }}
+                  >
+                    <Eyebrow>Chairperson</Eyebrow>
+                  </div>
+                  <div style={{ maxWidth: 330, margin: "0 auto" }}>
+                    {chair.map((p) => (
+                      <PersonCard
+                        key={p.user_id}
+                        person={p}
+                        variant="featured"
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
 
-          {/* CEO highlight */}
-          {PSF_BOARD.ceo && (
-            <div style={{ marginBottom: "var(--s-7)" }}>
-              <div style={{ textAlign: "center", marginBottom: "var(--s-5)" }}>
-                <Eyebrow>Chief Executive Officer</Eyebrow>
-              </div>
-              <div style={{ maxWidth: 320, margin: "0 auto" }}>
-                <PersonCard person={PSF_BOARD.ceo} variant="featured" />
-              </div>
-            </div>
-          )}
+              {vice.length > 0 && (
+                <div style={{ marginBottom: "var(--s-7)" }}>
+                  <div
+                    style={{ textAlign: "center", marginBottom: "var(--s-5)" }}
+                  >
+                    <Eyebrow>Vice Chairpersons</Eyebrow>
+                  </div>
+                  <div style={{ maxWidth: 680, margin: "0 auto" }}>
+                    <PersonGrid people={vice} cols={2} />
+                  </div>
+                </div>
+              )}
 
-          {/* Cluster chairpersons */}
-          {PSF_BOARD.clusterChairs?.length > 0 && (
-            <div style={{ marginBottom: "var(--s-7)" }}>
-              <div style={{ textAlign: "center", marginBottom: "var(--s-5)" }}>
-                <Eyebrow>Cluster Chairpersons</Eyebrow>
-              </div>
-              <PersonGrid people={PSF_BOARD.clusterChairs} cols={3} />
-            </div>
-          )}
+              {clusters.length > 0 && (
+                <div style={{ marginBottom: "var(--s-7)" }}>
+                  <div
+                    style={{ textAlign: "center", marginBottom: "var(--s-5)" }}
+                  >
+                    <Eyebrow>Cluster Chairpersons</Eyebrow>
+                  </div>
+                  <PersonGrid people={clusters} cols={3} />
+                </div>
+              )}
 
-          {/* Expert / additional members */}
-          {PSF_BOARD.experts?.length > 0 && (
-            <div>
-              <div style={{ textAlign: "center", marginBottom: "var(--s-5)" }}>
-                <Eyebrow>Expert Members</Eyebrow>
-              </div>
-              <PersonGrid people={PSF_BOARD.experts} cols={3} />
-            </div>
+              {members.length > 0 && (
+                <div>
+                  <div
+                    style={{ textAlign: "center", marginBottom: "var(--s-5)" }}
+                  >
+                    <Eyebrow>Board Members & Experts</Eyebrow>
+                  </div>
+                  <PersonGrid people={members} cols={3} />
+                </div>
+              )}
+            </>
           )}
         </Container>
       </Section>

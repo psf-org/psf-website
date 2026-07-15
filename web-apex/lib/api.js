@@ -217,4 +217,15 @@ export const api = {
       revalidate: 300,
       tags: [`gallery-${slug}`],
     }),
+
+  leadership: () =>
+    apiFetch(`/api/v1/public/leadership`, {
+      revalidate: 300,
+      tags: ["leadership"],
+    }),
+  leader: (username) =>
+    apiFetch(`/api/v1/public/leadership/${username}`, {
+      revalidate: 300,
+      tags: [`leader-${username}`],
+    }),
 };

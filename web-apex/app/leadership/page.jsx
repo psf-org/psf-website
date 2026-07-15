@@ -1,9 +1,9 @@
 import Link from "next/link";
+import { api } from "@/lib/api";
 import PageHero from "@/components/common/PageHero";
 import Section from "@/components/common/Section";
 import Container from "@/components/common/Container";
 import Icon from "@/components/common/Icon";
-import { PSF_BOARD, PSF_MANAGEMENT, PSF_STAFF } from "@/config/leadership";
 import "./Leadership.css";
 
 export const metadata = {
@@ -12,43 +12,40 @@ export const metadata = {
     "Meet the PSF Board, Management, and staff who lead Rwanda's private sector body.",
 };
 
-const boardCount =
-  2 +
-  (PSF_BOARD.viceChairs?.length || 0) +
-  (PSF_BOARD.clusterChairs?.length || 0) +
-  (PSF_BOARD.experts?.length || 0);
+export default async function LeadershipIndex() {
+  const data = await api
+    .leadership()
+    .catch(() => ({ board: [], management: [], staff: [] }));
+  const TIERS = [
+    {
+      href: "/leadership/psf-board",
+      label: "PSF Board",
+      count: data.board.length,
+      blurb:
+        "Chairperson, Vice Chairs, and Cluster Chairs — the governing body setting PSF's direction.",
+      icon: "award",
+      tier: "apex",
+    },
+    {
+      href: "/leadership/psf-management",
+      label: "PSF Management",
+      count: data.management.length,
+      blurb:
+        "Senior leadership running PSF's day-to-day operations and strategy execution.",
+      icon: "briefcase",
+      tier: "mid",
+    },
+    {
+      href: "/leadership/staff-members",
+      label: "Staff Members",
+      count: data.staff.length,
+      blurb:
+        "Heads of departments and clusters delivering PSF's programs and member services.",
+      icon: "users",
+      tier: "base",
+    },
+  ];
 
-const TIERS = [
-  {
-    href: "/leadership/psf-board",
-    label: "PSF Board",
-    count: boardCount,
-    blurb:
-      "Chairperson, Vice Chairs, CEO, Cluster Chairs, and Expert members — the governing body setting PSF's direction.",
-    icon: "award",
-    tier: "apex",
-  },
-  {
-    href: "/leadership/psf-management",
-    label: "PSF Management",
-    count: PSF_MANAGEMENT.length,
-    blurb:
-      "Senior leadership running PSF's day-to-day operations and strategy execution.",
-    icon: "briefcase",
-    tier: "mid",
-  },
-  {
-    href: "/leadership/staff-members",
-    label: "Staff Members",
-    count: PSF_STAFF.length,
-    blurb:
-      "Heads of departments and clusters delivering PSF's programs and member services.",
-    icon: "users",
-    tier: "base",
-  },
-];
-
-export default function LeadershipIndex() {
   return (
     <>
       <PageHero
@@ -57,7 +54,6 @@ export default function LeadershipIndex() {
         subtitle="The Board, Management, and Staff who lead Rwanda's apex private-sector body — from governance to delivery."
         breadcrumb={[{ label: "Leadership" }]}
       />
-
       <Section padding="default">
         <Container>
           <div className="lead-pyramid">
@@ -86,13 +82,12 @@ export default function LeadershipIndex() {
               </Link>
             ))}
           </div>
-
           <div className="lead-note">
             <Icon name="info" size={16} color="#059669" />
             <span>
               PSF is governed by an elected Board, led by professional
-              Management, and delivered by dedicated staff across{" "}
-              {PSF_STAFF.length} departments and clusters.
+              Management, and delivered by dedicated staff across its
+              departments and clusters.
             </span>
           </div>
         </Container>
