@@ -1,5 +1,6 @@
 "use client";
 
+import { useLookups } from "@/lib/lookups/useLookups";
 import Link from "next/link";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useAuth } from "@/lib/auth/context";
@@ -19,6 +20,7 @@ function getApiBase() {
 
 export default function ProfilePage() {
   const { accessToken } = useAuth();
+  const { roleName, departmentName, positionName } = useLookups();
   const [profile, setProfile] = useState(null);
   const [form, setForm] = useState(null);
   const [info, setInfo] = useState(null);
@@ -166,10 +168,12 @@ export default function ProfilePage() {
               <div className="psf-profile__avatar-name">
                 {profile.full_name}
               </div>
+
               <div className="psf-profile__avatar-meta">
-                {profile.role_code} · {profile.department_code || "—"} ·{" "}
-                {profile.position_code || "—"}
+                {positionName(profile.position_code)} ·{" "}
+                {departmentName(profile.department_code)}
               </div>
+
               <input
                 ref={fileInputRef}
                 type="file"
@@ -190,12 +194,17 @@ export default function ProfilePage() {
           <div className="psf-profile__grid">
             <ReadField label="Username" value={profile.username} />
             <ReadField label="Email" value={profile.email} />
-            <ReadField label="Role" value={profile.role_code} />
+
+            <ReadField label="Role" value={roleName(profile.role_code)} />
             <ReadField
               label="Department"
-              value={profile.department_code || "—"}
+              value={departmentName(profile.department_code)}
             />
-            <ReadField label="Position" value={profile.position_code || "—"} />
+            <ReadField
+              label="Position"
+              value={positionName(profile.position_code)}
+            />
+
             <ReadField label="Status" value={profile.status} />
             <ReadField label="Join date" value={profile.join_date || "—"} />
             <ReadField
@@ -384,12 +393,15 @@ export default function ProfilePage() {
                   />
                   <div className="psf-profile__timeline-body">
                     <div className="psf-profile__timeline-title">
-                      {t.position_code} · {t.role_code}
+                      {positionName(t.position_code)}
                     </div>
+
                     <div className="psf-profile__timeline-meta">
-                      Department {t.department_code} · {t.started_at} →{" "}
+                      {departmentName(t.department_code)} ·{" "}
+                      {roleName(t.role_code)} · {t.started_at} →{" "}
                       {t.ended_at || "present"}
                     </div>
+
                     {t.notes && (
                       <div className="psf-profile__timeline-notes">
                         {t.notes}
