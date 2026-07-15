@@ -208,6 +208,19 @@ async def update_staff(
     if not updates:
         return account
 
+    # title_override lives in accounts.metadata (JSONB), not a column.
+    # Sentinel distinguishes "not sent" from "sent as null/empty" (= clear it).
+    _TITLE_UNSET = object()
+    title_override = updates.pop("title_override", _TITLE_UNSET)
+    if title_override is not _TITLE_UNSET:
+        meta = dict(account.extra_metadata or {})
+        cleaned = (title_override or "").strip()
+        if cleaned:
+            meta["title_override"] = cleaned
+        else:
+            meta.pop("title_override", None)
+        account.extra_metadata = meta
+
     # If changing email or username, ensure no collision
     if "email" in updates and updates["email"] != account.email:
         clash = (
