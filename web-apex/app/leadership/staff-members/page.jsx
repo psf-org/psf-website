@@ -1,18 +1,22 @@
+import { api } from "@/lib/api";
 import PageHero from "@/components/common/PageHero";
 import Section from "@/components/common/Section";
 import Container from "@/components/common/Container";
 import PersonGrid from "@/components/leadership/PersonGrid";
-import { PSF_STAFF } from "@/config/leadership";
+import "./StaffMembers.css";
 
 export const metadata = { title: "Staff Members" };
 
-export default function StaffMembersPage() {
+export default async function StaffMembersPage() {
+  const data = await api.leadership().catch(() => ({ staff: { groups: [] } }));
+  const groups = data.staff?.groups || [];
+
   return (
     <>
       <PageHero
         title="Staff Members"
-        kicker="Department Heads"
-        subtitle="Heads of clusters, departments, and operational units."
+        kicker="The PSF Team"
+        subtitle="The people delivering PSF's programs and member services, grouped by department."
         breadcrumb={[
           { label: "Leadership", href: "/leadership" },
           { label: "Staff Members" },
@@ -21,7 +25,7 @@ export default function StaffMembersPage() {
 
       <Section padding="default">
         <Container>
-          {PSF_STAFF.length === 0 ? (
+          {groups.length === 0 ? (
             <div
               style={{
                 textAlign: "center",
@@ -29,12 +33,24 @@ export default function StaffMembersPage() {
                 color: "var(--psf-ink-500)",
               }}
             >
-              Staff member profiles are being prepared. As of v1.0, this page
-              will be populated from the accounts module once department heads
-              have approved their public profiles.
+              Staff profiles are being prepared.
             </div>
           ) : (
-            <PersonGrid people={PSF_STAFF} cols={3} />
+            groups.map((g) => (
+              <div key={g.department} className="sm-group">
+                <div className="sm-group__head">
+                  <h2 className="sm-group__title">{g.department}</h2>
+                  {g.acronym && (
+                    <span className="sm-group__acronym">{g.acronym}</span>
+                  )}
+                  <span className="sm-group__count">
+                    {g.people.length}{" "}
+                    {g.people.length === 1 ? "person" : "people"}
+                  </span>
+                </div>
+                <PersonGrid people={g.people} cols={3} />
+              </div>
+            ))
           )}
         </Container>
       </Section>
