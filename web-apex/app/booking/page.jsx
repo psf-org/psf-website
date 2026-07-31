@@ -39,15 +39,15 @@ const OPTIONS = [
   },
   {
     key: "appointment",
-    title: "Book Appointment",
+    title: "Business Connect",
     blurb:
-      "Schedule B2B, B2G, G2B, or G2G meetings with PSF, members, or government counterparts.",
-    href: "/booking/appointment",
+      "Find businesses in Rwanda and abroad, then request a meeting. B2B, B2G, and G2B — both sides agree before PSF arranges the room.",
+    href: "/connect",
     external: false,
-    icon: "phone",
+    icon: "users",
     accent: "#8b5cf6",
-    cta: "Learn more",
-    badge: "Coming soon",
+    cta: "Explore Business Connect",
+    badge: null,
   },
 ];
 
