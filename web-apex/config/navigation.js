@@ -108,11 +108,7 @@ export const TOP_NAV = [
         items: [
           { label: "Become a Member", href: SITE.membersUrl, external: true },
           { label: "Book Expo Stand", href: SITE.bookingUrl, external: true },
-          {
-            label: "Book Appointment",
-            href: "/booking/appointment",
-            comingSoon: true,
-          },
+          { label: "Business Connect", href: "/connect" },
         ],
       },
     ],
