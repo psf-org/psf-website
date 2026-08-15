@@ -32,4 +32,8 @@ export const SITE = {
     newsletterSubscribe: true,
     feedbackButton: true,
   },
+  contact: {
+    tollFree: "2233",
+    ussd: "*779#", // ← Assigned USSD short code
+  },
 };
