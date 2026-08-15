@@ -35,7 +35,7 @@ export const TRANSLATIONS = {
       tryAgain: "Try again",
       backToHome: "Back to home",
       shareFeedback: "Share feedback",
-      askAI: "...",
+      askAI: "Ask PSF AI",
     },
     newsletter: {
       title: "Stay in the loop",

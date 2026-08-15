@@ -228,4 +228,56 @@ export const api = {
       revalidate: 300,
       tags: [`leader-${username}`],
     }),
+
+  // ---- Business Connect (public reads) ----
+  connectSectors: () =>
+    apiFetch(`/api/v1/public/connect/sectors`, {
+      revalidate: 300,
+      tags: ["connect-sectors"],
+    }),
+
+  connectCountries: () =>
+    apiFetch(`/api/v1/public/connect/countries`, {
+      revalidate: 300,
+      tags: ["connect-countries"],
+    }),
+
+  connectProfiles: ({
+    q,
+    country,
+    cluster,
+    sectorId,
+    profileType,
+    interest,
+    exhibitorsOnly,
+    featured,
+    page = 1,
+    size = 24,
+  } = {}) => {
+    const qs = new URLSearchParams({ page: String(page), size: String(size) });
+    if (q) qs.set("q", q);
+    if (country) qs.set("country", country);
+    if (cluster) qs.set("cluster", cluster);
+    if (sectorId) qs.set("sector_id", String(sectorId));
+    if (profileType) qs.set("profile_type", profileType);
+    if (interest) qs.set("interest", interest);
+    if (exhibitorsOnly) qs.set("exhibitors_only", "true");
+    if (featured) qs.set("featured", "true");
+    return apiFetch(`/api/v1/public/connect/profiles?${qs.toString()}`, {
+      revalidate: 120,
+      tags: ["connect-profiles"],
+    });
+  },
+
+  connectProfile: (slug) =>
+    apiFetch(`/api/v1/public/connect/profiles/${slug}`, {
+      revalidate: 120,
+      tags: [`connect-profile-${slug}`],
+    }),
+
+  connectVenues: () =>
+    apiFetch(`/api/v1/public/connect/venues`, {
+      revalidate: 600,
+      tags: ["connect-venues"],
+    }),
 };
