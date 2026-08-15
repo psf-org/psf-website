@@ -55,6 +55,9 @@ from app.api.v1.galleries_public import router as galleries_public_router
 from app.api.v1.leadership_public import router as leadership_public_router
 from app.api.v1.lookups import router as lookups_router
 
+from app.api.v1.business_connect_public import router as bc_public_router
+from app.api.v1.business_connect_admin import router as bc_admin_router
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -167,6 +170,10 @@ app.include_router(events_public_router, prefix="/api/v1")
 app.include_router(galleries_public_router, prefix="/api/v1")
 app.include_router(leadership_public_router, prefix="/api/v1")
 app.include_router(lookups_router, prefix="/api/v1")
+
+app.include_router(bc_public_router, prefix="/api/v1")
+app.include_router(bc_admin_router, prefix="/api/v1")
+
 
 upload_root = Path(settings.UPLOAD_ROOT).resolve()
 upload_root.mkdir(parents=True, exist_ok=True)
