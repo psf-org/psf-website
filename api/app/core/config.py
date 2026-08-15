@@ -44,5 +44,11 @@ class Settings(BaseSettings):
     INTOUCH_SMS_DLR_URL: str = "http://www.dlrurl.rw/deliversms/"
     INTOUCH_SMS_API_URL: str = "https://www.intouchsms.co.rw/api/sendsms/.json"
 
+    # Public site origin, used to build SMS links (accept/decline, manage profile)
+    PUBLIC_SITE_URL: str = "http://localhost:3001"
+
+    # Flip once SMTP is wired up in business_connect_notify._send_email
+    BC_EMAIL_ENABLED: bool = False
+
 
 settings = Settings()

@@ -24,6 +24,15 @@ from app.models.page_view import PageView
 from app.models.trade_mission import TradeMission, TradeMissionRegistration
 from .ai_inquiry import AiInquiry
 
+from .business_connect import (
+    BcSector,
+    BcProfile,
+    BcProfilePhoto,
+    BcVenue,
+    BcConnectionRequest,
+    BcMeeting,
+    BcFacilitator,
+)
 
 __all__ = [
     "Department",
@@ -57,4 +66,11 @@ __all__ = [
     "TradeMission",
     "TradeMissionRegistration",
     "AiInquiry",
+    "BcSector",
+    "BcProfile",
+    "BcProfilePhoto",
+    "BcVenue",
+    "BcConnectionRequest",
+    "BcMeeting",
+    "BcFacilitator",
 ]
