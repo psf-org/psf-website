@@ -223,13 +223,7 @@ function Field({ label, children }) {
       >
         {label}
       </label>
-      <div
-        style={{
-          ":has(input, textarea):focus-within": {
-            boxShadow: "0 0 0 3px var(--psf-green-100)",
-          },
-        }}
-      >
+      <div className="tmreg__field-wrap">
         {/* Inputs inherit minimal styling — defined globally elsewhere or inline */}
         <style>{`
           input, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--psf-ink-200);

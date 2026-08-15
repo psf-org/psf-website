@@ -23,3 +23,11 @@ htmlcov/
 .ruff_cache/
 uploads/
 *.local
+
+
+# local scratch / dumps
+reset_*.sql
+psf_manifest.txt
+collect_manifest.sh
+*.local.sql
+~/psf_backups/

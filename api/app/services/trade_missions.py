@@ -127,7 +127,19 @@ async def register_interest(
 
     msg = (
         "You're on the waitlist — we'll contact you if a spot opens up."
-        if is_waitlist
+        if is_waitlistis_waitlist
         else "Thanks — we've recorded your interest. The trade mission organizer will contact you."
     )
     return {"ok": True, "message": msg, "registration_id": r.registration_id}
+
+
+async def list_registrations(db, mission_id: int):
+    from sqlalchemy import select
+    from app.models.trade_mission import TradeMissionRegistration
+
+    res = await db.execute(
+        select(TradeMissionRegistration)
+        .where(TradeMissionRegistration.mission_id == mission_id)
+        .order_by(TradeMissionRegistration.created_at.desc())
+    )
+    return res.scalars().all()

@@ -104,3 +104,13 @@ async def public_register(
         user_agent=request.headers.get("user-agent"),
     )
     return RegisterInterestResponse(**result)
+
+
+@admin_router.get("/{mission_id}/registrations")
+async def admin_registrations(
+    mission_id: int,
+    apex_db: AsyncSession = Depends(get_apex_db),
+    actor: Account = Depends(require_privilege("trade_mission_manage")),
+):
+    rows = await svc.list_registrations(apex_db, mission_id)
+    return [r for r in rows]  # or a Pydantic schema if you prefer
