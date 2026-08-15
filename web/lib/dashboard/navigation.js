@@ -60,6 +60,64 @@ export const navigationSections = [
   },
 
   {
+    title: "Programs",
+    items: [
+      {
+        label: "Trade missions",
+        href: "/dashboard/trade-missions",
+        requires: { privilege: "trade_mission_manage" },
+      },
+    ],
+  },
+
+  {
+    title: "Business Connect",
+    items: [
+      {
+        label: "Overview & requests",
+        href: "/dashboard/connect",
+        requires: { privilege: "appointment_view" },
+      },
+      {
+        label: "Business profiles",
+        href: "/dashboard/connect/profiles",
+        requires: { privilege: "appointment_view" },
+      },
+      {
+        label: "Meetings",
+        href: "/dashboard/connect/meetings",
+        requires: { privilege: "appointment_view" },
+      },
+      {
+        label: "Venues",
+        href: "/dashboard/connect/venues",
+        requires: { privilege: "appointment_manage" },
+      },
+    ],
+  },
+
+  {
+    title: "Messages",
+    items: [
+      {
+        label: "Inbox",
+        href: "/dashboard/inbox",
+        requires: { privilege: "inbox_manage" },
+      },
+      {
+        label: "Feedback & Questions",
+        href: "/dashboard/ai-inquiries",
+        requires: { privilege: "inbox_manage" },
+      },
+      {
+        label: "SMS",
+        href: "/dashboard/sms",
+        requires: { privilege: "sms_send" },
+      },
+    ],
+  },
+
+  {
     title: "People",
     items: [
       {
@@ -81,38 +139,6 @@ export const navigationSections = [
   },
 
   {
-    title: "Messages",
-    items: [
-      {
-        label: "Inbox",
-        href: "/dashboard/inbox",
-        requires: { privilege: "inbox_manage" },
-      },
-      {
-        label: "AI Inquiries",
-        href: "/dashboard/ai-inquiries",
-        requires: { privilege: "inbox_manage" },
-      },
-      {
-        label: "SMS",
-        href: "/dashboard/sms",
-        requires: { privilege: "sms_send" },
-      },
-    ],
-  },
-
-  {
-    title: "Programs",
-    items: [
-      {
-        label: "Trade missions",
-        href: "/dashboard/trade-missions",
-        requires: { privilegeAny: ["post_create", "post_edit"] },
-      },
-    ],
-  },
-
-  {
     title: "Insights",
     items: [
       {
@@ -120,7 +146,6 @@ export const navigationSections = [
         href: "/dashboard/analytics/views",
         requires: { privilege: "report_generate" },
       },
-
       {
         label: "Audit logs",
         href: "/dashboard/audit",
@@ -145,6 +170,8 @@ export const navigationSections = [
     ],
   },
 ];
+
+// ---- Keep these two exports. Sidebar.jsx imports filterSections directly. ----
 
 export function isItemVisible(item, user) {
   if (!item.requires) return true;
