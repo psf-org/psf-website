@@ -1,7 +1,8 @@
 import secrets
 import string
 from datetime import datetime, date, timezone
-from sqlalchemy import select, func, update, or_, and_
+
+from sqlalchemy import select, func, update as sql_update, or_, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, status
 
@@ -15,6 +16,7 @@ def _now() -> datetime:
 
 
 def generate_temp_password(length: int = 16) -> str:
+    """Generate a temporary password with mixed case + digits + symbol."""
     alphabet = string.ascii_letters + string.digits + "!@#$%^&*"
     while True:
         pwd = "".join(secrets.choice(alphabet) for _ in range(length))
@@ -24,6 +26,11 @@ def generate_temp_password(length: int = 16) -> str:
             and any(c.isdigit() for c in pwd)
         ):
             return pwd
+
+
+# ============================================================================
+# READ
+# ============================================================================
 
 
 async def list_staff(
@@ -88,6 +95,11 @@ async def get_staff(db: AsyncSession, user_id: int) -> Account:
     return account
 
 
+# ============================================================================
+# CREATE
+# ============================================================================
+
+
 async def create_staff(
     db: AsyncSession,
     *,
@@ -112,6 +124,7 @@ async def create_staff(
         )
 
     raw_password = payload.initial_password or generate_temp_password()
+    now_ts = _now()
 
     account = Account(
         username=payload.username,
@@ -125,12 +138,17 @@ async def create_staff(
         position_code=payload.position_code,
         status="active",
         password_hash=hash_password(raw_password),
+        password_changed_at=now_ts,
         must_change_password=True,
+        biography="",
         join_date=payload.join_date,
         preferred_locale="en",
         is_public_visible=False,
         ai_indexable=False,
         failed_login_count=0,
+        extra_metadata={},
+        created_at=now_ts,
+        updated_at=now_ts,
     )
     db.add(account)
     await db.flush()
@@ -145,6 +163,7 @@ async def create_staff(
         notes="Initial assignment on creation",
         is_visible_on_profile=True,
         created_by_user_id=actor_id,
+        created_at=now_ts,
     )
     db.add(timeline)
 
@@ -169,6 +188,11 @@ async def create_staff(
     return account, raw_password
 
 
+# ============================================================================
+# UPDATE
+# ============================================================================
+
+
 async def update_staff(
     db: AsyncSession,
     *,
@@ -184,6 +208,34 @@ async def update_staff(
     if not updates:
         return account
 
+    # title_override lives in accounts.metadata (JSONB), not a column.
+    # Sentinel distinguishes "not sent" from "sent as null/empty" (= clear it).
+    _TITLE_UNSET = object()
+    title_override = updates.pop("title_override", _TITLE_UNSET)
+    if title_override is not _TITLE_UNSET:
+        meta = dict(account.extra_metadata or {})
+        cleaned = (title_override or "").strip()
+        if cleaned:
+            meta["title_override"] = cleaned
+        else:
+            meta.pop("title_override", None)
+        account.extra_metadata = meta
+
+    # If changing email or username, ensure no collision
+    if "email" in updates and updates["email"] != account.email:
+        clash = (
+            await db.execute(
+                select(Account).where(
+                    Account.email == updates["email"], Account.user_id != user_id
+                )
+            )
+        ).scalar_one_or_none()
+        if clash:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Email {updates['email']} is already in use",
+            )
+
     before = {k: getattr(account, k) for k in updates.keys()}
 
     role_changed = "role_code" in updates and updates["role_code"] != account.role_code
@@ -196,21 +248,17 @@ async def update_staff(
     )
 
     if role_changed or dept_changed or pos_changed:
-        latest = (
-            await db.execute(
-                select(EmploymentTimeline)
-                .where(
-                    EmploymentTimeline.user_id == account.user_id,
-                    EmploymentTimeline.ended_at.is_(None),
-                )
-                .order_by(EmploymentTimeline.started_at.desc())
-                .limit(1)
-            )
-        ).scalar_one_or_none()
-
+        # Close ALL open timeline rows for this user (defensive — there should be at most one,
+        # but if data was inconsistent we don't want to leave orphans)
         today = date.today()
-        if latest:
-            latest.ended_at = today
+        await db.execute(
+            sql_update(EmploymentTimeline)
+            .where(
+                EmploymentTimeline.user_id == account.user_id,
+                EmploymentTimeline.ended_at.is_(None),
+            )
+            .values(ended_at=today)
+        )
 
         new_timeline = EmploymentTimeline(
             user_id=account.user_id,
@@ -219,16 +267,19 @@ async def update_staff(
             role_code=updates.get("role_code", account.role_code),
             started_at=today,
             change_reason="updated",
-            notes=f"Updated by user_id {actor_id}",
+            notes=f"Role assignment changed by user_id {actor_id}",
             is_visible_on_profile=True,
             created_by_user_id=actor_id,
+            created_at=_now(),
         )
         db.add(new_timeline)
 
     for k, v in updates.items():
         setattr(account, k, v)
+    account.updated_at = _now()
 
     await db.commit()
+    await db.refresh(account)
 
     after = {k: getattr(account, k) for k in updates.keys()}
     await write_audit(
@@ -236,13 +287,23 @@ async def update_staff(
         action_type="staff_updated",
         entity_type="account",
         entity_id=str(account.user_id),
-        before_state={k: str(v) for k, v in before.items()},
-        after_state={k: str(v) for k, v in after.items()},
+        before_state={k: str(v) if v is not None else None for k, v in before.items()},
+        after_state={k: str(v) if v is not None else None for k, v in after.items()},
         ip_address=ip,
         user_agent=user_agent,
+        extra_metadata={
+            "role_changed": role_changed,
+            "dept_changed": dept_changed,
+            "pos_changed": pos_changed,
+        },
     )
 
     return account
+
+
+# ============================================================================
+# DEACTIVATE
+# ============================================================================
 
 
 async def deactivate_staff(
@@ -250,39 +311,50 @@ async def deactivate_staff(
     *,
     user_id: int,
     actor_id: int,
+    reason: str | None,
     ip: str | None,
     user_agent: str | None,
 ) -> Account:
-    account = await get_staff(db, user_id)
-    if account.user_id == actor_id:
+    if user_id == actor_id:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot deactivate yourself"
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot deactivate your own account. Ask another super admin.",
         )
+
+    account = await get_staff(db, user_id)
+    if account.status == "inactive":
+        return account
 
     before_status = account.status
-    account.status = "inactive"
+    now_ts = _now()
+    today = date.today()
 
+    account.status = "inactive"
+    account.deactivated_at = now_ts
+    account.deactivated_by_user_id = actor_id
+    account.deactivation_reason = reason or "administrative"
+    account.failed_login_count = 0
+    account.locked_until = None
+    account.updated_at = now_ts
+
+    # Revoke all active sessions
     await db.execute(
-        update(SessionModel)
+        sql_update(SessionModel)
         .where(SessionModel.user_id == user_id, SessionModel.revoked_at.is_(None))
-        .values(revoked_at=_now(), revoked_reason="staff_deactivated")
+        .values(revoked_at=now_ts, revoked_reason="staff_deactivated")
     )
 
-    latest = (
-        await db.execute(
-            select(EmploymentTimeline)
-            .where(
-                EmploymentTimeline.user_id == account.user_id,
-                EmploymentTimeline.ended_at.is_(None),
-            )
-            .order_by(EmploymentTimeline.started_at.desc())
-            .limit(1)
+    # Close all open timeline entries
+    await db.execute(
+        sql_update(EmploymentTimeline)
+        .where(
+            EmploymentTimeline.user_id == user_id, EmploymentTimeline.ended_at.is_(None)
         )
-    ).scalar_one_or_none()
-    if latest:
-        latest.ended_at = date.today()
+        .values(ended_at=today)
+    )
 
     await db.commit()
+    await db.refresh(account)
 
     await write_audit(
         user_id=actor_id,
@@ -290,12 +362,20 @@ async def deactivate_staff(
         entity_type="account",
         entity_id=str(account.user_id),
         before_state={"status": before_status},
-        after_state={"status": "inactive"},
+        after_state={
+            "status": "inactive",
+            "deactivation_reason": account.deactivation_reason,
+        },
         ip_address=ip,
         user_agent=user_agent,
     )
 
     return account
+
+
+# ============================================================================
+# REACTIVATE
+# ============================================================================
 
 
 async def reactivate_staff(
@@ -311,11 +391,18 @@ async def reactivate_staff(
         return account
 
     before_status = account.status
+    now_ts = _now()
+
     account.status = "active"
-    account.locked_until = None
+    account.deactivated_at = None
+    account.deactivated_by_user_id = None
+    account.deactivation_reason = None
     account.failed_login_count = 0
+    account.locked_until = None
+    account.updated_at = now_ts
 
     await db.commit()
+    await db.refresh(account)
 
     await write_audit(
         user_id=actor_id,
@@ -331,6 +418,11 @@ async def reactivate_staff(
     return account
 
 
+# ============================================================================
+# RESET PASSWORD
+# ============================================================================
+
+
 async def reset_staff_password(
     db: AsyncSession,
     *,
@@ -339,18 +431,33 @@ async def reset_staff_password(
     ip: str | None,
     user_agent: str | None,
 ) -> str:
+    # Block self-reset — this is what locked Gad out today. The proper flow
+    # for self-changing your own password is /api/v1/auth/password/change which
+    # requires the current password.
+    if user_id == actor_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot reset your own password from staff management. "
+            "Use the Change Password flow from your profile instead.",
+        )
+
     account = await get_staff(db, user_id)
+
     new_password = generate_temp_password()
+    now_ts = _now()
+
     account.password_hash = hash_password(new_password)
     account.must_change_password = True
+    account.password_changed_at = now_ts
     account.failed_login_count = 0
     account.locked_until = None
-    account.password_changed_at = _now()
+    account.updated_at = now_ts
 
+    # Revoke all active sessions so they're forced to log in again
     await db.execute(
-        update(SessionModel)
+        sql_update(SessionModel)
         .where(SessionModel.user_id == user_id, SessionModel.revoked_at.is_(None))
-        .values(revoked_at=_now(), revoked_reason="password_reset_by_admin")
+        .values(revoked_at=now_ts, revoked_reason="password_reset_by_admin")
     )
 
     await db.commit()

@@ -1,0 +1,18 @@
+.ctab {
+  background: linear-gradient(135deg, var(--psf-orange-50), var(--psf-green-50));
+  border: 1px solid var(--psf-green-100);
+  border-radius: var(--radius-2xl);
+  padding: var(--s-8) var(--s-7);
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--s-7); flex-wrap: wrap;
+}
+.ctab__text { flex: 1 1 380px; min-width: 0; }
+.ctab__text h2 { font-size: var(--fs-3xl); line-height: 1.2; margin-bottom: var(--s-3); }
+.ctab__text p  { color: var(--psf-ink-700); font-size: var(--fs-lg); }
+.ctab__actions { display: flex; gap: var(--s-3); flex-wrap: wrap; }
+@media (max-width: 768px) {
+  .ctab { padding: var(--s-5); }
+  .ctab__text h2 { font-size: var(--fs-2xl); }
+  .ctab__actions { width: 100%; }
+  .ctab__actions .btn { flex: 1; justify-content: center; }
+}

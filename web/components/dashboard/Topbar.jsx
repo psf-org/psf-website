@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth/context";
+import { useLookups } from "@/lib/lookups/useLookups";
 import { navigationSections } from "@/lib/dashboard/navigation";
 
 function resolveBreadcrumb(pathname) {
@@ -22,6 +23,7 @@ function resolveBreadcrumb(pathname) {
 export default function Topbar({ onMenuClick }) {
   const pathname = usePathname();
   const { user } = useAuth();
+  const { roleName, departmentName } = useLookups();
   const crumbs = resolveBreadcrumb(pathname);
 
   return (
@@ -58,7 +60,11 @@ export default function Topbar({ onMenuClick }) {
         {user && (
           <div className="psf-topbar__user-text">
             <div className="psf-topbar__user-name">{user.firstname}</div>
-            <div className="psf-topbar__user-role">{user.role_code}</div>
+            <div className="psf-topbar__user-role" title={user.role_code}>
+              {roleName(user.role_code)}
+              {user.department_code &&
+                ` · ${departmentName(user.department_code)}`}
+            </div>
           </div>
         )}
       </div>

@@ -1,0 +1,13 @@
+.pg {
+  display: grid;
+  gap: var(--s-4);
+}
+.pg--cols-3 { grid-template-columns: repeat(3, 1fr); }
+.pg--cols-2 { grid-template-columns: repeat(2, 1fr); }
+
+@media (max-width: 900px) {
+  .pg--cols-3 { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  .pg--cols-3, .pg--cols-2 { grid-template-columns: 1fr; }
+}

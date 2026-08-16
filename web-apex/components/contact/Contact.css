@@ -1,0 +1,175 @@
+/* ==========================================================
+   Contact page grid
+   ========================================================== */
+.ct-grid {
+  display: grid;
+  gap: var(--s-7);
+  grid-template-columns: 360px 1fr;
+}
+@media (max-width: 1024px) {
+  .ct-grid { grid-template-columns: 1fr; }
+}
+
+/* ==========================================================
+   Sidebar info
+   ========================================================== */
+.ct-info__title {
+  margin-bottom: var(--s-4);
+  color: var(--psf-ink-900);
+}
+
+.ct-info__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  margin-bottom: var(--s-5);
+}
+.ct-info__list li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.ct-info__label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--psf-ink-500);
+  margin-bottom: 4px;
+}
+.ct-info__label--top { margin-bottom: 10px; }
+.ct-info__sub {
+  color: var(--psf-ink-500);
+  font-size: 13px;
+  margin-top: 2px;
+}
+.ct-info a {
+  color: var(--psf-green-700);
+  transition: color var(--transition-fast);
+}
+.ct-info a:hover { color: var(--psf-green-800); }
+
+.ct-info__map {
+  margin-bottom: var(--s-4);
+}
+.ct-info__map iframe {
+  width: 100%;
+  height: 240px;
+  border: 0;
+  border-radius: var(--radius-lg);
+}
+
+.ct-info__social-block { margin-top: var(--s-4); }
+.ct-info__social {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ct-info__social-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--psf-orange);
+  transition: background var(--transition-fast), transform var(--transition-fast);
+}
+.ct-info__social-link:hover {
+  background: var(--psf-orange-hover);
+  transform: translateY(-2px);
+}
+
+/* ==========================================================
+   Form wrapper
+   ========================================================== */
+.ct-form-wrap {
+  background: white;
+  border: 1px solid var(--psf-ink-100);
+  border-radius: var(--radius-lg);
+  padding: var(--s-6);
+}
+.ct-form-wrap h2 { margin-bottom: var(--s-3); }
+.ct-form-wrap__lead {
+  color: var(--psf-ink-600);
+  margin-bottom: var(--s-5);
+  line-height: 1.6;
+}
+
+/* ==========================================================
+   Form fields
+   ========================================================== */
+.ct-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+.ct-form__grid {
+  display: grid;
+  gap: var(--s-3);
+  grid-template-columns: 1fr 1fr;
+}
+@media (max-width: 560px) { .ct-form__grid { grid-template-columns: 1fr; } }
+
+.ct-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ct-field__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--psf-ink-700);
+}
+.ct-field input,
+.ct-field select,
+.ct-field textarea {
+  padding: 11px 14px;
+  border: 1px solid var(--psf-ink-200);
+  border-radius: var(--radius);
+  font-size: 14px;
+  background: white;
+  color: var(--psf-ink-900);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  font-family: inherit;
+}
+.ct-field input:focus,
+.ct-field select:focus,
+.ct-field textarea:focus {
+  outline: none;
+  border-color: var(--psf-green-500);
+  box-shadow: 0 0 0 3px var(--psf-green-100);
+}
+.ct-field textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+
+.ct-form__msg {
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ct-form__msg--ok {
+  background: var(--psf-green-100);
+  color: var(--psf-green-800);
+  border: 1px solid var(--psf-green-200);
+}
+.ct-form__msg--err {
+  background: #fee2e2;
+  color: var(--psf-red-600);
+  border: 1px solid #fecaca;
+}
+
+.ct-form__privacy {
+  font-size: 12px;
+  color: var(--psf-ink-500, #64748b);
+  line-height: 1.5;
+  background: var(--psf-ink-50, #f8fafc);
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+
+.ct-field__label small { font-weight: 400; color: var(--psf-ink-400, #94a3b8); }

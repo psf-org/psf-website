@@ -1,0 +1,73 @@
+.cluster-hero {
+  position: relative;
+  min-height: 420px;
+  display: flex; align-items: center;
+  color: white;
+}
+.cluster-hero__media { position: absolute; inset: 0; background: var(--accent); }
+.cluster-hero__media-fallback {
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, var(--accent), var(--psf-green-deep));
+}
+.cluster-hero__overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(15,81,50,0.78), rgba(15,81,50,0.45));
+}
+.cluster-hero__content { position: relative; z-index: 2; padding: var(--s-8) 0; }
+
+.cluster-hero__crumb {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 13px;
+  color: rgba(255,255,255,0.75);
+  margin-bottom: var(--s-4);
+}
+.cluster-hero__crumb a { color: rgba(255,255,255,0.85); }
+.cluster-hero__crumb a:hover { color: white; }
+
+.cluster-hero__title { color: white; margin-bottom: var(--s-3); }
+.cluster-hero__tagline {
+  color: rgba(255,255,255,0.88);
+  font-size: var(--fs-xl);
+  max-width: 720px;
+}
+
+.cluster-grid {
+  display: grid;
+  gap: var(--s-7);
+  grid-template-columns: minmax(0, 1fr) 320px;
+}
+@media (max-width: 1024px) {
+  .cluster-grid { grid-template-columns: 1fr; }
+}
+
+.cluster-grid__lead {
+  font-size: var(--fs-lg);
+  line-height: 1.6;
+  color: var(--psf-ink-700);
+  padding-bottom: var(--s-5);
+  border-bottom: 1px solid var(--psf-ink-100);
+  margin-bottom: var(--s-5);
+}
+
+.cluster-leader-card {
+  background: white;
+  border: 1px solid var(--psf-ink-100);
+  border-top: 4px solid var(--accent);
+  border-radius: var(--radius-lg);
+  padding: var(--s-5);
+  text-align: center;
+}
+.cluster-leader-card__head { margin-bottom: var(--s-3); }
+.cluster-leader-card__photo {
+  width: 120px; height: 120px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin: 0 auto var(--s-3);
+}
+.cluster-leader-card__photo--blank {
+  background: var(--psf-ink-100);
+  display: flex; align-items: center; justify-content: center;
+}
+.cluster-leader-card__name { font-weight: 700; color: var(--psf-ink-900); font-size: var(--fs-lg); }
+.cluster-leader-card__title { font-size: 13px; color: var(--psf-ink-600); margin-top: 4px; }
+.cluster-leader-card__bio { font-size: 13px; color: var(--psf-ink-700); margin-top: var(--s-3); line-height: 1.55; }
