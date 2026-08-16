@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     DATABASE_URL: str
     DATABASE_URL_SYNC: str
 
+    APEX_DATABASE_URL: str
+    APEX_DATABASE_URL_SYNC: str
+
     SECRET_KEY: str
     JWT_ALGORITHM: str = "HS256"
     JWT_ISSUER: str = "psf-accounts"
@@ -33,6 +36,19 @@ class Settings(BaseSettings):
 
     CORS_ORIGINS: list[str] = ["http://localhost:3000"]
     UPLOAD_ROOT: str = "./uploads"
+    SMS_COST_PER_SEGMENT_RWF: int = 20
+
+    INTOUCH_SMS_USERNAME: str = "psf.line"
+    INTOUCH_SMS_PASSWORD: str = "line@123"
+    INTOUCH_SMS_SENDER: str = "PSF"
+    INTOUCH_SMS_DLR_URL: str = "http://www.dlrurl.rw/deliversms/"
+    INTOUCH_SMS_API_URL: str = "https://www.intouchsms.co.rw/api/sendsms/.json"
+
+    # Public site origin, used to build SMS links (accept/decline, manage profile)
+    PUBLIC_SITE_URL: str = "http://localhost:3001"
+
+    # Flip once SMTP is wired up in business_connect_notify._send_email
+    BC_EMAIL_ENABLED: bool = False
 
 
 settings = Settings()

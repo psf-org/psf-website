@@ -8,7 +8,6 @@ import {
   useCallback,
   useRef,
 } from "react";
-import { useRouter } from "next/navigation";
 import * as authApi from "@/lib/auth/api";
 
 const AuthContext = createContext(null);
@@ -18,7 +17,6 @@ export function AuthProvider({ children }) {
   const [accessToken, setAccessToken] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const refreshTimerRef = useRef(null);
-  const router = useRouter();
 
   const scheduleRefresh = useCallback((expiresInSec) => {
     if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
@@ -29,6 +27,7 @@ export function AuthProvider({ children }) {
         setAccessToken(data.access_token);
         scheduleRefresh(data.expires_in);
       } catch {
+        if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
         setUser(null);
         setAccessToken(null);
       }
@@ -73,8 +72,10 @@ export function AuthProvider({ children }) {
     if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     setUser(null);
     setAccessToken(null);
-    router.push("/login");
-  }, [router]);
+    // Full navigation rather than router.push, so middleware re-evaluates
+    // against the cleared cookie jar instead of a cached client route.
+    window.location.replace("/login");
+  }, []);
 
   const changePassword = useCallback(
     async (currentPwd, newPwd) => {

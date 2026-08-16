@@ -1,0 +1,75 @@
+.mnd-scrim {
+  position: fixed; inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  z-index: var(--z-drawer);
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--transition);
+}
+.mnd-scrim[data-open="true"] { opacity: 1; pointer-events: auto; }
+
+.mnd {
+  position: fixed; top: 0; right: 0; bottom: 0;
+  width: min(380px, 88vw);
+  background: white;
+  z-index: calc(var(--z-drawer) + 1);
+  transform: translateX(100%);
+  transition: transform var(--transition);
+  display: flex; flex-direction: column;
+  box-shadow: var(--shadow-xl);
+}
+.mnd[data-open="true"] { transform: translateX(0); }
+
+.mnd__head {
+  padding: 18px var(--s-5);
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--psf-ink-100);
+}
+.mnd__brand { font-size: 22px; font-weight: 800; color: var(--psf-green-700); letter-spacing: -0.01em; }
+.mnd__close { padding: 8px; border-radius: var(--radius); color: var(--psf-ink-700); }
+.mnd__close:hover { background: var(--psf-ink-100); }
+
+.mnd__nav { flex: 1; overflow-y: auto; padding: var(--s-3) 0; }
+.mnd__item { border-bottom: 1px solid var(--psf-ink-50); }
+.mnd__link {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%;
+  padding: 14px var(--s-5);
+  font-size: 16px; font-weight: 600;
+  color: var(--psf-ink-800);
+}
+.mnd__link:hover { background: var(--psf-green-50); color: var(--psf-green-700); }
+.mnd__link--has-menu { background: none; border: none; text-align: left; cursor: pointer; }
+
+.mnd__sub { background: var(--psf-ink-50); padding: 8px 0; }
+.mnd__sublink {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px var(--s-7);
+  font-size: 14px; color: var(--psf-ink-600);
+}
+.mnd__sublink:hover { color: var(--psf-green-700); background: var(--psf-green-50); }
+.mnd__sublink--disabled { color: var(--psf-ink-400); cursor: not-allowed; }
+.mnd__sublink--disabled:hover { background: transparent; color: var(--psf-ink-400); }
+.mnd__badge {
+  font-size: 10px;
+  background: var(--psf-orange-50);
+  color: var(--psf-orange-700);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-weight: 600;
+}
+
+.mnd__foot {
+  padding: var(--s-4) var(--s-5);
+  border-top: 1px solid var(--psf-ink-100);
+  display: flex; flex-direction: column; gap: var(--s-3);
+}
+.mnd__cta {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--psf-orange);
+  color: white;
+  padding: 12px 18px;
+  border-radius: var(--radius);
+  font-weight: 600;
+  font-size: 14px;
+}
+.mnd__cta:hover { background: var(--psf-orange-hover); color: white; }

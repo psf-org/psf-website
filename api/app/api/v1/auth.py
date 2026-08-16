@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, Response, Request, HTTPException, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -41,10 +42,25 @@ def _set_refresh_cookie(response: Response, raw_token: str) -> None:
 
 
 def _clear_refresh_cookie(response: Response) -> None:
-    response.delete_cookie(
+    """Delete the refresh cookie.
+
+    A browser only replaces a cookie when name + path + domain match AND the
+    security attributes line up. Starlette's delete_cookie defaults to
+    secure=False / httponly=False / samesite="lax", so omitting them here
+    writes a DIFFERENT cookie and leaves the original in the jar — which is
+    what made /login bounce back to /dashboard forever after logout.
+    Every attribute below must mirror _set_refresh_cookie.
+    """
+    response.set_cookie(
         key=settings.REFRESH_TOKEN_COOKIE_NAME,
+        value="",
+        max_age=0,
+        expires=0,
         path=settings.REFRESH_TOKEN_COOKIE_PATH,
         domain=settings.REFRESH_TOKEN_COOKIE_DOMAIN or None,
+        secure=settings.REFRESH_TOKEN_COOKIE_SECURE,
+        httponly=True,
+        samesite=settings.REFRESH_TOKEN_COOKIE_SAMESITE,
     )
 
 
@@ -53,6 +69,9 @@ async def _complete_login(db, response, account, ip, ua):
         db, user_id=account.user_id, ip=ip, user_agent=ua
     )
     access_token, expires_in = issue_access_token(account.user_id, account.role_code)
+
+    await db.commit()
+
     await write_audit(
         db,
         user_id=account.user_id,
@@ -66,7 +85,7 @@ async def _complete_login(db, response, account, ip, ua):
     privs = await get_user_privileges(db, account.user_id)
     user_data = AccountPublic.model_validate(account)
     user_data.privileges = sorted(privs)
-    await db.commit()
+
     _set_refresh_cookie(response, raw_refresh)
     return LoginResponse(
         access_token=access_token,
@@ -91,6 +110,21 @@ async def login(
     return await _complete_login(db, response, account, ip, ua)
 
 
+def _unauthorized_and_clear(detail: str) -> JSONResponse:
+    """401 that also expires the refresh cookie.
+
+    An invalid/expired/rotated-away refresh token is worthless, and leaving it
+    in the jar makes middleware believe a session exists → /login redirects to
+    /dashboard → dashboard can't authenticate → back to /login. Clearing it
+    here breaks the loop at the source.
+    """
+    resp = JSONResponse(
+        status_code=status.HTTP_401_UNAUTHORIZED, content={"detail": detail}
+    )
+    _clear_refresh_cookie(resp)
+    return resp
+
+
 @router.post("/refresh", response_model=RefreshResponse)
 async def refresh(
     request: Request,
@@ -99,15 +133,20 @@ async def refresh(
 ):
     raw = request.cookies.get(settings.REFRESH_TOKEN_COOKIE_NAME)
     if not raw:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="No refresh token"
-        )
+        return _unauthorized_and_clear("No refresh token")
 
     ip = get_client_ip(request)
     ua = request.headers.get("user-agent")
-    account, new_raw, new_sess = await rotate_session(
-        db, raw_refresh_token=raw, ip=ip, user_agent=ua
-    )
+
+    try:
+        account, new_raw, new_sess = await rotate_session(
+            db, raw_refresh_token=raw, ip=ip, user_agent=ua
+        )
+    except HTTPException as exc:
+        if exc.status_code == status.HTTP_401_UNAUTHORIZED:
+            return _unauthorized_and_clear(exc.detail or "Invalid refresh token")
+        raise
+
     access_token, expires_in = issue_access_token(account.user_id, account.role_code)
 
     await db.commit()

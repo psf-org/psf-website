@@ -1,45 +1,49 @@
+"""
+Reset a user's password without forcing a password change on next login.
+
+Usage:
+  python scripts/reset_password.py <email> <new_password> [--force-change]
+
+Without --force-change, must_change_password is set to FALSE so the user can
+log in directly with the new password.
+"""
+
 import asyncio
 import sys
-from pathlib import Path
-from argon2 import PasswordHasher
-from sqlalchemy import text
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from sqlalchemy import select
 from app.db.session import AsyncSessionLocal
+from app.models import Account
+from app.services.password import hash_password
 
 
-EMAIL = "gadi@psf.org.rw"
-NEW_PASSWORD = "PsfDevTest2026"
-
-
-async def main() -> None:
-    h = PasswordHasher().hash(NEW_PASSWORD)
+async def reset(email: str, new_password: str, force_change: bool = False):
     async with AsyncSessionLocal() as db:
-        result = await db.execute(
-            text(
-                """
-                UPDATE accounts
-                SET password_hash = :h,
-                    must_change_password = FALSE,
-                    failed_login_count = 0,
-                    locked_until = NULL,
-                    status = 'active'
-                WHERE email = :email
-                RETURNING user_id, role_code
-            """
-            ),
-            {"h": h, "email": EMAIL},
-        )
-        row = result.first()
+        account = (
+            await db.execute(select(Account).where(Account.email == email))
+        ).scalar_one_or_none()
+        if not account:
+            print(f"ERROR: No account with email {email}")
+            return False
+
+        account.password_hash = hash_password(new_password)
+        account.must_change_password = force_change
+        account.failed_login_count = 0
+        account.locked_until = None
         await db.commit()
 
-    if row:
-        print(f"OK — {EMAIL} (user_id={row[0]}, role={row[1]})")
-        print(f"Password: {NEW_PASSWORD}")
-        print("must_change_password=FALSE → you can log in directly to dashboard")
-    else:
-        print(f"FAIL — no account with email {EMAIL}")
+        flag = (
+            "must_change_password=TRUE" if force_change else "ready to login directly"
+        )
+        print(f"OK: {email} — {flag}")
+        return True
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    if len(sys.argv) < 3:
+        print(__doc__)
+        sys.exit(1)
+    email = sys.argv[1]
+    pwd = sys.argv[2]
+    force_change = "--force-change" in sys.argv
+    ok = asyncio.run(reset(email, pwd, force_change=force_change))
+    sys.exit(0 if ok else 1)

@@ -70,9 +70,12 @@ class StaffUpdate(BaseModel):
     biography: str | None = Field(None, max_length=5000)
     is_public_visible: bool | None = None
     must_change_password: bool | None = None
+    title_override: str | None = Field(None, max_length=200)  # ← NEW
 
 
 class StaffDetailResponse(StaffListItem):
+    firstname: str
+    lastname: str
     biography: str
     gender: str
     is_public_visible: bool

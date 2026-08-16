@@ -1,5 +1,7 @@
 from fastapi import APIRouter, Depends, Request, Query
 from sqlalchemy.ext.asyncio import AsyncSession
+from pydantic import BaseModel
+
 
 from app.db.session import get_db
 from app.api.deps import require_privilege, get_client_ip
@@ -111,10 +113,15 @@ async def update_existing_staff(
     return StaffDetailResponse.model_validate(account)
 
 
+class DeactivateRequest(BaseModel):
+    reason: str | None = None
+
+
 @router.post("/{user_id}/deactivate", response_model=StaffDetailResponse)
 async def deactivate(
     user_id: int,
     request: Request,
+    payload: DeactivateRequest = DeactivateRequest(),
     db: AsyncSession = Depends(get_db),
     actor: Account = Depends(require_privilege("user_manage")),
 ):
@@ -124,6 +131,7 @@ async def deactivate(
         db,
         user_id=user_id,
         actor_id=actor.user_id,
+        reason=payload.reason,
         ip=ip,
         user_agent=ua,
     )
