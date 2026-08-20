@@ -125,3 +125,14 @@ export async function changePassword(
     }),
   });
 }
+
+// ---------------------------------------------------------------------------
+// OTP resend. Used by /login/otp. Sends the current ticket, gets a fresh one.
+// Named export so `import * as authApi` → `authApi.otpResend(...)` resolves.
+// ---------------------------------------------------------------------------
+export async function otpResend(ticket) {
+  return request("/api/v1/auth/otp/resend", {
+    method: "POST",
+    body: JSON.stringify({ ticket }),
+  });
+}

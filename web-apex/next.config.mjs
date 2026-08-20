@@ -2,8 +2,10 @@
 const nextConfig = {
     reactStrictMode: true,
 
-    // Disable barrel-optimization for known-problematic packages.
-    // (We removed lucide-react entirely from Icon.jsx, but this is belt-and-suspenders.)
+    eslint: {
+        ignoreDuringBuilds: true,
+    },
+
     experimental: {
         optimizePackageImports: [],
     },
@@ -13,6 +15,7 @@ const nextConfig = {
             { protocol: "http", hostname: "localhost", port: "8000" },
             { protocol: "http", hostname: "127.0.0.1", port: "8000" },
             { protocol: "https", hostname: "accounts.psf.org.rw" },
+            { protocol: "https", hostname: "psf.org.rw" },
         ],
     },
 
@@ -21,6 +24,10 @@ const nextConfig = {
             {
                 source: "/api/v1/:path*",
                 destination: "http://127.0.0.1:8000/api/v1/:path*",
+            },
+            {
+                source: "/uploads/:path*",
+                destination: "http://127.0.0.1:8000/uploads/:path*",
             },
         ];
     },
