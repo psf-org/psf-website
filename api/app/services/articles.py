@@ -12,7 +12,7 @@ ALLOWED_TRANSITIONS = {
     "draft": {"review", "published", "archived"},
     "review": {"draft", "published", "archived"},
     "published": {"draft", "archived"},
-    "archived": set(),  # terminal
+    "archived": {"draft"},  # can be restored to draft (needs post_publish)
 }
 
 
@@ -235,6 +235,13 @@ async def change_status(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Missing post_delete privilege",
+        )
+
+    # NEW: restoring from archive requires publish rights
+    if art.status == "archived" and target == "draft" and not actor_has_publish:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Missing post_publish privilege to restore an archived article",
         )
 
     before_status = art.status

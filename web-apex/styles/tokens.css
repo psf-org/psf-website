@@ -1,0 +1,156 @@
+:root {
+  /* =========================================================
+     COLORS — PSF brand palette
+     ========================================================= */
+  --psf-green:        #10b981;
+  --psf-green-hover:  #059669;
+  --psf-green-deep:   #0f5132;
+  --psf-green-50:     #ecfdf5;
+  --psf-green-100:    #d1fae5;
+  --psf-green-200:    #a7f3d0;
+  --psf-green-300:    #6ee7b7;
+  --psf-green-500:    #10b981;
+  --psf-green-600:    #059669;
+  --psf-green-700:    #047857;
+  --psf-green-800:    #065f46;
+
+  --psf-orange:       #f97316;
+  --psf-orange-hover: #ea580c;
+  --psf-orange-50:    #fff7ed;
+  --psf-orange-100:   #ffedd5;
+  --psf-orange-600:   #ea580c;
+  --psf-orange-700:   #c2410c;
+
+  --psf-ink-50:       #f8fafc;
+  --psf-ink-100:      #f1f5f9;
+  --psf-ink-200:      #e2e8f0;
+  --psf-ink-300:      #cbd5e1;
+  --psf-ink-400:      #94a3b8;
+  --psf-ink-500:      #64748b;
+  --psf-ink-600:      #475569;
+  --psf-ink-700:      #334155;
+  --psf-ink-800:      #1e293b;
+  --psf-ink-900:      #0f172a;
+
+  --psf-white:        #ffffff;
+  --psf-cream:        #fefce8;
+
+  --psf-red-500:      #ef4444;
+  --psf-red-600:      #dc2626;
+  --psf-blue-500:     #3b82f6;
+  --psf-yellow-500:   #eab308;
+
+  /* Cluster accent colors */
+  --cluster-agriculture:  #16a34a;
+  --cluster-industry:     #0ea5e9;
+  --cluster-service:      #8b5cf6;
+  --cluster-trade:        #f97316;
+  --cluster-specialized:  #ec4899;
+
+  /* =========================================================
+     TYPOGRAPHY
+     ========================================================= */
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+
+  --fs-xs:   12px;
+  --fs-sm:   13px;
+  --fs-base: 16px;
+  --fs-lg:   18px;
+  --fs-xl:   20px;
+  --fs-2xl:  22px;
+  --fs-3xl:  28px;
+  --fs-4xl:  36px;
+  --fs-5xl:  48px;
+  --fs-6xl:  56px;
+
+  --lh-tight:  1.05;
+  --lh-snug:   1.15;
+  --lh-normal: 1.45;
+  --lh-relaxed:1.6;
+  --lh-loose:  1.75;
+
+  --fw-regular:  400;
+  --fw-medium:   500;
+  --fw-semibold: 600;
+  --fw-bold:     700;
+  --fw-black:    800;
+
+  /* =========================================================
+     SPACING (4px base scale)
+     ========================================================= */
+  --s-1:   4px;
+  --s-2:   8px;
+  --s-3:   12px;
+  --s-4:   16px;
+  --s-5:   24px;
+  --s-6:   32px;
+  --s-7:   40px;
+  --s-8:   48px;
+  --s-9:   64px;
+  --s-10:  96px;
+  --s-11:  128px;
+
+  /* =========================================================
+     LAYOUT
+     ========================================================= */
+  --container-width:      1280px;
+  --container-wide:       1440px;
+  --container-padding-x:  24px;
+  --container-padding-x-md: 32px;
+  --container-padding-x-lg: 48px;
+
+  /* Section vertical padding */
+  --section-py:        64px;
+  --section-py-lg:     96px;
+
+  /* =========================================================
+     RADII
+     ========================================================= */
+  --radius-sm:  6px;
+  --radius:     10px;
+  --radius-md:  12px;
+  --radius-lg:  16px;
+  --radius-xl:  20px;
+  --radius-2xl: 28px;
+  --radius-full: 9999px;
+
+  /* =========================================================
+     SHADOWS
+     ========================================================= */
+  --shadow-xs:  0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm:  0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow:     0 4px 6px -1px rgba(15, 23, 42, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.06);
+  --shadow-md:  0 10px 15px -3px rgba(15, 23, 42, 0.1), 0 4px 6px -4px rgba(15, 23, 42, 0.06);
+  --shadow-lg:  0 20px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.06);
+  --shadow-xl:  0 25px 50px -12px rgba(15, 23, 42, 0.25);
+
+  /* =========================================================
+     TRANSITIONS
+     ========================================================= */
+  --transition-fast: 120ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition:      180ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 320ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* =========================================================
+     Z-INDEX SCALE
+     ========================================================= */
+  --z-base:      1;
+  --z-sticky:    100;
+  --z-overlay:   200;
+  --z-drawer:    300;
+  --z-modal:     400;
+  --z-toast:     500;
+  --z-floating:  600;   /* Feedback / AI floating buttons */
+}
+
+/* =========================================================
+   BREAKPOINTS (use in components via @media queries)
+   ========================================================= */
+/*
+   --bp-sm:  640px;
+   --bp-md:  768px;
+   --bp-lg:  1024px;
+   --bp-xl:  1280px;
+   --bp-2xl: 1536px;
+*/

@@ -586,6 +586,18 @@ export default function EditArticlePage() {
           </section>
         )}
 
+        {article.status === "archived" && (
+          <button
+            type="button"
+            className="fabric-button fabric-button--primary"
+            disabled={transitioning}
+            onClick={() => transitionTo("draft")}
+            title="Restore this archived article back to draft"
+          >
+            {transitioning ? "Restoring…" : "Restore to draft"}
+          </button>
+        )}
+
         <div className="psf-profile__actions">
           <Link
             href="/dashboard/content/articles"

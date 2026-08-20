@@ -124,3 +124,32 @@ class GalleryStatusUpdate(BaseModel):
         if v not in {"draft", "published", "archived"}:
             raise ValueError("Invalid target status")
         return v
+
+
+class PublicGalleryCard(BaseModel):
+    gallery_id: int
+    slug: str
+    title_en: str
+    description_en: str | None = None
+    cover_image_path: str | None = None
+    is_featured: bool = False
+    item_count: int = 0
+
+    model_config = {"from_attributes": True}
+
+
+class PublicGalleryList(BaseModel):
+    items: list[PublicGalleryCard]
+    total: int
+
+
+class PublicGalleryDetail(BaseModel):
+    gallery_id: int
+    slug: str
+    title_en: str
+    description_en: str | None = None
+    cover_image_path: str | None = None
+    is_featured: bool = False
+    items: list[GalleryItemPublic]
+
+    model_config = {"from_attributes": True}

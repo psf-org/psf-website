@@ -18,6 +18,21 @@ from app.models.partner import Partner
 from app.models.sms import SmsCampaign, SmsCampaignRecipient
 from app.models.inbox import InboxMessage
 from app.models.site_announcement import SiteAnnouncement
+from app.models.cluster import Cluster, ClusterLeader, Association
+from app.models.newsletter_subscriber import NewsletterSubscriber
+from app.models.page_view import PageView
+from app.models.trade_mission import TradeMission, TradeMissionRegistration
+from .ai_inquiry import AiInquiry
+
+from .business_connect import (
+    BcSector,
+    BcProfile,
+    BcProfilePhoto,
+    BcVenue,
+    BcConnectionRequest,
+    BcMeeting,
+    BcFacilitator,
+)
 
 __all__ = [
     "Department",
@@ -43,4 +58,19 @@ __all__ = [
     "SmsCampaignRecipient",
     "InboxMessage",
     "SiteAnnouncement",
+    "Cluster",
+    "ClusterLeader",
+    "Association",
+    "NewsletterSubscriber",
+    "PageView",
+    "TradeMission",
+    "TradeMissionRegistration",
+    "AiInquiry",
+    "BcSector",
+    "BcProfile",
+    "BcProfilePhoto",
+    "BcVenue",
+    "BcConnectionRequest",
+    "BcMeeting",
+    "BcFacilitator",
 ]

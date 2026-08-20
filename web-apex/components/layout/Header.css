@@ -1,0 +1,91 @@
+/* The topstack wrapper is the single sticky element: announcement bar + header
+   scroll together, and the bar always sits above the header. */
+.topstack {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+}
+
+.hdr {
+  background: white;
+  transition: box-shadow var(--transition), background var(--transition);
+  border-bottom: 1px solid transparent;
+}
+.hdr[data-scrolled="true"] {
+  box-shadow: var(--shadow-sm);
+  border-bottom-color: var(--psf-ink-100);
+}
+
+.hdr__inner {
+  max-width: var(--container-wide);
+  margin: 0 auto;
+  padding: 0 var(--container-padding-x);
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+
+.hdr__brand {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  flex-shrink: 0;
+}
+
+/* Portrait logo: height drives display, width follows aspect ratio */
+.hdr__logo {
+  height: 64px;
+  width: auto;
+  object-fit: contain;
+}
+
+.hdr__nav { display: none; }
+.hdr__nav-list { display: flex; gap: var(--s-1); align-items: center; }
+.hdr__nav-item { position: relative; }
+.hdr__nav-link {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 10px 14px;
+  font-weight: 500;
+  font-size: 15px;
+  color: var(--psf-ink-700);
+  border-radius: var(--radius);
+  transition: color var(--transition-fast), background var(--transition-fast);
+  white-space: nowrap;
+  background: none; border: none; cursor: pointer;
+}
+.hdr__nav-link:hover { color: var(--psf-green-700); background: var(--psf-green-50); }
+
+.hdr__actions {
+  display: flex; align-items: center; gap: var(--s-3);
+  flex-shrink: 0;
+}
+.hdr__cta {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--psf-orange);
+  color: white;
+  padding: 10px 18px;
+  border-radius: var(--radius);
+  font-weight: 600;
+  font-size: 14px;
+  transition: background var(--transition-fast), transform var(--transition-fast);
+}
+.hdr__cta:hover { background: var(--psf-orange-hover); color: white; transform: translateY(-1px); }
+.hdr__hamburger {
+  display: inline-flex;
+  padding: 10px;
+  border-radius: var(--radius);
+  color: var(--psf-ink-700);
+  background: none; border: none; cursor: pointer;
+}
+.hdr__hamburger:hover { background: var(--psf-ink-100); }
+
+@media (min-width: 1024px) {
+  .hdr__nav { display: block; }
+  .hdr__hamburger { display: none; }
+}
+@media (max-width: 1023px) {
+  .hdr__inner { height: 72px; }
+  .hdr__logo  { height: 56px; }
+}

@@ -1,109 +1,173 @@
 from datetime import datetime
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ConfigDict
+
+
+# ==========================================================
+# Admin schemas (used by /content/events endpoints)
+# ==========================================================
 
 
 class EventListItem(BaseModel):
+    """Admin list card"""
+
+    model_config = ConfigDict(from_attributes=True)
+
     event_id: int
     slug: str
     title_en: str
-    title_rw: str | None
-    title_fr: str | None
+    subtitle_en: str | None = None
+    event_type: str
+    series: str | None = None
     starts_at: datetime
-    ends_at: datetime | None
-    is_all_day: bool
-    location_name: str | None
-    cover_image_path: str | None
+    ends_at: datetime | None = None
+    location_name: str | None = None
     status: str
-    published_at: datetime | None
-    is_featured: bool
-    registration_required: bool
-    view_count: int
+    is_featured: bool = False
+    is_publicly_visible: bool = True
+    cover_image_path: str | None = None
+    author_name_cached: str | None = None
+    published_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
 
-    model_config = {"from_attributes": True}
-
 
 class EventListResponse(BaseModel):
-    items: list[EventListItem]
-    total: int
-    page: int
-    size: int
-    pages: int
+    items: list[EventListItem] = Field(default_factory=list)
+    total: int = 0
+    page: int = 1
+    size: int = 20
+    pages: int = 0
 
 
-class EventDetail(EventListItem):
-    description_en: str | None
-    description_rw: str | None
-    description_fr: str | None
-    location_address: str | None
-    cover_image_alt_en: str | None
-    registration_url: str | None
-    attendee_capacity: int | None
-    author_user_id: int
-    author_name_cached: str | None
-    ai_indexable: bool
-    is_public_visible: bool
+class EventDetail(BaseModel):
+    """Admin full detail"""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    event_id: int
+    slug: str
+    title_en: str
+    title_rw: str | None = None
+    title_fr: str | None = None
+    subtitle_en: str | None = None
+    subtitle_rw: str | None = None
+    subtitle_fr: str | None = None
+    description_en: str | None = None
+    description_rw: str | None = None
+    description_fr: str | None = None
+    body_en: str | None = None
+    body_rw: str | None = None
+    body_fr: str | None = None
+    event_type: str
+    series: str | None = None
+    starts_at: datetime
+    ends_at: datetime | None = None
+    location_name: str | None = None
+    location_address: str | None = None
+    contact_email: str | None = None
+    registration_url: str | None = None
+    cover_image_path: str | None = None
+    status: str
+    is_featured: bool
+    is_publicly_visible: bool
+    published_at: datetime | None = None
+    author_user_id: int | None = None
+    author_name_cached: str | None = None
+    created_at: datetime
+    updated_at: datetime
 
 
 class EventCreate(BaseModel):
-    slug: str = Field(min_length=3, max_length=200)
-    title_en: str = Field(min_length=3, max_length=300)
-    title_rw: str | None = Field(None, max_length=300)
-    title_fr: str | None = Field(None, max_length=300)
+    slug: str = Field(min_length=2, max_length=200)
+    title_en: str = Field(min_length=2, max_length=300)
+    title_rw: str | None = None
+    title_fr: str | None = None
+    subtitle_en: str | None = None
+    subtitle_rw: str | None = None
+    subtitle_fr: str | None = None
     description_en: str | None = None
     description_rw: str | None = None
     description_fr: str | None = None
-    location_name: str | None = Field(None, max_length=300)
-    location_address: str | None = Field(None, max_length=500)
+    body_en: str | None = None
+    body_rw: str | None = None
+    body_fr: str | None = None
+    event_type: str = Field(
+        default="other",
+        pattern="^(exhibition|ritf_expo|gbf|conference|workshop|webinar|trade_mission|ceremony|other)$",
+    )
+    series: str | None = None
     starts_at: datetime
     ends_at: datetime | None = None
-    is_all_day: bool = False
-    registration_required: bool = False
-    registration_url: str | None = Field(None, max_length=500)
-    attendee_capacity: int | None = None
+    location_name: str | None = None
+    location_address: str | None = None
+    contact_email: str | None = None
+    registration_url: str | None = None
+    cover_image_path: str | None = None
     is_featured: bool = False
-    ai_indexable: bool = True
-    is_public_visible: bool = True
-
-    @field_validator("slug")
-    @classmethod
-    def validate_slug(cls, v):
-        import re
-
-        if not re.match(r"^[a-z0-9-]+$", v):
-            raise ValueError("Slug: lowercase letters, digits, and hyphens only")
-        return v
+    is_publicly_visible: bool = True
 
 
 class EventUpdate(BaseModel):
-    slug: str | None = Field(None, min_length=3, max_length=200)
-    title_en: str | None = Field(None, min_length=3, max_length=300)
+    model_config = ConfigDict(extra="ignore")
+
+    title_en: str | None = None
     title_rw: str | None = None
     title_fr: str | None = None
+    subtitle_en: str | None = None
     description_en: str | None = None
-    description_rw: str | None = None
-    description_fr: str | None = None
-    location_name: str | None = None
-    location_address: str | None = None
+    body_en: str | None = None
+    event_type: str | None = None
+    series: str | None = None
     starts_at: datetime | None = None
     ends_at: datetime | None = None
-    is_all_day: bool | None = None
-    registration_required: bool | None = None
+    location_name: str | None = None
+    location_address: str | None = None
+    contact_email: str | None = None
     registration_url: str | None = None
-    attendee_capacity: int | None = None
-    cover_image_alt_en: str | None = None
     is_featured: bool | None = None
-    ai_indexable: bool | None = None
-    is_public_visible: bool | None = None
+    is_publicly_visible: bool | None = None
 
 
 class EventStatusUpdate(BaseModel):
-    target_status: str
+    target_status: str = Field(pattern="^(draft|published|archived)$")
 
-    @field_validator("target_status")
-    @classmethod
-    def validate_target(cls, v):
-        if v not in {"draft", "review", "published", "archived"}:
-            raise ValueError("Invalid target status")
-        return v
+
+# ==========================================================
+# Public schemas (used by /public/events endpoints)
+# ==========================================================
+
+
+class PublicEventSummary(BaseModel):
+    """Card view for the public site. Aliases starts_at→start_at,
+    ends_at→end_at, location_name→venue so the frontend from Doc 11
+    works without changes."""
+
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
+    event_id: int
+    slug: str
+    title_en: str
+    subtitle_en: str | None = None
+    event_type: str
+    series: str | None = None
+    start_at: datetime = Field(validation_alias="starts_at")
+    end_at: datetime | None = Field(default=None, validation_alias="ends_at")
+    venue: str | None = Field(default=None, validation_alias="location_name")
+    location_summary: str | None = None
+    contact_email: str | None = None
+    cover_image_path: str | None = None
+    registration_url: str | None = None
+    is_featured: bool = False
+
+
+class PublicEventDetail(PublicEventSummary):
+    """Detail view for the public site"""
+
+    description_en: str | None = None
+    body_en: str | None = None
+    venue_address: str | None = Field(default=None, validation_alias="location_address")
+
+
+class PublicEventsResponse(BaseModel):
+    items: list[PublicEventSummary] = Field(default_factory=list)
+    total: int = 0

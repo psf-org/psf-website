@@ -34,13 +34,14 @@ async def submit_message(
     extra_metadata: dict | None = None,
 ) -> InboxMessage:
     now_ts = _now()
+    display_name = (name or "").strip() or "Anonymous"
     msg = InboxMessage(
         category=category,
         subject=subject,
         body=body,
-        submitter_name=name,
-        submitter_email=email.lower().strip() if email else None,
-        submitter_phone=phone.strip() if phone else None,
+        submitter_name=display_name,
+        submitter_email=(email or None),
+        submitter_phone=(phone or None),
         submitter_organization=organization,
         service_category=service_category,
         service_event_id=service_event_id,
@@ -235,6 +236,8 @@ async def record_response(
 ) -> InboxMessage:
     msg = await get_message(db, message_id)
     now_ts = _now()
+
+    # 1) ALWAYS record the response first — never lose staff work to a delivery blip.
     msg.response_text = payload.response_text
     msg.response_via = payload.response_via
     msg.responded_at = now_ts
@@ -243,6 +246,37 @@ async def record_response(
     if payload.mark_resolved:
         msg.status = "resolved"
     msg.updated_at = now_ts
+
+    # 2) Attempt delivery (SMS) as a side-effect. Status recorded in extra_metadata.
+    delivery_status = "recorded"  # default for email/phone/none
+    delivery_error = None
+    if payload.response_via == "sms":
+        if not msg.submitter_phone:
+            delivery_status = "no_phone"
+            delivery_error = "No phone number on this message."
+        else:
+            from app.services.sms import send_sms_intouch
+
+            result = await send_sms_intouch(
+                phone_number=msg.submitter_phone,
+                message=payload.response_text,
+            )
+            if result.get("ok"):
+                delivery_status = "sms_sent"
+            else:
+                delivery_status = "sms_failed"
+                delivery_error = result.get("error")
+
+    # Stash delivery outcome in metadata so the UI can show it + allow retry.
+    meta = dict(msg.extra_metadata or {})
+    meta["last_delivery"] = {
+        "status": delivery_status,
+        "error": delivery_error,
+        "at": now_ts.isoformat(),
+        "via": payload.response_via,
+    }
+    msg.extra_metadata = meta
+
     await db.commit()
     await db.refresh(msg)
 
@@ -251,10 +285,7 @@ async def record_response(
         action_type="inbox_message_responded",
         entity_type="inbox_message",
         entity_id=str(message_id),
-        after_state={
-            "response_via": payload.response_via,
-            "marked_resolved": payload.mark_resolved,
-        },
+        after_state={"response_via": payload.response_via, "delivery": delivery_status},
         ip_address=ip,
         user_agent=user_agent,
     )

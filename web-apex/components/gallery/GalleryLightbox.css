@@ -1,0 +1,41 @@
+.glb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.glb-thumb {
+  position: relative; aspect-ratio: 1/1;
+  border: none; padding: 0; cursor: pointer;
+  border-radius: 12px; overflow: hidden; background: #f1f5f9;
+  transition: transform .15s, box-shadow .15s;
+}
+.glb-thumb:hover { transform: scale(1.02); box-shadow: 0 8px 20px rgba(0,0,0,.12); }
+.glb-thumb__caption {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  padding: 8px 10px; font-size: 11px; color: #fff; text-align: left;
+  background: linear-gradient(180deg, transparent, rgba(0,0,0,.6));
+  opacity: 0; transition: opacity .15s;
+}
+.glb-thumb:hover .glb-thumb__caption { opacity: 1; }
+
+.glb-lightbox {
+  position: fixed; inset: 0; z-index: 300;
+  background: rgba(0,0,0,.92);
+  display: flex; align-items: center; justify-content: center;
+  animation: glb-fade .15s ease-out;
+}
+@keyframes glb-fade { from { opacity: 0; } to { opacity: 1; } }
+.glb-close { position: absolute; top: 20px; right: 20px; background: transparent; border: none; cursor: pointer; z-index: 2; }
+.glb-nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,.1); border: none; border-radius: 50%; width: 52px; height: 52px; display: grid; place-items: center; cursor: pointer; transition: background .15s; }
+.glb-nav:hover { background: rgba(255,255,255,.22); }
+.glb-nav--prev { left: 20px; }
+.glb-nav--next { right: 20px; }
+.glb-stage { max-width: 90vw; max-height: 88vh; display: flex; flex-direction: column; align-items: center; }
+.glb-full { max-width: 90vw; max-height: 80vh; object-fit: contain; border-radius: 8px; }
+.glb-caption { color: #fff; font-size: 14px; margin-top: 12px; text-align: center; max-width: 700px; }
+.glb-counter { color: rgba(255,255,255,.6); font-size: 13px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .glb-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+  .glb-nav { width: 42px; height: 42px; }
+  .glb-nav--prev { left: 8px; } .glb-nav--next { right: 8px; }
+}
