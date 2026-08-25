@@ -22,7 +22,7 @@ htmlcov/
 .mypy_cache/
 .ruff_cache/
 uploads/
-*.local
+#*.local
 
 
 # local scratch / dumps

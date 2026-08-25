@@ -12,6 +12,11 @@ export const metadata = {
   description: SITE.description,
   applicationName: SITE.name,
   authors: [{ name: SITE.name, url: SITE.url }],
+  icons: {
+    icon: [{ url: "/logo/logo-icon.png", type: "image/png" }],
+    shortcut: ["/logo/logo-icon.png"],
+    apple: [{ url: "/logo/logo-icon.png" }],
+  },
   openGraph: {
     type: "website",
     siteName: SITE.name,
@@ -19,17 +24,19 @@ export const metadata = {
     description: SITE.description,
     url: SITE.url,
     locale: "en_US",
+    images: [{ url: "/logo/logo-icon.png" }],
   },
   twitter: {
     card: "summary_large_image",
     site: "@PSF_Rwanda",
+    images: ["/logo/logo-icon.png"],
   },
 };
 
 export const viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#10b981",
+  themeColor: "#047857",
 };
 
 export default function RootLayout({ children }) {

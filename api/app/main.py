@@ -15,9 +15,12 @@ from app.api.v1.articles import router as content_router
 from app.api.v1.newsletters import router as newsletters_router
 from app.api.v1.events import (
     router as events_router,
-    public_router as events_public_router,
+    public_router as events_inline_public_router,
 )
-from app.api.v1.analytics import router as analytics_router
+from app.api.v1.analytics import (
+    router as analytics_router,
+    public_router as analytics_public_router,
+)
 from app.api.v1.trade_missions import (
     admin_router as tm_admin,
     public_router as tm_public,
@@ -83,7 +86,6 @@ app = FastAPI(
 
 
 # Origins that may call the API from a browser.
-# Includes localhost + 127.0.0.1 for both apps, and prod hosts.
 _DEV_ORIGINS = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
@@ -96,7 +98,6 @@ _PROD_ORIGINS = [
     "https://accounts.psf.org.rw",
 ]
 
-# Merge with whatever is configured in settings (dedup, drop blanks).
 _configured = list(getattr(settings, "CORS_ORIGINS", []) or [])
 CORS_ALLOW_ORIGINS = sorted(
     {
@@ -146,7 +147,6 @@ app.include_router(newsletters_router, prefix="/api/v1")
 app.include_router(banners_router, prefix="/api/v1")
 app.include_router(banners_public_router, prefix="/api/v1")
 app.include_router(events_router, prefix="/api/v1")
-app.include_router(events_public_router, prefix="/api/v1")
 
 app.include_router(galleries_router, prefix="/api/v1")
 app.include_router(partners_router, prefix="/api/v1")
@@ -161,6 +161,7 @@ app.include_router(clusters_admin_router, prefix="/api/v1")
 app.include_router(public_extras_router, prefix="/api/v1")
 app.include_router(public_homepage_router, prefix="/api/v1")
 app.include_router(analytics_router, prefix="/api/v1")
+app.include_router(analytics_public_router, prefix="/api/v1")
 app.include_router(tm_admin, prefix="/api/v1")
 app.include_router(tm_public, prefix="/api/v1")
 
