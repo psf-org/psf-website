@@ -24,55 +24,55 @@ export default function PersonCard({
   vacant = false,
   vacantTitle,
 }) {
+  // A seat with no current public holder. We NEVER say "vacant" or
+  // "position open" — we show a reserved, professional placeholder.
   if (vacant) {
     return (
-      <div className="pc pc--vacant">
+      <div className="pc pc--reserved">
         <div className="pc__photo-wrap">
-          <div className="pc__photo pc__photo--vacant">
-            <Icon name="user" size={44} color="#cbd5e1" />
-          </div>
+          <span className="pc__ring pc__ring--reserved">
+            <span className="pc__photo pc__photo--reserved">
+              <Icon name="user" size={40} color="#94a3b8" />
+            </span>
+          </span>
         </div>
-        <h3 className="pc__name pc__name--vacant">Vacant</h3>
-        <p className="pc__position">{vacantTitle}</p>
-        <span className="pc__vacant-tag">Position open</span>
+        <h3 className="pc__name pc__name--reserved">{vacantTitle}</h3>
+        <p className="pc__reserved-note">Appointment in progress</p>
       </div>
     );
   }
 
   const photo = resolveMediaUrl(person.photo);
+  const title =
+    person.title_override || person.position || person.position_name;
 
   const body = (
     <div className={`pc pc--${variant}`}>
       <div className="pc__photo-wrap">
-        {isUsable(photo) ? (
-          <span className="pc__ring">
+        <span className="pc__ring">
+          {isUsable(photo) ? (
             <Image
               src={photo}
               alt={person.name}
-              width={240}
-              height={240}
+              width={280}
+              height={280}
               className="pc__photo"
             />
-          </span>
-        ) : (
-          <span className="pc__ring">
+          ) : (
             <span className="pc__photo pc__photo--blank">
               {initials(person.name)}
             </span>
-          </span>
-        )}
+          )}
+        </span>
       </div>
 
       <h3 className="pc__name">{person.name}</h3>
       <p className="pc__position">
-        {person.title || person.position}
+        {title}
         {person.is_acting && <span className="pc__acting">Acting</span>}
       </p>
       {person.department && <p className="pc__dept">{person.department}</p>}
-
-      {person.bio && variant === "expanded" && (
-        <p className="pc__bio">{person.bio}</p>
-      )}
+      {person.bio && <p className="pc__bio">{person.bio}</p>}
 
       {person.username && (
         <span className="pc__view">
@@ -82,11 +82,12 @@ export default function PersonCard({
     </div>
   );
 
-  return person.username ? (
-    <Link href={`/leadership/${person.username}`} className="pc__link">
-      {body}
-    </Link>
-  ) : (
-    body
-  );
+  if (person.username) {
+    return (
+      <Link href={`/leadership/${person.username}`} className="pc__link">
+        {body}
+      </Link>
+    );
+  }
+  return body;
 }
