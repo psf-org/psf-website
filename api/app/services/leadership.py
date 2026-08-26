@@ -3,24 +3,28 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Account, Position, Department, EmploymentTimeline
 
-# --- Tier definition: role_code decides the tier -------------------
+
+# ===========================================================================
+# TIER DEFINITION
+# ---------------------------------------------------------------------------
+# Placement is driven primarily by POSITION (the management slots below),
+# with role as a fallback signal. This avoids the "role decides everything"
+# fragility that let two people land on one seat.
+# ===========================================================================
+
 BOARD_ROLE = "R07"  # board_member
-MANAGEMENT_ROLES = ("R06", "R08")  # executive_level, senior_manager
+MANAGEMENT_ROLES = ("R06", "R08", "R10")  # executive_level, senior_manager, ceo_office
 
-# --- Canonical management slots: always rendered, even when vacant --
-# Row 1 = CEO, Row 2 = COO/CAO, Row 3 = Directors.
-# If your DB uses different codes for these, change them HERE only.
-"""MANAGEMENT_SLOTS = [
-    {"row": 1, "codes": ["PS01"]},
-    {"row": 2, "codes": ["PS03", "PS02"]},
-    {"row": 3, "codes": ["DR01", "DR02", "DR03", "DR04", "DR05"]},
-]"""
-
+# Canonical management layout. Row 1 = CEO, Row 2 = Executive Office (2),
+# Row 3 = Directors (exactly 5). If your DB uses different codes, change HERE.
 MANAGEMENT_SLOTS = [
     {"row": 1, "codes": ["PS01"]},  # CEO
-    {"row": 2, "codes": ["PS03", "PS02"]},  # COO, CAO
-    {"row": 3, "codes": ["PS09", "PS08", "PS11", "PS10", "PS15"]},  # Directors
+    {"row": 2, "codes": ["PS03", "PS02"]},  # Executive Office (COO, CAO)
+    {"row": 3, "codes": ["PS09", "PS08", "PS11", "PS10", "PS15"]},  # 5 Directors
 ]
+
+# Flattened for quick membership checks
+_SLOT_CODES = [c for r in MANAGEMENT_SLOTS for c in r["codes"]]
 
 
 def _meta(acc: Account) -> dict:
@@ -38,17 +42,20 @@ def _person(acc: Account, pos: Position | None, dept: Department | None) -> dict
         "username": acc.username,
         "name": f"{acc.firstname} {acc.lastname}",
         "title": override or position_name or "—",
+        "title_override": override,
         "is_acting": bool(override),
         "position_code": acc.position_code,
         "position_name": position_name,
         "position_level": pos.hierarchy_level if pos else 99,
         "position_order": pos.display_order if pos else 0,
         "department": dept.department_name if dept else None,
+        "department_code": acc.department_code,
         "department_acronym": dept.department_acronym if dept else None,
         "department_order": dept.display_order if dept else 999,
         "role_code": acc.role_code,
         "photo": acc.profile_photo_path,
         "bio": acc.biography or None,
+        "join_date": acc.join_date.isoformat() if acc.join_date else None,
         "socials": {
             "linkedin": socials.get("linkedin") or meta.get("linkedin"),
             "twitter": socials.get("twitter") or meta.get("twitter"),
@@ -59,6 +66,9 @@ def _person(acc: Account, pos: Position | None, dept: Department | None) -> dict
 
 
 async def _public_rows(db: AsyncSession):
+    """Every account that may appear publicly: active + is_public_visible.
+    This is the single source of truth — a resigned person with
+    is_public_visible=False is excluded here, so they vanish from all pages."""
     return (
         await db.execute(
             select(Account, Position, Department)
@@ -80,19 +90,27 @@ async def get_leadership(db: AsyncSession) -> dict:
     people = [_person(a, p, d) for (a, p, d) in await _public_rows(db)]
 
     # ---------------- BOARD ----------------
+    # Board = role R07, or explicitly flagged show_on_board.
     board = [p for p in people if p["role_code"] == BOARD_ROLE or p["show_on_board"]]
     board.sort(key=lambda x: (x["position_level"], x["position_order"], x["name"]))
+    board_ids = {p["user_id"] for p in board}
 
     # ------------- MANAGEMENT --------------
-    mgmt_by_code = {
-        p["position_code"]: p for p in people if p["role_code"] in MANAGEMENT_ROLES
-    }
-    slot_codes = [c for r in MANAGEMENT_SLOTS for c in r["codes"]]
+    # Placement by POSITION slot. For each canonical seat we take the ONE
+    # current holder whose position_code matches. Because _public_rows only
+    # returns active+visible accounts, a seat can't show two people unless
+    # two active accounts truly share a position_code (fix that in data).
+    holder_by_code = {}
+    for p in people:
+        code = p["position_code"]
+        if code in _SLOT_CODES and p["user_id"] not in board_ids:
+            # if two match, keep the first and flag — data issue, not UI
+            holder_by_code.setdefault(code, p)
 
     pos_rows = (
         (
             await db.execute(
-                select(Position).where(Position.position_code.in_(slot_codes))
+                select(Position).where(Position.position_code.in_(_SLOT_CODES))
             )
         )
         .scalars()
@@ -105,7 +123,7 @@ async def get_leadership(db: AsyncSession) -> dict:
         slots = []
         for code in r["codes"]:
             pos = pos_by_code.get(code)
-            holder = mgmt_by_code.get(code)
+            holder = holder_by_code.get(code)
             if holder:
                 filled += 1
             slots.append(
@@ -117,22 +135,29 @@ async def get_leadership(db: AsyncSession) -> dict:
             )
         mgmt_rows.append({"row": r["row"], "slots": slots})
 
-    # Management people whose position isn't one of the canonical slots
+    # Management-role people whose position isn't a canonical slot →
+    # shown under an "Senior Management" extra group (optional on the page).
     extra_mgmt = [
         p
         for p in people
-        if p["role_code"] in MANAGEMENT_ROLES and p["position_code"] not in slot_codes
+        if p["role_code"] in MANAGEMENT_ROLES
+        and p["position_code"] not in _SLOT_CODES
+        and p["user_id"] not in board_ids
     ]
     extra_mgmt.sort(key=lambda x: (x["position_level"], x["position_order"], x["name"]))
 
     # ---------------- STAFF ----------------
-    board_ids = {p["user_id"] for p in board}
+    # Everyone public who isn't board and isn't in a management slot/role.
+    mgmt_ids = {h["user_id"] for h in holder_by_code.values()} | {
+        p["user_id"] for p in extra_mgmt
+    }
     staff = [
         p
         for p in people
-        if p["role_code"] != BOARD_ROLE
+        if p["user_id"] not in board_ids
+        and p["user_id"] not in mgmt_ids
         and p["role_code"] not in MANAGEMENT_ROLES
-        and p["user_id"] not in board_ids
+        and p["role_code"] != BOARD_ROLE
     ]
 
     groups: dict[str, dict] = {}
@@ -150,7 +175,6 @@ async def get_leadership(db: AsyncSession) -> dict:
         g["people"].append(p)
 
     for g in groups.values():
-        # heads first (lower hierarchy_level), then display_order, then name
         g["people"].sort(
             key=lambda x: (x["position_level"], x["position_order"], x["name"])
         )
@@ -192,6 +216,7 @@ async def get_public_person(db: AsyncSession, username: str) -> dict | None:
     acc, pos, dept = row
     person = _person(acc, pos, dept)
 
+    # Full history — current + past seats — newest first.
     tl_rows = (
         await db.execute(
             select(EmploymentTimeline, Position, Department)
@@ -207,7 +232,7 @@ async def get_public_person(db: AsyncSession, username: str) -> dict | None:
                 EmploymentTimeline.is_visible_on_profile == True,  # noqa: E712
             )
             .order_by(EmploymentTimeline.started_at.desc())
-            .limit(5)
+            .limit(10)
         )
     ).all()
 
@@ -217,6 +242,7 @@ async def get_public_person(db: AsyncSession, username: str) -> dict | None:
             "department": (d.department_name if d else None),
             "started_at": t.started_at.isoformat() if t.started_at else None,
             "ended_at": t.ended_at.isoformat() if t.ended_at else None,
+            "change_reason": t.change_reason,
             "notes": t.notes,
         }
         for (t, p, d) in tl_rows

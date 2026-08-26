@@ -51,6 +51,7 @@ export default function StaffEditPage() {
       setStaff(data);
       // Fallback splits full_name in case an older API build omits firstname/lastname
       const parts = (data.full_name || "").trim().split(/\s+/);
+
       setForm({
         firstname: data.firstname ?? parts[0] ?? "",
         lastname: data.lastname ?? parts.slice(1).join(" ") ?? "",
@@ -59,6 +60,7 @@ export default function StaffEditPage() {
         role_code: data.role_code || "",
         department_code: data.department_code || "",
         position_code: data.position_code || "",
+        join_date: data.join_date || "", // ← added this
         biography: data.biography || "",
         title_override: data.title_override || "",
         is_public_visible: data.is_public_visible || false,
@@ -354,6 +356,19 @@ export default function StaffEditPage() {
               <div className="psf-page__note" style={{ marginTop: 4 }}>
                 Currently: <strong>{positionName(staff.position_code)}</strong>
               </div>
+            </div>
+          </div>
+
+          <div className="psf-profile__field">
+            <label className="fabric-label">Join date</label>
+            <input
+              type="date"
+              className="fabric-input"
+              value={form.join_date || ""}
+              onChange={(e) => set("join_date", e.target.value)}
+            />
+            <div className="psf-page__note" style={{ marginTop: 4 }}>
+              Official start date. Drives seniority and rotation history.
             </div>
           </div>
         </section>

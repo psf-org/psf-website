@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, Request, Query
-from sqlalchemy.ext.asyncio import AsyncSession
-from pydantic import BaseModel
+from datetime import date as _date
 
+from fastapi import APIRouter, Depends, Request, Query
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
 from app.api.deps import require_privilege, get_client_ip
@@ -24,10 +25,18 @@ from app.services.staff import (
     reactivate_staff,
     reset_staff_password,
 )
+from app.services.staff_lifecycle import (
+    change_join_date,
+    resign_staff,
+    rotate_staff,
+)
 
 router = APIRouter(prefix="/staff", tags=["staff"])
 
 
+# ===========================================================================
+# LIST
+# ===========================================================================
 @router.get("", response_model=StaffListResponse)
 async def get_staff_list(
     request: Request,
@@ -58,6 +67,9 @@ async def get_staff_list(
     )
 
 
+# ===========================================================================
+# DETAIL
+# ===========================================================================
 @router.get("/{user_id}", response_model=StaffDetailResponse)
 async def get_staff_detail(
     user_id: int,
@@ -68,6 +80,9 @@ async def get_staff_detail(
     return StaffDetailResponse.model_validate(account)
 
 
+# ===========================================================================
+# CREATE
+# ===========================================================================
 @router.post("", response_model=StaffCreateResponse, status_code=201)
 async def create_new_staff(
     payload: StaffCreate,
@@ -92,6 +107,9 @@ async def create_new_staff(
     )
 
 
+# ===========================================================================
+# UPDATE (identity, role/dept/position, join_date, public flags)
+# ===========================================================================
 @router.patch("/{user_id}", response_model=StaffDetailResponse)
 async def update_existing_staff(
     user_id: int,
@@ -113,6 +131,90 @@ async def update_existing_staff(
     return StaffDetailResponse.model_validate(account)
 
 
+# ===========================================================================
+# JOIN DATE (dedicated endpoint; also alignable via update)
+# ===========================================================================
+class JoinDateRequest(BaseModel):
+    join_date: _date
+
+
+@router.post("/{user_id}/join-date", response_model=StaffDetailResponse)
+async def set_join_date(
+    user_id: int,
+    payload: JoinDateRequest,
+    db: AsyncSession = Depends(get_db),
+    actor: Account = Depends(require_privilege("user_manage")),
+):
+    account = await change_join_date(
+        db,
+        user_id=user_id,
+        new_join_date=payload.join_date,
+        actor_id=actor.user_id,
+    )
+    return StaffDetailResponse.model_validate(account)
+
+
+# ===========================================================================
+# ROTATE / REASSIGN (position/department/role with timeline chaining)
+# ===========================================================================
+class RotateRequest(BaseModel):
+    position_code: str | None = None
+    department_code: str | None = None
+    role_code: str | None = None
+    reason: str = "rotation"
+    start_date: _date | None = None
+
+
+@router.post("/{user_id}/rotate", response_model=StaffDetailResponse)
+async def rotate(
+    user_id: int,
+    payload: RotateRequest,
+    db: AsyncSession = Depends(get_db),
+    actor: Account = Depends(require_privilege("user_manage")),
+):
+    account = await rotate_staff(
+        db,
+        user_id=user_id,
+        position_code=payload.position_code,
+        department_code=payload.department_code,
+        role_code=payload.role_code,
+        actor_id=actor.user_id,
+        reason=payload.reason,
+        start_date=payload.start_date,
+    )
+    return StaffDetailResponse.model_validate(account)
+
+
+# ===========================================================================
+# RESIGN / DEPART (close timeline, hide publicly, optionally deactivate)
+# ===========================================================================
+class ResignRequest(BaseModel):
+    end_date: _date | None = None
+    reason: str = "resignation"
+    deactivate_account: bool = True
+
+
+@router.post("/{user_id}/resign", response_model=StaffDetailResponse)
+async def resign(
+    user_id: int,
+    payload: ResignRequest,
+    db: AsyncSession = Depends(get_db),
+    actor: Account = Depends(require_privilege("user_manage")),
+):
+    account = await resign_staff(
+        db,
+        user_id=user_id,
+        actor_id=actor.user_id,
+        end_date=payload.end_date,
+        reason=payload.reason,
+        deactivate_account=payload.deactivate_account,
+    )
+    return StaffDetailResponse.model_validate(account)
+
+
+# ===========================================================================
+# DEACTIVATE / REACTIVATE
+# ===========================================================================
 class DeactivateRequest(BaseModel):
     reason: str | None = None
 
@@ -157,6 +259,9 @@ async def reactivate(
     return StaffDetailResponse.model_validate(account)
 
 
+# ===========================================================================
+# RESET PASSWORD
+# ===========================================================================
 @router.post("/{user_id}/reset-password", response_model=PasswordResetResponse)
 async def reset_password(
     user_id: int,

@@ -260,14 +260,19 @@ async def update_staff(
             .values(ended_at=today)
         )
 
+        # DB constraint chk_timeline_reason allows only:
+        # hired, promotion, transfer, demotion, rotation, contract_end,
+        # retirement, termination, resignation, other.
+        reason = "promotion" if pos_changed else "transfer" if dept_changed else "other"
+
         new_timeline = EmploymentTimeline(
             user_id=account.user_id,
             position_code=updates.get("position_code", account.position_code),
             department_code=updates.get("department_code", account.department_code),
             role_code=updates.get("role_code", account.role_code),
             started_at=today,
-            change_reason="updated",
-            notes=f"Role assignment changed by user_id {actor_id}",
+            change_reason=reason,  # ← was "updated" (invalid)
+            notes=f"Assignment changed by user_id {actor_id}",
             is_visible_on_profile=True,
             created_by_user_id=actor_id,
             created_at=_now(),

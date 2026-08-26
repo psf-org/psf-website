@@ -176,8 +176,33 @@ app.include_router(bc_public_router, prefix="/api/v1")
 app.include_router(bc_admin_router, prefix="/api/v1")
 
 
-upload_root = Path(settings.UPLOAD_ROOT).resolve()
-upload_root.mkdir(parents=True, exist_ok=True)
+def _resolve_upload_root() -> Path:
+    """Resolve UPLOAD_ROOT; fall back to a local ./uploads if the configured
+    path isn't creatable (e.g. a production path on a dev laptop)."""
+    candidate = Path(settings.UPLOAD_ROOT)
+    try:
+        candidate.mkdir(parents=True, exist_ok=True)
+        return candidate.resolve()
+    except (PermissionError, FileNotFoundError, OSError) as exc:
+        fallback = Path(__file__).resolve().parent.parent / "uploads"
+        try:
+            fallback.mkdir(parents=True, exist_ok=True)
+            log.warning(
+                "upload_root.fallback",
+                configured=str(candidate),
+                fallback=str(fallback),
+                error=str(exc),
+            )
+        except OSError:
+            # last resort: a temp dir, so the app still boots
+            import tempfile
+
+            fallback = Path(tempfile.mkdtemp(prefix="psf_uploads_"))
+            log.warning("upload_root.tempdir", path=str(fallback))
+        return fallback.resolve()
+
+
+upload_root = _resolve_upload_root()
 app.mount("/uploads", StaticFiles(directory=str(upload_root)), name="uploads")
 
 

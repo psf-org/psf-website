@@ -32,29 +32,17 @@ class StaffCreate(BaseModel):
     firstname: str = Field(min_length=1, max_length=150)
     lastname: str = Field(min_length=1, max_length=150)
     email: EmailStr
-    telephone: str = Field(min_length=9, max_length=20)
+    telephone: str | None = Field(None, max_length=20)
     gender: str = "unspecified"
     role_code: str = Field(min_length=2, max_length=5)
-    department_code: str = Field(min_length=2, max_length=5)
-    position_code: str = Field(min_length=2, max_length=6)
-    join_date: date
-    initial_password: str | None = Field(None, min_length=12, max_length=255)
-
-    @field_validator("username")
-    @classmethod
-    def validate_username(cls, v):
-        import re
-
-        if not re.match(r"^[a-z][a-z0-9_.]{2,49}$", v):
-            raise ValueError(
-                "Username must start with a letter; lowercase letters, digits, dots, and underscores only"
-            )
-        return v
+    department_code: str | None = None
+    position_code: str | None = None
+    join_date: date | None = None
 
     @field_validator("gender")
     @classmethod
-    def validate_gender(cls, v):
-        if v not in {"male", "female", "unspecified"}:
+    def _g(cls, v):
+        if v and v not in {"male", "female", "unspecified"}:
             raise ValueError("Invalid gender")
         return v
 
@@ -63,14 +51,26 @@ class StaffUpdate(BaseModel):
     firstname: str | None = Field(None, min_length=1, max_length=150)
     lastname: str | None = Field(None, min_length=1, max_length=150)
     email: EmailStr | None = None
-    telephone: str | None = Field(None, min_length=9, max_length=20)
-    role_code: str | None = None
+    telephone: str | None = Field(None, max_length=20)
+    role_code: str | None = Field(None, min_length=2, max_length=5)
     department_code: str | None = None
     position_code: str | None = None
     biography: str | None = Field(None, max_length=5000)
+    title_override: str | None = Field(None, max_length=150)
+    join_date: date | None = None
     is_public_visible: bool | None = None
     must_change_password: bool | None = None
-    title_override: str | None = Field(None, max_length=200)  # ← NEW
+
+    @field_validator("telephone")
+    @classmethod
+    def _tel(cls, v):
+        if v is None:
+            return v
+        import re
+
+        if not re.match(r"^\+?[0-9]{9,15}$", v.strip()):
+            raise ValueError("Invalid telephone format")
+        return v.strip()
 
 
 class StaffDetailResponse(StaffListItem):
