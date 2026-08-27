@@ -16,6 +16,7 @@ from app.schemas import (
     StaffCreateResponse,
     PasswordResetResponse,
 )
+from app.schemas.staff import EmploymentHistoryResponse
 from app.services.staff import (
     list_staff,
     get_staff,
@@ -24,6 +25,7 @@ from app.services.staff import (
     deactivate_staff,
     reactivate_staff,
     reset_staff_password,
+    get_employment_timeline,
 )
 from app.services.staff_lifecycle import (
     change_join_date,
@@ -34,9 +36,7 @@ from app.services.staff_lifecycle import (
 router = APIRouter(prefix="/staff", tags=["staff"])
 
 
-# ===========================================================================
-# LIST
-# ===========================================================================
+# ----------------------------- LIST -----------------------------
 @router.get("", response_model=StaffListResponse)
 async def get_staff_list(
     request: Request,
@@ -67,9 +67,7 @@ async def get_staff_list(
     )
 
 
-# ===========================================================================
-# DETAIL
-# ===========================================================================
+# ----------------------------- DETAIL -----------------------------
 @router.get("/{user_id}", response_model=StaffDetailResponse)
 async def get_staff_detail(
     user_id: int,
@@ -80,9 +78,17 @@ async def get_staff_detail(
     return StaffDetailResponse.model_validate(account)
 
 
-# ===========================================================================
-# CREATE
-# ===========================================================================
+# --------------- EMPLOYMENT TIMELINE (cards / contracts) ---------------
+@router.get("/{user_id}/timeline", response_model=EmploymentHistoryResponse)
+async def get_staff_timeline(
+    user_id: int,
+    db: AsyncSession = Depends(get_db),
+    actor: Account = Depends(require_privilege("user_manage")),
+):
+    return EmploymentHistoryResponse(**(await get_employment_timeline(db, user_id)))
+
+
+# ----------------------------- CREATE -----------------------------
 @router.post("", response_model=StaffCreateResponse, status_code=201)
 async def create_new_staff(
     payload: StaffCreate,
@@ -93,11 +99,7 @@ async def create_new_staff(
     ip = get_client_ip(request)
     ua = request.headers.get("user-agent")
     account, raw_pwd = await create_staff(
-        db,
-        payload=payload,
-        actor_id=actor.user_id,
-        ip=ip,
-        user_agent=ua,
+        db, payload=payload, actor_id=actor.user_id, ip=ip, user_agent=ua
     )
     return StaffCreateResponse(
         user_id=account.user_id,
@@ -107,9 +109,7 @@ async def create_new_staff(
     )
 
 
-# ===========================================================================
-# UPDATE (identity, role/dept/position, join_date, public flags)
-# ===========================================================================
+# ----------------------------- UPDATE -----------------------------
 @router.patch("/{user_id}", response_model=StaffDetailResponse)
 async def update_existing_staff(
     user_id: int,
@@ -131,9 +131,7 @@ async def update_existing_staff(
     return StaffDetailResponse.model_validate(account)
 
 
-# ===========================================================================
-# JOIN DATE (dedicated endpoint; also alignable via update)
-# ===========================================================================
+# ----------------------------- JOIN DATE -----------------------------
 class JoinDateRequest(BaseModel):
     join_date: _date
 
@@ -146,17 +144,12 @@ async def set_join_date(
     actor: Account = Depends(require_privilege("user_manage")),
 ):
     account = await change_join_date(
-        db,
-        user_id=user_id,
-        new_join_date=payload.join_date,
-        actor_id=actor.user_id,
+        db, user_id=user_id, new_join_date=payload.join_date, actor_id=actor.user_id
     )
     return StaffDetailResponse.model_validate(account)
 
 
-# ===========================================================================
-# ROTATE / REASSIGN (position/department/role with timeline chaining)
-# ===========================================================================
+# ----------------------------- ROTATE -----------------------------
 class RotateRequest(BaseModel):
     position_code: str | None = None
     department_code: str | None = None
@@ -185,9 +178,7 @@ async def rotate(
     return StaffDetailResponse.model_validate(account)
 
 
-# ===========================================================================
-# RESIGN / DEPART (close timeline, hide publicly, optionally deactivate)
-# ===========================================================================
+# ----------------------------- RESIGN -----------------------------
 class ResignRequest(BaseModel):
     end_date: _date | None = None
     reason: str = "resignation"
@@ -212,9 +203,7 @@ async def resign(
     return StaffDetailResponse.model_validate(account)
 
 
-# ===========================================================================
-# DEACTIVATE / REACTIVATE
-# ===========================================================================
+# ----------------------------- DEACTIVATE / REACTIVATE -----------------------------
 class DeactivateRequest(BaseModel):
     reason: str | None = None
 
@@ -250,18 +239,12 @@ async def reactivate(
     ip = get_client_ip(request)
     ua = request.headers.get("user-agent")
     account = await reactivate_staff(
-        db,
-        user_id=user_id,
-        actor_id=actor.user_id,
-        ip=ip,
-        user_agent=ua,
+        db, user_id=user_id, actor_id=actor.user_id, ip=ip, user_agent=ua
     )
     return StaffDetailResponse.model_validate(account)
 
 
-# ===========================================================================
-# RESET PASSWORD
-# ===========================================================================
+# ----------------------------- RESET PASSWORD -----------------------------
 @router.post("/{user_id}/reset-password", response_model=PasswordResetResponse)
 async def reset_password(
     user_id: int,
@@ -272,10 +255,6 @@ async def reset_password(
     ip = get_client_ip(request)
     ua = request.headers.get("user-agent")
     new_pwd = await reset_staff_password(
-        db,
-        user_id=user_id,
-        actor_id=actor.user_id,
-        ip=ip,
-        user_agent=ua,
+        db, user_id=user_id, actor_id=actor.user_id, ip=ip, user_agent=ua
     )
     return PasswordResetResponse(new_temporary_password=new_pwd)

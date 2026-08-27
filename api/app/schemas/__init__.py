@@ -22,7 +22,10 @@ from app.schemas.staff import (
     StaffDetailResponse,
     StaffCreateResponse,
     PasswordResetResponse,
+    EmploymentTimelineItem,
+    EmploymentHistoryResponse,
 )
+
 
 from app.schemas.reference import (
     DepartmentPublic,
@@ -244,6 +247,8 @@ __all__ = [
     "StaffDetailResponse",
     "StaffCreateResponse",
     "PasswordResetResponse",
+    "EmploymentTimelineItem",
+    "EmploymentHistoryResponse",
     "DepartmentPublic",
     "DepartmentCreate",
     "DepartmentUpdate",

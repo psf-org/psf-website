@@ -266,6 +266,13 @@ export default function NewStaffPage() {
               onChange={(v) => set("join_date", v)}
               required
             />
+
+            <Field
+              label="Initial password (optional)"
+              value={form.initial_password || ""}
+              onChange={(v) => set("initial_password", v)}
+              hint="Leave blank to auto-generate a secure temporary password."
+            />
           </div>
         </section>
 

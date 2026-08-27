@@ -32,17 +32,29 @@ class StaffCreate(BaseModel):
     firstname: str = Field(min_length=1, max_length=150)
     lastname: str = Field(min_length=1, max_length=150)
     email: EmailStr
-    telephone: str | None = Field(None, max_length=20)
+    telephone: str = Field(min_length=9, max_length=20)
     gender: str = "unspecified"
     role_code: str = Field(min_length=2, max_length=5)
-    department_code: str | None = None
-    position_code: str | None = None
-    join_date: date | None = None
+    department_code: str = Field(min_length=2, max_length=5)
+    position_code: str = Field(min_length=2, max_length=6)
+    join_date: date
+    initial_password: str | None = Field(None, min_length=12, max_length=255)
+
+    @field_validator("username")
+    @classmethod
+    def validate_username(cls, v):
+        import re
+
+        if not re.match(r"^[a-z][a-z0-9_.]{2,49}$", v):
+            raise ValueError(
+                "Username must start with a letter; lowercase letters, digits, dots, and underscores only"
+            )
+        return v
 
     @field_validator("gender")
     @classmethod
-    def _g(cls, v):
-        if v and v not in {"male", "female", "unspecified"}:
+    def validate_gender(cls, v):
+        if v not in {"male", "female", "unspecified"}:
             raise ValueError("Invalid gender")
         return v
 
@@ -51,26 +63,15 @@ class StaffUpdate(BaseModel):
     firstname: str | None = Field(None, min_length=1, max_length=150)
     lastname: str | None = Field(None, min_length=1, max_length=150)
     email: EmailStr | None = None
-    telephone: str | None = Field(None, max_length=20)
-    role_code: str | None = Field(None, min_length=2, max_length=5)
+    telephone: str | None = Field(None, min_length=9, max_length=20)
+    role_code: str | None = None
     department_code: str | None = None
     position_code: str | None = None
     biography: str | None = Field(None, max_length=5000)
-    title_override: str | None = Field(None, max_length=150)
-    join_date: date | None = None
     is_public_visible: bool | None = None
     must_change_password: bool | None = None
-
-    @field_validator("telephone")
-    @classmethod
-    def _tel(cls, v):
-        if v is None:
-            return v
-        import re
-
-        if not re.match(r"^\+?[0-9]{9,15}$", v.strip()):
-            raise ValueError("Invalid telephone format")
-        return v.strip()
+    join_date: date | None = None
+    title_override: str | None = Field(None, max_length=200)
 
 
 class StaffDetailResponse(StaffListItem):
@@ -99,3 +100,32 @@ class StaffCreateResponse(BaseModel):
 class PasswordResetResponse(BaseModel):
     new_temporary_password: str
     message: str = "Temporary password issued. They must change it on next login."
+
+
+# ---------------------------------------------------------------------------
+# Employment history — foundation for employment cards & performance contracts
+# (These were referenced by app/api/v1/staff.py but never added — the cause
+#  of ImportError: cannot import name 'EmploymentHistoryResponse')
+# ---------------------------------------------------------------------------
+class EmploymentTimelineItem(BaseModel):
+    timeline_id: int
+    position_code: str | None = None
+    position_name: str | None = None
+    department_code: str | None = None
+    department_name: str | None = None
+    role_code: str | None = None
+    started_at: date | None = None
+    ended_at: date | None = None
+    change_reason: str | None = None
+    notes: str | None = None
+    is_current: bool = False
+
+
+class EmploymentHistoryResponse(BaseModel):
+    user_id: int
+    full_name: str
+    current_position: str | None = None
+    current_department: str | None = None
+    join_date: date | None = None
+    tenure_days: int | None = None
+    items: list[EmploymentTimelineItem] = Field(default_factory=list)

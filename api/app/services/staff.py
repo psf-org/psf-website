@@ -6,7 +6,13 @@ from sqlalchemy import select, func, update as sql_update, or_, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, status
 
-from app.models import Account, EmploymentTimeline, Session as SessionModel
+from app.models import (
+    Account,
+    EmploymentTimeline,
+    Session as SessionModel,
+    Position,
+    Department,
+)
 from app.services.password import hash_password
 from app.services.audit import write_audit
 
@@ -16,7 +22,7 @@ def _now() -> datetime:
 
 
 def generate_temp_password(length: int = 16) -> str:
-    """Generate a temporary password with mixed case + digits + symbol."""
+    """Temporary password with mixed case + digits + symbol."""
     alphabet = string.ascii_letters + string.digits + "!@#$%^&*"
     while True:
         pwd = "".join(secrets.choice(alphabet) for _ in range(length))
@@ -31,8 +37,6 @@ def generate_temp_password(length: int = 16) -> str:
 # ============================================================================
 # READ
 # ============================================================================
-
-
 async def list_staff(
     db: AsyncSession,
     *,
@@ -80,7 +84,6 @@ async def list_staff(
         .scalars()
         .all()
     )
-
     return list(rows), total
 
 
@@ -98,8 +101,6 @@ async def get_staff(db: AsyncSession, user_id: int) -> Account:
 # ============================================================================
 # CREATE
 # ============================================================================
-
-
 async def create_staff(
     db: AsyncSession,
     *,
@@ -112,7 +113,8 @@ async def create_staff(
         await db.execute(
             select(Account).where(
                 or_(
-                    Account.email == payload.email, Account.username == payload.username
+                    Account.email == payload.email,
+                    Account.username == payload.username,
                 )
             )
         )
@@ -123,25 +125,29 @@ async def create_staff(
             detail="Username or email already in use",
         )
 
-    raw_password = payload.initial_password or generate_temp_password()
+    # Safe: works whether or not the schema carries initial_password.
+    raw_password = (
+        getattr(payload, "initial_password", None) or generate_temp_password()
+    )
     now_ts = _now()
+    join_dt = getattr(payload, "join_date", None) or date.today()
 
     account = Account(
         username=payload.username,
         firstname=payload.firstname,
         lastname=payload.lastname,
-        gender=payload.gender,
+        gender=getattr(payload, "gender", "unspecified"),
         email=payload.email,
-        telephone=payload.telephone,
+        telephone=getattr(payload, "telephone", None),
         role_code=payload.role_code,
-        department_code=payload.department_code,
-        position_code=payload.position_code,
+        department_code=payload.department_code or None,
+        position_code=payload.position_code or None,
         status="active",
         password_hash=hash_password(raw_password),
         password_changed_at=now_ts,
         must_change_password=True,
         biography="",
-        join_date=payload.join_date,
+        join_date=join_dt,
         preferred_locale="en",
         is_public_visible=False,
         ai_indexable=False,
@@ -151,23 +157,25 @@ async def create_staff(
         updated_at=now_ts,
     )
     db.add(account)
-    await db.flush()
+    await db.flush()  # populate account.user_id
 
-    timeline = EmploymentTimeline(
-        user_id=account.user_id,
-        position_code=payload.position_code,
-        department_code=payload.department_code,
-        role_code=payload.role_code,
-        started_at=payload.join_date,
-        change_reason="hired",
-        notes="Initial assignment on creation",
-        is_visible_on_profile=True,
-        created_by_user_id=actor_id,
-        created_at=now_ts,
+    db.add(
+        EmploymentTimeline(
+            user_id=account.user_id,
+            position_code=account.position_code,
+            department_code=account.department_code,
+            role_code=account.role_code,
+            started_at=join_dt,
+            change_reason="hired",
+            notes="Initial assignment on creation",
+            is_visible_on_profile=True,
+            created_by_user_id=actor_id,
+            created_at=now_ts,
+        )
     )
-    db.add(timeline)
 
     await db.commit()
+    await db.refresh(account)
 
     await write_audit(
         user_id=actor_id,
@@ -191,8 +199,6 @@ async def create_staff(
 # ============================================================================
 # UPDATE
 # ============================================================================
-
-
 async def update_staff(
     db: AsyncSession,
     *,
@@ -209,7 +215,6 @@ async def update_staff(
         return account
 
     # title_override lives in accounts.metadata (JSONB), not a column.
-    # Sentinel distinguishes "not sent" from "sent as null/empty" (= clear it).
     _TITLE_UNSET = object()
     title_override = updates.pop("title_override", _TITLE_UNSET)
     if title_override is not _TITLE_UNSET:
@@ -221,12 +226,13 @@ async def update_staff(
             meta.pop("title_override", None)
         account.extra_metadata = meta
 
-    # If changing email or username, ensure no collision
+    # Email collision guard
     if "email" in updates and updates["email"] != account.email:
         clash = (
             await db.execute(
                 select(Account).where(
-                    Account.email == updates["email"], Account.user_id != user_id
+                    Account.email == updates["email"],
+                    Account.user_id != user_id,
                 )
             )
         ).scalar_one_or_none()
@@ -248,9 +254,8 @@ async def update_staff(
     )
 
     if role_changed or dept_changed or pos_changed:
-        # Close ALL open timeline rows for this user (defensive — there should be at most one,
-        # but if data was inconsistent we don't want to leave orphans)
         today = date.today()
+        # Close all open timeline rows (defensive)
         await db.execute(
             sql_update(EmploymentTimeline)
             .where(
@@ -259,25 +264,22 @@ async def update_staff(
             )
             .values(ended_at=today)
         )
-
-        # DB constraint chk_timeline_reason allows only:
-        # hired, promotion, transfer, demotion, rotation, contract_end,
-        # retirement, termination, resignation, other.
+        # Valid change_reason per chk_timeline_reason
         reason = "promotion" if pos_changed else "transfer" if dept_changed else "other"
-
-        new_timeline = EmploymentTimeline(
-            user_id=account.user_id,
-            position_code=updates.get("position_code", account.position_code),
-            department_code=updates.get("department_code", account.department_code),
-            role_code=updates.get("role_code", account.role_code),
-            started_at=today,
-            change_reason=reason,  # ← was "updated" (invalid)
-            notes=f"Assignment changed by user_id {actor_id}",
-            is_visible_on_profile=True,
-            created_by_user_id=actor_id,
-            created_at=_now(),
+        db.add(
+            EmploymentTimeline(
+                user_id=account.user_id,
+                position_code=updates.get("position_code", account.position_code),
+                department_code=updates.get("department_code", account.department_code),
+                role_code=updates.get("role_code", account.role_code),
+                started_at=today,
+                change_reason=reason,
+                notes=f"Assignment changed by user_id {actor_id}",
+                is_visible_on_profile=True,
+                created_by_user_id=actor_id,
+                created_at=_now(),
+            )
         )
-        db.add(new_timeline)
 
     for k, v in updates.items():
         setattr(account, k, v)
@@ -302,15 +304,60 @@ async def update_staff(
             "pos_changed": pos_changed,
         },
     )
-
     return account
+
+
+# ============================================================================
+# EMPLOYMENT TIMELINE (read) — foundation for cards & performance contracts
+# ============================================================================
+async def get_employment_timeline(db, user_id: int) -> dict:
+    account = await get_staff(db, user_id)
+    rows = (
+        await db.execute(
+            select(EmploymentTimeline, Position, Department)
+            .outerjoin(
+                Position, Position.position_code == EmploymentTimeline.position_code
+            )
+            .outerjoin(
+                Department,
+                Department.department_code == EmploymentTimeline.department_code,
+            )
+            .where(EmploymentTimeline.user_id == user_id)
+            .order_by(EmploymentTimeline.started_at.desc())
+        )
+    ).all()
+    items = [
+        {
+            "timeline_id": tl.timeline_id,
+            "position_code": tl.position_code,
+            "position_name": pos.position_name if pos else None,
+            "department_code": tl.department_code,
+            "department_name": dept.department_name if dept else None,
+            "role_code": tl.role_code,
+            "started_at": tl.started_at,
+            "ended_at": tl.ended_at,
+            "change_reason": tl.change_reason,
+            "notes": tl.notes,
+            "is_current": tl.ended_at is None,
+        }
+        for (tl, pos, dept) in rows
+    ]
+    tenure_days = (date.today() - account.join_date).days if account.join_date else None
+    current = next((i for i in items if i["is_current"]), None)
+    return {
+        "user_id": account.user_id,
+        "full_name": f"{account.firstname} {account.lastname}",
+        "current_position": current["position_name"] if current else None,
+        "current_department": current["department_name"] if current else None,
+        "join_date": account.join_date,
+        "tenure_days": tenure_days,
+        "items": items,
+    }
 
 
 # ============================================================================
 # DEACTIVATE
 # ============================================================================
-
-
 async def deactivate_staff(
     db: AsyncSession,
     *,
@@ -340,20 +387,19 @@ async def deactivate_staff(
     account.deactivation_reason = reason or "administrative"
     account.failed_login_count = 0
     account.locked_until = None
+    account.is_public_visible = False
     account.updated_at = now_ts
 
-    # Revoke all active sessions
     await db.execute(
         sql_update(SessionModel)
         .where(SessionModel.user_id == user_id, SessionModel.revoked_at.is_(None))
         .values(revoked_at=now_ts, revoked_reason="staff_deactivated")
     )
-
-    # Close all open timeline entries
     await db.execute(
         sql_update(EmploymentTimeline)
         .where(
-            EmploymentTimeline.user_id == user_id, EmploymentTimeline.ended_at.is_(None)
+            EmploymentTimeline.user_id == user_id,
+            EmploymentTimeline.ended_at.is_(None),
         )
         .values(ended_at=today)
     )
@@ -374,15 +420,12 @@ async def deactivate_staff(
         ip_address=ip,
         user_agent=user_agent,
     )
-
     return account
 
 
 # ============================================================================
 # REACTIVATE
 # ============================================================================
-
-
 async def reactivate_staff(
     db: AsyncSession,
     *,
@@ -419,15 +462,12 @@ async def reactivate_staff(
         ip_address=ip,
         user_agent=user_agent,
     )
-
     return account
 
 
 # ============================================================================
 # RESET PASSWORD
 # ============================================================================
-
-
 async def reset_staff_password(
     db: AsyncSession,
     *,
@@ -436,9 +476,6 @@ async def reset_staff_password(
     ip: str | None,
     user_agent: str | None,
 ) -> str:
-    # Block self-reset — this is what locked Gad out today. The proper flow
-    # for self-changing your own password is /api/v1/auth/password/change which
-    # requires the current password.
     if user_id == actor_id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -447,7 +484,6 @@ async def reset_staff_password(
         )
 
     account = await get_staff(db, user_id)
-
     new_password = generate_temp_password()
     now_ts = _now()
 
@@ -458,7 +494,6 @@ async def reset_staff_password(
     account.locked_until = None
     account.updated_at = now_ts
 
-    # Revoke all active sessions so they're forced to log in again
     await db.execute(
         sql_update(SessionModel)
         .where(SessionModel.user_id == user_id, SessionModel.revoked_at.is_(None))
@@ -476,5 +511,4 @@ async def reset_staff_password(
         user_agent=user_agent,
         extra_metadata={"forced_change_required": True},
     )
-
     return new_password
