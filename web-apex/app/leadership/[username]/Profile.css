@@ -99,3 +99,14 @@
   background: var(--psf-orange-500, #f97316);
   box-shadow: 0 0 0 2px var(--psf-orange-200, #fed7aa);
 }
+
+/* More CSS stuffs */
+.prof__bio { margin-top: 32px; }
+.prof__bio p {
+  font-size: 15.5px;
+  line-height: 1.75;
+  color: var(--psf-ink-700, #334155);
+  margin: 0 0 16px;          /* space between paragraphs */
+  white-space: pre-line;     /* keep any remaining single newlines */
+}
+.prof__bio p:last-child { margin-bottom: 0; }

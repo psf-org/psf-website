@@ -50,14 +50,9 @@ export default async function PsfBoardPage() {
                   >
                     <Eyebrow>Chairperson</Eyebrow>
                   </div>
-                  <div style={{ maxWidth: 330, margin: "0 auto" }}>
-                    {chair.map((p) => (
-                      <PersonCard
-                        key={p.user_id}
-                        person={p}
-                        variant="featured"
-                      />
-                    ))}
+
+                  <div style={{ maxWidth: 340, margin: "0 auto" }}>
+                    <PersonCard person={chair} variant="featured" />
                   </div>
                 </div>
               )}

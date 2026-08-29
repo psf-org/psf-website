@@ -61,21 +61,21 @@ export default async function PsfManagementPage() {
                     display: "grid",
                     gridTemplateColumns:
                       held.length <= 1
-                        ? "1fr"
+                        ? "300px"
                         : held.length === 2
-                          ? "repeat(2, minmax(0, 1fr))"
-                          : "repeat(auto-fit, minmax(240px, 260px))",
-                    gap: "var(--s-4)",
-                    maxWidth: rowMaxWidth(held.length),
+                          ? "repeat(2, 300px)"
+                          : "repeat(auto-fit, 300px)",
+                    gap: "var(--s-4, 20px)",
+                    justifyContent: "center", // ← centers the wrapping 5th director
+                    maxWidth: 1260,
                     margin: "0 auto",
-                    justifyContent: "center",
                   }}
                 >
                   {held.map((s) => (
                     <PersonCard
                       key={s.position_code}
                       person={s.holder}
-                      variant={isCeo ? "featured" : "default"}
+                      variant={r.row === 1 ? "featured" : "default"}
                     />
                   ))}
                 </div>

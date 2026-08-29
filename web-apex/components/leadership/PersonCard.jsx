@@ -11,11 +11,20 @@ function isUsable(p) {
     (p.startsWith("/") || p.startsWith("http"))
   );
 }
-
 function initials(name) {
   if (!name) return "";
-  const parts = name.trim().split(/\s+/).slice(0, 2);
-  return parts.map((p) => p[0]?.toUpperCase() || "").join("");
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || "")
+    .join("");
+}
+function excerpt(text, max = 120) {
+  if (!text) return "";
+  const clean = String(text).replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  return clean.slice(0, max).replace(/\s+\S*$/, "") + "…";
 }
 
 export default function PersonCard({
@@ -24,8 +33,6 @@ export default function PersonCard({
   vacant = false,
   vacantTitle,
 }) {
-  // A seat with no current public holder. We NEVER say "vacant" or
-  // "position open" — we show a reserved, professional placeholder.
   if (vacant) {
     return (
       <div className="pc pc--reserved">
@@ -44,9 +51,12 @@ export default function PersonCard({
 
   const photo = resolveMediaUrl(person.photo);
   const title =
-    person.title_override || person.position || person.position_name;
+    person.title_override ||
+    person.title ||
+    person.position ||
+    person.position_name;
 
-  const body = (
+  const inner = (
     <div className={`pc pc--${variant}`}>
       <div className="pc__photo-wrap">
         <span className="pc__ring">
@@ -72,11 +82,13 @@ export default function PersonCard({
         {person.is_acting && <span className="pc__acting">Acting</span>}
       </p>
       {person.department && <p className="pc__dept">{person.department}</p>}
-      {person.bio && <p className="pc__bio">{person.bio}</p>}
+
+      {person.bio && <p className="pc__excerpt">{excerpt(person.bio)}</p>}
 
       {person.username && (
         <span className="pc__view">
-          View profile <Icon name="arrowRight" size={13} />
+          View profile <span className="pc__view-dots">…</span>
+          <Icon name="arrowRight" size={13} />
         </span>
       )}
     </div>
@@ -85,9 +97,9 @@ export default function PersonCard({
   if (person.username) {
     return (
       <Link href={`/leadership/${person.username}`} className="pc__link">
-        {body}
+        {inner}
       </Link>
     );
   }
-  return body;
+  return inner;
 }

@@ -1,3 +1,17 @@
+function toParagraphs(text) {
+  if (!text) return [];
+  // Split on blank lines OR single newlines; fall back to the whole text.
+  const byBlank = String(text)
+    .split(/\n\s*\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (byBlank.length > 1) return byBlank;
+  return String(text)
+    .split(/\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import { api } from "@/lib/api";
@@ -112,10 +126,13 @@ export default async function LeaderProfile({ params }) {
               {p.is_acting && <span className="prof__acting">Acting</span>}
             </p>
             {p.department && <p className="prof__dept">{p.department}</p>}
+
             {p.bio && (
               <div className="prof__bio">
                 <h2 className="prof__h2">About</h2>
-                <p>{p.bio}</p>
+                {toParagraphs(p.bio).map((para, i) => (
+                  <p key={i}>{para}</p>
+                ))}
               </div>
             )}
 

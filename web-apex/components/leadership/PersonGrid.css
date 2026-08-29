@@ -1,29 +1,13 @@
 .pg {
   display: grid;
-  gap: var(--s-4);
-  justify-content: center;      /* center the whole grid track set */
-}
-
-/* Fixed card width so rows center instead of stretching full-width.
-   auto-fit + centered container = centered rows even when the last
-   row is partial (1-2 cards). */
-.pg--cols-3 {
-  grid-template-columns: repeat(auto-fit, 300px);
-  max-width: 960px;             /* 3 × 300 + gaps */
+  gap: var(--s-4, 20px);
+  justify-content: center;   /* centers the whole set, incl. a partial last row */
   margin: 0 auto;
 }
-.pg--cols-2 {
-  grid-template-columns: repeat(auto-fit, 300px);
-  max-width: 640px;             /* 2 × 300 + gap */
-  margin: 0 auto;
-}
+.pg--cols-3 { grid-template-columns: repeat(auto-fit, 300px); max-width: 960px; }
+.pg--cols-2 { grid-template-columns: repeat(auto-fit, 300px); max-width: 640px; }
 
-@media (max-width: 900px) {
-  .pg--cols-3 { max-width: 640px; }
-}
+@media (max-width: 980px) { .pg--cols-3 { max-width: 640px; } }
 @media (max-width: 680px) {
-  .pg--cols-3, .pg--cols-2 {
-    grid-template-columns: minmax(0, 340px);
-    max-width: 340px;
-  }
+  .pg--cols-3, .pg--cols-2 { grid-template-columns: 320px; max-width: 320px; }
 }
