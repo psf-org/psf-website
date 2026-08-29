@@ -57,10 +57,6 @@
   background: var(--psf-green-500, #10b981);
   border: 2px solid #fff; box-shadow: 0 0 0 2px var(--psf-green-200, #a7f3d0);
 }
-.prof__tl-role { font-size: 15px; font-weight: 700; color: var(--psf-ink-900, #0f172a); }
-.prof__tl-dept { font-size: 13px; color: var(--psf-ink-600, #475569); margin-top: 1px; }
-.prof__tl-range { font-size: 12.5px; font-weight: 600; color: var(--psf-orange, #f97316); margin-top: 3px; }
-.prof__tl-notes { font-size: 13px; color: var(--psf-ink-500, #64748b); margin-top: 4px; line-height: 1.5; }
 
 .prof__position { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .prof__acting {
@@ -74,4 +70,32 @@
   .prof { grid-template-columns: 1fr; gap: 28px; }
   .prof__aside { position: static; max-width: 300px; margin: 0 auto; text-align: center; }
   .prof__socials { align-items: stretch; }
+}
+
+/*More CSS */
+.prof__tl-head {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.prof__tl-role { font-weight: 700; color: var(--psf-ink-900, #0f172a); font-size: 15px; }
+.prof__tl-badge {
+  font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+  padding: 2px 8px; border-radius: 999px;
+  background: var(--psf-green-50, #ecfdf5); color: var(--psf-green-700, #047857);
+  border: 1px solid var(--psf-green-100, #d1fae5);
+}
+.prof__tl-item--current .prof__tl-badge {
+  background: var(--psf-orange-100, #ffedd5); color: var(--psf-orange-700, #c2410c);
+  border-color: var(--psf-orange-100, #ffedd5);
+}
+.prof__tl-dept { font-size: 13.5px; color: var(--psf-ink-500, #64748b); margin-top: 2px; }
+.prof__tl-range { font-size: 13px; color: var(--psf-ink-500, #64748b); margin-top: 4px; }
+.prof__tl-now { color: var(--psf-green-700, #047857); font-weight: 700; }
+.prof__tl-notes {
+  font-size: 13px; color: var(--psf-ink-600, #475569); margin-top: 6px;
+  padding: 6px 10px; background: var(--psf-ink-50, #f8fafc);
+  border-left: 3px solid var(--psf-green-200, #a7f3d0); border-radius: 6px;
+}
+.prof__tl-item--current .prof__tl-dot {
+  background: var(--psf-orange-500, #f97316);
+  box-shadow: 0 0 0 2px var(--psf-orange-200, #fed7aa);
 }

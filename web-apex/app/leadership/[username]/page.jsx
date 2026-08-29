@@ -124,17 +124,32 @@ export default async function LeaderProfile({ params }) {
                 <h2 className="prof__h2">Journey</h2>
                 <ul className="prof__tl">
                   {p.timeline.map((t, i) => (
-                    <li key={i} className="prof__tl-item">
+                    <li
+                      key={i}
+                      className={`prof__tl-item${t.is_current ? " prof__tl-item--current" : ""}`}
+                    >
                       <span className="prof__tl-dot" />
                       <div className="prof__tl-content">
-                        <div className="prof__tl-role">{t.position}</div>
+                        <div className="prof__tl-head">
+                          <span className="prof__tl-role">
+                            {t.position || "—"}
+                          </span>
+                          {t.reason_label && (
+                            <span className="prof__tl-badge">
+                              {t.reason_label}
+                            </span>
+                          )}
+                        </div>
                         {t.department && (
                           <div className="prof__tl-dept">{t.department}</div>
                         )}
                         <div className="prof__tl-range">
                           {fmtRange(t.started_at, t.ended_at)}
+                          {t.is_current && (
+                            <span className="prof__tl-now"> · Present</span>
+                          )}
                         </div>
-                        {t.notes && (
+                        {t.notes && !/user_id/i.test(t.notes) && (
                           <div className="prof__tl-notes">{t.notes}</div>
                         )}
                       </div>

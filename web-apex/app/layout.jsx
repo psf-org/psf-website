@@ -1,34 +1,28 @@
 import { I18nProvider } from "@/lib/i18n-context";
 import SiteFrame from "@/components/layout/SiteFrame";
+import TrackPageView from "@/components/common/TrackPageView";
 import { SITE } from "@/config/site";
 import "./globals.css";
 
 export const metadata = {
-  metadataBase: new URL(SITE.url),
+  metadataBase: new URL(SITE?.url || "https://psf.org.rw"),
   title: {
-    default: `${SITE.name} — ${SITE.tagline}`,
-    template: `%s | ${SITE.shortName}`,
+    default: `${SITE?.name || "PSF Rwanda"} — ${SITE?.tagline || "Private Sector Federation"}`,
+    template: `%s | ${SITE?.shortName || "PSF"}`,
   },
-  description: SITE.description,
-  applicationName: SITE.name,
-  authors: [{ name: SITE.name, url: SITE.url }],
+  description:
+    SITE?.description ||
+    "Private Sector Federation — the voice of Rwanda's private sector.",
+  applicationName: SITE?.name || "PSF Rwanda",
   icons: {
-    icon: [{ url: "/logo/logo-icon.png", type: "image/png" }],
-    shortcut: ["/logo/logo-icon.png"],
-    apple: [{ url: "/logo/logo-icon.png" }],
+    icon: "/logo/logo-icon.png",
+    shortcut: "/logo/logo-icon.png",
+    apple: "/logo/logo-icon.png",
   },
   openGraph: {
     type: "website",
-    siteName: SITE.name,
-    title: SITE.name,
-    description: SITE.description,
-    url: SITE.url,
-    locale: "en_US",
-    images: [{ url: "/logo/logo-icon.png" }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    site: "@PSF_Rwanda",
+    siteName: SITE?.name || "PSF Rwanda",
+    url: SITE?.url || "https://psf.org.rw",
     images: ["/logo/logo-icon.png"],
   },
 };
@@ -44,6 +38,7 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <body>
         <I18nProvider>
+          <TrackPageView />
           <a href="#main-content" className="skip-link">
             Skip to content
           </a>

@@ -2,7 +2,7 @@ import PersonCard from "./PersonCard";
 import "./PersonGrid.css";
 
 /**
- * Responsive grid of person cards.
+ * Responsive grid of person cards, centered.
  *  cols: 2 | 3 (default 3)
  */
 export default function PersonGrid({ people = [], cols = 3 }) {
@@ -10,7 +10,7 @@ export default function PersonGrid({ people = [], cols = 3 }) {
   return (
     <div className={`pg pg--cols-${cols}`}>
       {people.map((p, i) => (
-        <PersonCard key={`${p.name}-${i}`} person={p} />
+        <PersonCard key={p.user_id || `${p.name}-${i}`} person={p} />
       ))}
     </div>
   );

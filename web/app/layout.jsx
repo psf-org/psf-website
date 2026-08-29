@@ -11,10 +11,15 @@ import "@/styles/content.css";
 import { AuthProvider } from "@/lib/auth/context";
 
 export const metadata = {
-  title: "PSF Accounts",
+  title: { default: "PSF Accounts", template: "%s | PSF Accounts" },
   description:
     "Central employee account portal for the Private Sector Federation of Rwanda",
-  robots: "noindex, nofollow",
+  robots: { index: false, follow: false },
+  icons: {
+    icon: "/logo/logo-icon.png",
+    shortcut: "/logo/logo-icon.png",
+    apple: "/logo/logo-icon.png",
+  },
 };
 
 export default function RootLayout({ children }) {
