@@ -1,6 +1,7 @@
 import secrets
 import string
 from datetime import datetime, date, timezone
+from app.services.timeline_text import friendly_note
 
 from sqlalchemy import select, func, update as sql_update, or_, and_
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -167,7 +168,7 @@ async def create_staff(
             role_code=account.role_code,
             started_at=join_dt,
             change_reason="hired",
-            notes="Initial assignment on creation",
+            notes=friendly_note("hired"),
             is_visible_on_profile=True,
             created_by_user_id=actor_id,
             created_at=now_ts,
@@ -274,7 +275,7 @@ async def update_staff(
                 role_code=updates.get("role_code", account.role_code),
                 started_at=today,
                 change_reason=reason,
-                notes=f"Assignment changed by user_id {actor_id}",
+                notes=friendly_note(reason),
                 is_visible_on_profile=True,
                 created_by_user_id=actor_id,
                 created_at=_now(),

@@ -2,7 +2,7 @@ from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Account, Position, Department, EmploymentTimeline
-
+from app.services.timeline_text import reason_label
 
 # ===========================================================================
 # TIER DEFINITION
@@ -100,12 +100,16 @@ async def get_leadership(db: AsyncSession) -> dict:
     # current holder whose position_code matches. Because _public_rows only
     # returns active+visible accounts, a seat can't show two people unless
     # two active accounts truly share a position_code (fix that in data).
+
+    def _join_key(p):
+        # people dicts carry join_date as ISO string or None
+        return p.get("join_date") or ""
+
     holder_by_code = {}
-    for p in people:
+    for p in sorted(people, key=_join_key, reverse=True):  # newest first
         code = p["position_code"]
         if code in _SLOT_CODES and p["user_id"] not in board_ids:
-            # if two match, keep the first and flag — data issue, not UI
-            holder_by_code.setdefault(code, p)
+            holder_by_code.setdefault(code, p)  # first (newest) wins
 
     pos_rows = (
         (
@@ -242,9 +246,11 @@ async def get_public_person(db: AsyncSession, username: str) -> dict | None:
             "department": (d.department_name if d else None),
             "started_at": t.started_at.isoformat() if t.started_at else None,
             "ended_at": t.ended_at.isoformat() if t.ended_at else None,
-            "change_reason": t.change_reason,
+            "reason_label": reason_label(t.change_reason),
             "notes": t.notes,
+            "is_current": t.ended_at is None,
         }
         for (t, p, d) in tl_rows
     ]
+
     return person

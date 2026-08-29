@@ -1,6 +1,6 @@
 """Staff lifecycle: join date, resignation, rotation — with correct
-employment_timeline chaining. All change_reason values conform to the
-DB check constraint:
+employment_timeline chaining. All change_reason values conform to the DB
+constraint chk_timeline_reason:
   hired, promotion, transfer, demotion, rotation,
   contract_end, retirement, termination, resignation, other
 """
@@ -12,6 +12,7 @@ from sqlalchemy import select, update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Account, EmploymentTimeline, Session as SessionModel
+from app.services.timeline_text import friendly_note
 
 
 VALID_REASONS = {
@@ -37,12 +38,14 @@ async def _get(db: AsyncSession, user_id: int) -> Account:
         await db.execute(select(Account).where(Account.user_id == user_id))
     ).scalar_one_or_none()
     if acc is None:
-        raise HTTPException(status_code=404, detail="Staff not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Staff not found"
+        )
     return acc
 
 
 # ---------------------------------------------------------------------------
-# CHANGE JOIN DATE  (drives rotation seniority + first timeline row)
+# CHANGE JOIN DATE — drives seniority + aligns the first timeline row
 # ---------------------------------------------------------------------------
 async def change_join_date(
     db: AsyncSession,
@@ -52,8 +55,6 @@ async def change_join_date(
     actor_id: int,
     backfill_first_timeline: bool = True,
 ) -> Account:
-    """Set the official join date. Optionally align the earliest timeline
-    row's started_at so the person's history begins at the right date."""
     acc = await _get(db, user_id)
     acc.join_date = new_join_date
     acc.updated_at = _now()
@@ -67,7 +68,9 @@ async def change_join_date(
                 .limit(1)
             )
         ).scalar_one_or_none()
-        if earliest and (not earliest.ended_at or new_join_date <= earliest.ended_at):
+        if earliest and (
+            earliest.ended_at is None or new_join_date <= earliest.ended_at
+        ):
             earliest.started_at = new_join_date
             if earliest.change_reason not in VALID_REASONS:
                 earliest.change_reason = "hired"
@@ -78,7 +81,7 @@ async def change_join_date(
 
 
 # ---------------------------------------------------------------------------
-# RESIGN / DEPART  (frees the seat, moves person to history, hides publicly)
+# RESIGN / DEPART — close timeline, hide publicly, optionally deactivate
 # ---------------------------------------------------------------------------
 async def resign_staff(
     db: AsyncSession,
@@ -89,10 +92,6 @@ async def resign_staff(
     reason: str = "resignation",
     deactivate_account: bool = True,
 ) -> Account:
-    """Person leaves. Their open timeline row is closed, they're hidden from
-    public pages (seat frees for a successor), and — by default — the account
-    is deactivated. No 'position open' is ever shown; the seat simply has no
-    current holder until someone new is assigned."""
     if reason not in VALID_REASONS:
         reason = "resignation"
 
@@ -100,7 +99,6 @@ async def resign_staff(
     today = end_date or date.today()
     now_ts = _now()
 
-    # Close any open timeline rows
     await db.execute(
         sql_update(EmploymentTimeline)
         .where(
@@ -110,7 +108,6 @@ async def resign_staff(
         .values(ended_at=today, change_reason=reason)
     )
 
-    # Hide from public leadership pages
     acc.is_public_visible = False
     acc.updated_at = now_ts
 
@@ -119,7 +116,6 @@ async def resign_staff(
         acc.deactivated_at = now_ts
         acc.deactivated_by_user_id = actor_id
         acc.deactivation_reason = reason
-        # Revoke sessions
         await db.execute(
             sql_update(SessionModel)
             .where(SessionModel.user_id == user_id, SessionModel.revoked_at.is_(None))
@@ -132,7 +128,7 @@ async def resign_staff(
 
 
 # ---------------------------------------------------------------------------
-# ROTATE / REASSIGN  (move to a new seat; old seat closes, new one opens)
+# ROTATE / REASSIGN — close current seat, open the new one
 # ---------------------------------------------------------------------------
 async def rotate_staff(
     db: AsyncSession,
@@ -145,8 +141,6 @@ async def rotate_staff(
     reason: str = "rotation",
     start_date: date | None = None,
 ) -> Account:
-    """Move someone to a new position/department/role. Closes the current
-    timeline row and opens a new one starting today (or start_date)."""
     if reason not in VALID_REASONS:
         reason = "rotation"
 
@@ -157,15 +151,13 @@ async def rotate_staff(
     new_dept = department_code or acc.department_code
     new_role = role_code or acc.role_code
 
-    changed = (
-        new_pos != acc.position_code
-        or new_dept != acc.department_code
-        or new_role != acc.role_code
-    )
-    if not changed:
+    if (
+        new_pos == acc.position_code
+        and new_dept == acc.department_code
+        and new_role == acc.role_code
+    ):
         return acc
 
-    # Close open rows
     await db.execute(
         sql_update(EmploymentTimeline)
         .where(
@@ -175,7 +167,6 @@ async def rotate_staff(
         .values(ended_at=start)
     )
 
-    # Open new row
     db.add(
         EmploymentTimeline(
             user_id=user_id,
@@ -184,14 +175,13 @@ async def rotate_staff(
             role_code=new_role,
             started_at=start,
             change_reason=reason,
-            notes=f"Rotation/reassignment by user_id {actor_id}",
+            notes=friendly_note(reason),
             is_visible_on_profile=True,
             created_by_user_id=actor_id,
             created_at=_now(),
         )
     )
 
-    # Apply to the live account
     acc.position_code = new_pos
     acc.department_code = new_dept
     acc.role_code = new_role
