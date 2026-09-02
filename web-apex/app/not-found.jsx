@@ -86,31 +86,20 @@ export default function NotFound() {
           >
             <div
               style={{
-                display: "inline-flex",
-                gap: 8,
-                alignItems: "center",
-                marginBottom: "var(--s-3)",
-                color: "var(--psf-green-700)",
-                fontWeight: 600,
+                background: "var(--psf-green-50)",
+                border: "1px solid var(--psf-green-100)",
+                borderRadius: "var(--radius-lg)",
+                padding: "var(--s-5)",
+                marginBottom: "var(--s-7)",
               }}
             >
-              <Icon name="ai" size={18} />
-              <span>Ask PSF AI</span>
+              <p
+                style={{ fontSize: 14, color: "var(--psf-ink-700)", margin: 0 }}
+              >
+                Can't find what you need? <a href="/contact">Contact us</a> and
+                we'll point you in the right direction.
+              </p>
             </div>
-            <p
-              style={{
-                fontSize: 14,
-                color: "var(--psf-ink-700)",
-                margin: "0 0 var(--s-3)",
-              }}
-            >
-              Coming after Expo — our AI assistant will be able to answer
-              questions about PSF services, membership, events, and more. In the
-              meantime, try the quick links below.
-            </p>
-            <Button variant="outline" size="sm" disabled>
-              Try AI (coming soon)
-            </Button>
           </div>
 
           <div>

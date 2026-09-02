@@ -27,3 +27,25 @@
   .sm-group__head { flex-wrap: wrap; gap: 8px; }
   .sm-group__count { margin-left: 0; width: 100%; }
 }
+
+
+.staff-dept { margin-bottom: 64px; }
+.staff-dept:last-child { margin-bottom: 0; }
+.staff-dept__title {
+  text-align: center;
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--psf-ink-900, #0f172a);
+  margin: 0 0 8px;
+  position: relative;
+  padding-bottom: 16px;
+}
+.staff-dept__title::after {
+  content: "";
+  position: absolute;
+  bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 72px; height: 3px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--psf-green-600, #059669), var(--psf-orange, #f97316));
+}
+.staff-sub { margin-top: 36px; }
+.staff-sub:first-of-type { margin-top: 24px; }

@@ -368,7 +368,7 @@ export default function StaffEditPage() {
               onChange={(e) => set("join_date", e.target.value)}
             />
             <div className="psf-page__note" style={{ marginTop: 4 }}>
-              Official start date. Drives seniority and rotation history.
+              Official start date — drives seniority and timeline.
             </div>
           </div>
         </section>

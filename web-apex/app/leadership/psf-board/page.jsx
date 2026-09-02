@@ -7,6 +7,7 @@ import PersonCard from "@/components/leadership/PersonCard";
 import PersonGrid from "@/components/leadership/PersonGrid";
 
 export const metadata = { title: "PSF Board" };
+export const revalidate = 60;
 
 export default async function PsfBoardPage() {
   const data = await api.leadership().catch(() => ({ board: [] }));
@@ -28,70 +29,44 @@ export default async function PsfBoardPage() {
           { label: "PSF Board" },
         ]}
       />
-
       <Section padding="default">
         <Container>
-          {board.length === 0 ? (
-            <div
-              style={{
-                textAlign: "center",
-                padding: "var(--s-7)",
-                color: "var(--psf-ink-500)",
-              }}
-            >
-              Board profiles are being prepared.
+          {chair.length > 0 && (
+            <div style={{ marginBottom: 56 }}>
+              <div style={{ textAlign: "center", marginBottom: 24 }}>
+                <Eyebrow>Chairperson</Eyebrow>
+              </div>
+              <div style={{ maxWidth: 340, margin: "0 auto" }}>
+                <PersonCard person={chair[0]} variant="featured" />
+              </div>
             </div>
-          ) : (
-            <>
-              {chair.length > 0 && (
-                <div style={{ marginBottom: "var(--s-7)" }}>
-                  <div
-                    style={{ textAlign: "center", marginBottom: "var(--s-5)" }}
-                  >
-                    <Eyebrow>Chairperson</Eyebrow>
-                  </div>
+          )}
 
-                  <div style={{ maxWidth: 340, margin: "0 auto" }}>
-                    <PersonCard person={chair} variant="featured" />
-                  </div>
-                </div>
-              )}
+          {vice.length > 0 && (
+            <div style={{ marginBottom: 56 }}>
+              <div style={{ textAlign: "center", marginBottom: 24 }}>
+                <Eyebrow>Vice Chairpersons</Eyebrow>
+              </div>
+              <PersonGrid people={vice} cols={2} />
+            </div>
+          )}
 
-              {vice.length > 0 && (
-                <div style={{ marginBottom: "var(--s-7)" }}>
-                  <div
-                    style={{ textAlign: "center", marginBottom: "var(--s-5)" }}
-                  >
-                    <Eyebrow>Vice Chairpersons</Eyebrow>
-                  </div>
-                  <div style={{ maxWidth: 680, margin: "0 auto" }}>
-                    <PersonGrid people={vice} cols={2} />
-                  </div>
-                </div>
-              )}
+          {clusters.length > 0 && (
+            <div style={{ marginBottom: 56 }}>
+              <div style={{ textAlign: "center", marginBottom: 24 }}>
+                <Eyebrow>Cluster Chairpersons</Eyebrow>
+              </div>
+              <PersonGrid people={clusters} cols={3} />
+            </div>
+          )}
 
-              {clusters.length > 0 && (
-                <div style={{ marginBottom: "var(--s-7)" }}>
-                  <div
-                    style={{ textAlign: "center", marginBottom: "var(--s-5)" }}
-                  >
-                    <Eyebrow>Cluster Chairpersons</Eyebrow>
-                  </div>
-                  <PersonGrid people={clusters} cols={3} />
-                </div>
-              )}
-
-              {members.length > 0 && (
-                <div>
-                  <div
-                    style={{ textAlign: "center", marginBottom: "var(--s-5)" }}
-                  >
-                    <Eyebrow>Board Members & Experts</Eyebrow>
-                  </div>
-                  <PersonGrid people={members} cols={3} />
-                </div>
-              )}
-            </>
+          {members.length > 0 && (
+            <div>
+              <div style={{ textAlign: "center", marginBottom: 24 }}>
+                <Eyebrow>Board Members &amp; Experts</Eyebrow>
+              </div>
+              <PersonGrid people={members} cols={3} />
+            </div>
           )}
         </Container>
       </Section>

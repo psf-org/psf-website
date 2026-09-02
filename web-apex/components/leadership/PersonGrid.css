@@ -1,13 +1,15 @@
 .pg {
   display: grid;
-  gap: var(--s-4, 20px);
-  justify-content: center;   /* centers the whole set, incl. a partial last row */
+  gap: 24px;
+  justify-content: center;   /* centers the track set, incl. a partial last row */
   margin: 0 auto;
 }
-.pg--cols-3 { grid-template-columns: repeat(auto-fit, 300px); max-width: 960px; }
-.pg--cols-2 { grid-template-columns: repeat(auto-fit, 300px); max-width: 640px; }
+.pg--cols-3 { grid-template-columns: repeat(auto-fit, 300px); max-width: 972px; }
+.pg--cols-2 { grid-template-columns: repeat(auto-fit, 300px); max-width: 648px; }
+.pg--cols-1 { grid-template-columns: 300px; }
 
-@media (max-width: 980px) { .pg--cols-3 { max-width: 640px; } }
+@media (max-width: 992px) { .pg--cols-3 { max-width: 648px; } }
 @media (max-width: 680px) {
+  .pg { gap: 18px; }
   .pg--cols-3, .pg--cols-2 { grid-template-columns: 320px; max-width: 320px; }
 }

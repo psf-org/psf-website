@@ -6,6 +6,7 @@ import Eyebrow from "@/components/common/Eyebrow";
 import PersonCard from "@/components/leadership/PersonCard";
 
 export const metadata = { title: "PSF Management" };
+export const revalidate = 60;
 
 const ROW_LABEL = {
   1: "Chief Executive Officer",
@@ -13,13 +14,35 @@ const ROW_LABEL = {
   3: "Directors",
 };
 
-// Center the row's cards and cap width by how many there are, so a
-// wrapping last row stays centered instead of left-aligned.
-function rowMaxWidth(count) {
-  if (count <= 1) return 340;
-  if (count === 2) return 720;
-  if (count === 3) return 1080;
-  return "100%"; // 4-5 use auto-fit, centered by justify-content below
+function CenteredRow({ people, featured = false }) {
+  const n = people.length;
+  if (n === 0) return null;
+  const cols =
+    n === 1
+      ? "300px"
+      : n === 2
+        ? "repeat(2, 300px)"
+        : "repeat(auto-fit, 300px)";
+  return (
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: cols,
+        gap: 24,
+        justifyContent: "center",
+        maxWidth: 1272,
+        margin: "0 auto",
+      }}
+    >
+      {people.map((p) => (
+        <PersonCard
+          key={p.position_code || p.user_id}
+          person={p}
+          variant={featured ? "featured" : "default"}
+        />
+      ))}
+    </div>
+  );
 }
 
 export default async function PsfManagementPage() {
@@ -40,48 +63,31 @@ export default async function PsfManagementPage() {
           { label: "PSF Management" },
         ]}
       />
-
       <Section padding="default">
         <Container>
           {rows.map((r) => {
-            const isCeo = r.row === 1;
-            // Only render seats that have a holder — no "position open" cards.
-            const held = r.slots.filter((s) => s.holder);
+            const held = (r.slots || [])
+              .filter((s) => s.holder)
+              .map((s) => s.holder);
             if (held.length === 0) return null;
-
             return (
-              <div key={r.row} style={{ marginBottom: "var(--s-7)" }}>
-                <div
-                  style={{ textAlign: "center", marginBottom: "var(--s-5)" }}
-                >
+              <div key={r.row} style={{ marginBottom: 56 }}>
+                <div style={{ textAlign: "center", marginBottom: 24 }}>
                   <Eyebrow>{ROW_LABEL[r.row] || `Row ${r.row}`}</Eyebrow>
                 </div>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns:
-                      held.length <= 1
-                        ? "300px"
-                        : held.length === 2
-                          ? "repeat(2, 300px)"
-                          : "repeat(auto-fit, 300px)",
-                    gap: "var(--s-4, 20px)",
-                    justifyContent: "center", // ← centers the wrapping 5th director
-                    maxWidth: 1260,
-                    margin: "0 auto",
-                  }}
-                >
-                  {held.map((s) => (
-                    <PersonCard
-                      key={s.position_code}
-                      person={s.holder}
-                      variant={r.row === 1 ? "featured" : "default"}
-                    />
-                  ))}
-                </div>
+                <CenteredRow people={held} featured={r.row === 1} />
               </div>
             );
           })}
+
+          {extra.length > 0 && (
+            <div style={{ marginBottom: 24 }}>
+              <div style={{ textAlign: "center", marginBottom: 24 }}>
+                <Eyebrow>Senior Management</Eyebrow>
+              </div>
+              <CenteredRow people={extra} />
+            </div>
+          )}
         </Container>
       </Section>
     </>

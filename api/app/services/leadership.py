@@ -150,8 +150,7 @@ async def get_leadership(db: AsyncSession) -> dict:
     ]
     extra_mgmt.sort(key=lambda x: (x["position_level"], x["position_order"], x["name"]))
 
-    # ---------------- STAFF ----------------
-    # Everyone public who isn't board and isn't in a management slot/role.
+    # ---------------- STAFF (grouped by department → subgroups) ----------------
     mgmt_ids = {h["user_id"] for h in holder_by_code.values()} | {
         p["user_id"] for p in extra_mgmt
     }
@@ -164,26 +163,39 @@ async def get_leadership(db: AsyncSession) -> dict:
         and p["role_code"] != BOARD_ROLE
     ]
 
-    groups: dict[str, dict] = {}
+    def subgroup_of(p):
+        name = (p.get("position_name") or "").lower()
+        if "head" in name and "cluster" in name:
+            return ("head_of_clusters", "Head of Clusters", 1)
+        if "regional" in name and "manager" in name:
+            return ("regional_managers", "Regional Managers", 2)
+        return ("team_members", "Team Members", 3)
+
+    depts = {}
     for p in staff:
-        key = p["department"] or "Other"
-        g = groups.setdefault(
-            key,
+        dept_key = p.get("department") or "PSF Secretariat"
+        d = depts.setdefault(
+            dept_key,
             {
-                "department": key,
-                "acronym": p["department_acronym"],
-                "order": p["department_order"],
-                "people": [],
+                "department": dept_key,
+                "order": p.get("department_order", 999),
+                "subgroups": {},
             },
         )
-        g["people"].append(p)
-
-    for g in groups.values():
-        g["people"].sort(
-            key=lambda x: (x["position_level"], x["position_order"], x["name"])
+        sk, slabel, sorder = subgroup_of(p)
+        sg = d["subgroups"].setdefault(
+            sk, {"key": sk, "label": slabel, "order": sorder, "people": []}
         )
+        sg["people"].append(p)
 
-    staff_groups = sorted(groups.values(), key=lambda g: (g["order"], g["department"]))
+    staff_groups = []
+    for d in sorted(depts.values(), key=lambda x: (x["order"], x["department"])):
+        subgroups = sorted(d["subgroups"].values(), key=lambda s: s["order"])
+        for sg in subgroups:
+            sg["people"].sort(
+                key=lambda x: (x["position_level"], x["position_order"], x["name"])
+            )
+        staff_groups.append({"department": d["department"], "subgroups": subgroups})
 
     return {
         "board": board,
