@@ -1,7 +1,7 @@
 .pg {
   display: grid;
   gap: 24px;
-  justify-content: center;   /* centers the track set, incl. a partial last row */
+  justify-content: center;   /* centers the tracks, so a 2- or 1-card last row centers */
   margin: 0 auto;
 }
 .pg--cols-3 { grid-template-columns: repeat(auto-fit, 300px); max-width: 972px; }

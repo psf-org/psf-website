@@ -2,26 +2,28 @@ export const HOMEPAGE_SERVICES = [
   {
     slug: "advocacy",
     icon: "feedback",
-    title: "Policy Advocacy",
+    title: "Advocacy",
     blurb:
-      "Representing private-sector interests in policy dialogues with government.",
+      "The unified voice of business, championing private-sector interests in policy dialogues with government.",
   },
   {
-    slug: "research",
+    slug: "recommendation",
     icon: "book",
-    title: "Research & Advisory",
-    blurb: "Evidence-based research to inform business decisions and policy.",
+    title: "Recommendations",
+    blurb:
+      "Official institutional endorsements and clearance letters issued to support PSF members.",
   },
   {
-    slug: "business-advisory",
+    slug: "health-scheme",
     icon: "users",
-    title: "Business Advisory",
-    blurb: "Strategic consulting to help members scale efficiently.",
+    title: "Access to Medical Scheme",
+    blurb:
+      "Affordable healthcare coverage for members, employees, and families.",
   },
   {
-    slug: "trainings",
+    slug: "exhibitions",
     icon: "award",
-    title: "Trainings & Capacity",
-    blurb: "Skills development across leadership, operations, and finance.",
+    title: "Exhibitions",
+    blurb: "Elevate brand visibility at RITF and provincial trade shows.",
   },
 ];

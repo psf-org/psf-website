@@ -121,14 +121,12 @@ export const TOP_NAV = [
 export const FOOTER = {
   about: {
     blurb:
-      "Private Sector Federation (PSF) is a professional organization dedicated to promoting and representing the interests of Rwandan business community. It is an umbrella organization that groups 5 clusters.",
+      "Private Sector Federation (PSF) is a professional organization dedicated to promoting and representing the interests of Rwanda's business community. It is an umbrella organization that groups 5 clusters.",
   },
   quickLinks: {
     title: "Quick Links",
     items: [
       { label: "Home", href: "/" },
-      { label: "About", href: "/about" },
-      { label: "Clusters", href: "/clusters" },
       { label: "Services", href: "/services" },
       { label: "Events", href: "/events" },
       { label: "Publications", href: "/publications" },
@@ -139,9 +137,17 @@ export const FOOTER = {
   psfLinks: {
     title: "PSF Links",
     items: [
-      { label: "Press Releases", href: "/publications" },
-      { label: "Business Portal", href: SITE.membersUrl, external: true },
-      { label: "Book Expo Stand", href: SITE.bookingUrl, external: true },
+      { label: "Press Releases", href: "/publications", external: false },
+      {
+        label: "Business Portal",
+        href: "https://business.psf.org.rw",
+        external: true,
+      },
+      {
+        label: "Book Expo Stand",
+        href: "https://booking.psf.org.rw",
+        external: true,
+      },
       { label: "BRC Site", href: "https://brc.psf.org.rw", external: true },
       {
         label: "Financing Gateway",

@@ -10,7 +10,7 @@ export default function ServicesStrip() {
     <Section padding="default">
       <div className="services-strip__head">
         <Eyebrow>What We Do</Eyebrow>
-        <h2>Services to grow your business.</h2>
+        <h2>PSF Services</h2>
       </div>
 
       <div className="services-strip__grid">
@@ -30,6 +30,22 @@ export default function ServicesStrip() {
             </div>
           </Link>
         ))}
+      </div>
+
+      <div style={{ textAlign: "center", marginTop: "2.5rem" }}>
+        <Link
+          href="/services"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.5rem",
+            fontWeight: 600,
+            color: "#10b981",
+            textDecoration: "none",
+          }}
+        >
+          Explore all services <Icon name="arrowRight" size={16} />
+        </Link>
       </div>
     </Section>
   );

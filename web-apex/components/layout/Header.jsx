@@ -32,7 +32,7 @@ export default function Header() {
           {/* Logo */}
           <Link href="/" className="hdr__brand" aria-label="PSF Home">
             <Image
-              src="/logo/psf-logo.svg"
+              src="/logo/logo-icon.png"
               alt="PSF"
               width={64}
               height={64}

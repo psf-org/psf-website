@@ -2,24 +2,27 @@
   /* =========================================================
      COLORS — PSF brand palette
      ========================================================= */
-  --psf-green:        #10b981;
-  --psf-green-hover:  #059669;
-  --psf-green-deep:   #0f5132;
-  --psf-green-50:     #ecfdf5;
-  --psf-green-100:    #d1fae5;
-  --psf-green-200:    #a7f3d0;
-  --psf-green-300:    #6ee7b7;
-  --psf-green-500:    #10b981;
-  --psf-green-600:    #059669;
-  --psf-green-700:    #047857;
-  --psf-green-800:    #065f46;
+  /* ---- PSF brand green (matched to the official logo) ---- */
+  --psf-green:        #1a7a3f;   /* primary brand green (logo band) */
+  --psf-green-hover:  #156733;
+  --psf-green-deep:   #0e5128;   /* footer / deep sections */
+  --psf-green-50:     #eaf6ee;
+  --psf-green-100:    #cfe9d7;
+  --psf-green-200:    #a3d6b4;
+  --psf-green-300:    #6fbd8a;
+  --psf-green-400:    #43a266;
+  --psf-green-500:    #1a7a3f;   /* = primary */
+  --psf-green-600:    #156733;
+  --psf-green-700:    #0e5128;   /* = deep */
+  --psf-green-800:    #0a3f20;
+  --psf-green-900:    #072e17;
 
-  --psf-orange:       #f97316;
-  --psf-orange-hover: #ea580c;
-  --psf-orange-50:    #fff7ed;
-  --psf-orange-100:   #ffedd5;
-  --psf-orange-600:   #ea580c;
-  --psf-orange-700:   #c2410c;
+  /* PSF orange (logo background) */
+  --psf-orange:       #ee7f24;
+  --psf-orange-hover: #d86f18;
+  --psf-orange-100:   #fde8d3;
+  --psf-orange-600:   #d86f18;
+  --psf-orange-700:   #b45a12;
 
   --psf-ink-50:       #f8fafc;
   --psf-ink-100:      #f1f5f9;

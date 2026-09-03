@@ -45,6 +45,17 @@
   white-space: nowrap;
 }
 
+.floating-actions {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: var(--z-toast, 1000);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-end;
+}
+
 @media (max-width: 480px) {
   .fab-cluster { right: 12px; bottom: 12px; }
   .fab { padding: 12px; }

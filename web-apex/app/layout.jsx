@@ -1,6 +1,5 @@
 import { I18nProvider } from "@/lib/i18n-context";
 import SiteFrame from "@/components/layout/SiteFrame";
-import TrackPageView from "@/components/common/TrackPageView";
 import { SITE } from "@/config/site";
 import "./globals.css";
 
@@ -30,7 +29,7 @@ export const metadata = {
 export const viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#047857",
+  themeColor: "#1a7a3f",
 };
 
 export default function RootLayout({ children }) {
@@ -38,7 +37,6 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <body>
         <I18nProvider>
-          <TrackPageView />
           <a href="#main-content" className="skip-link">
             Skip to content
           </a>
