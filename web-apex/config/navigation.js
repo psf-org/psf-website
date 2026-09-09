@@ -149,11 +149,7 @@ export const FOOTER = {
         external: true,
       },
       { label: "BRC Site", href: "https://brc.psf.org.rw", external: true },
-      {
-        label: "Financing Gateway",
-        href: "https://financing.psf.org.rw",
-        external: true,
-      },
+      { label: "Membership", href: "/membership", external: false },
       {
         label: "Staff Leave MIS",
         href: "https://leave.psf.org.rw",

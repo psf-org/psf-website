@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select, func, or_, and_, update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, status
+from app.models.article import Article  # Just to adjust to the model path
 
 from app.models import Article, ArticleCategory
 from app.services.audit import write_audit
@@ -330,3 +331,30 @@ async def set_cover_image(
         user_agent=user_agent,
     )
     return art
+
+
+async def _related_for(db, art, limit=5):
+    stmt = (
+        select(Article)
+        .where(
+            Article.article_id != art.article_id,
+            Article.status == "published",
+            Article.is_public_visible == True,  # noqa: E712
+        )
+        .order_by(Article.published_at.desc())
+        .limit(limit + 3)
+    )
+    rows = (await db.execute(stmt)).scalars().all()
+    # prefer same category, then fill with recent
+    same = [r for r in rows if art.category_id and r.category_id == art.category_id]
+    others = [r for r in rows if r not in same]
+    picked = (same + others)[:limit]
+    return [
+        {
+            "slug": r.slug,
+            "title_en": r.title_en,
+            "featured_image_path": r.featured_image_path,
+            "published_at": r.published_at.isoformat() if r.published_at else None,
+        }
+        for r in picked
+    ]

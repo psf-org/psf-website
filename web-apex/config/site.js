@@ -32,8 +32,13 @@ export const SITE = {
     newsletterSubscribe: true,
     feedbackButton: true,
   },
+
   contact: {
+    address: "KK 34 Ave, Kigali",
+    poBox: "PO Box: 319 Kigali, Rwanda",
+    email: "secretariat@psf.org.rw",
+    phone: "+250 (788) 123-300",
     tollFree: "2233",
-    ussd: "*779#", // ← Assigned USSD short code
+    ssd: "*779#", // ← Assigned USSD short code
   },
 };

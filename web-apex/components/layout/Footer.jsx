@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useI18n } from "@/lib/i18n-context";
 import { SITE } from "@/config/site";
 import { FOOTER } from "@/config/navigation";
@@ -13,69 +12,35 @@ export default function Footer() {
   const { t } = useI18n();
   const year = new Date().getFullYear();
 
+  const socials = [
+    ["twitter", SITE.social.twitter, "Twitter"],
+    ["facebook", SITE.social.facebook, "Facebook"],
+    ["linkedin", SITE.social.linkedin, "LinkedIn"],
+    ["youtube", SITE.social.youtube, "YouTube"],
+    ["instagram", SITE.social.instagram, "Instagram"],
+  ].filter(([, href]) => href);
+
   return (
     <footer className="ftr">
       <div className="ftr__top">
         <div className="ftr__top-inner">
-          {/* About + logo + socials */}
+          {/* About + socials (no logo) */}
           <div className="ftr__col ftr__col--about">
-            <Link href="/" className="ftr__brand" aria-label="PSF Home">
-              <Image
-                src="/logo/banner-logo-psf.png"
-                alt="PSF"
-                width={120}
-                height={160}
-                className="ftr__logo"
-              />
-            </Link>
             <h3 className="ftr__col-title">{t("footer.whoWeAre")}</h3>
             <p className="ftr__about-blurb">{FOOTER.about.blurb}</p>
             <div className="ftr__social">
-              <a
-                href={SITE.social.twitter}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Twitter"
-                className="ftr__social-link"
-              >
-                <Icon name="twitter" size={18} color="#fff" />
-              </a>
-              <a
-                href={SITE.social.facebook}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Facebook"
-                className="ftr__social-link"
-              >
-                <Icon name="facebook" size={18} color="#fff" />
-              </a>
-              <a
-                href={SITE.social.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="LinkedIn"
-                className="ftr__social-link"
-              >
-                <Icon name="linkedin" size={18} color="#fff" />
-              </a>
-              <a
-                href={SITE.social.youtube}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="YouTube"
-                className="ftr__social-link"
-              >
-                <Icon name="youtube" size={18} color="#fff" />
-              </a>
-              <a
-                href={SITE.social.instagram}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram"
-                className="ftr__social-link"
-              >
-                <Icon name="instagram" size={18} color="#fff" />
-              </a>
+              {socials.map(([name, href, label]) => (
+                <a
+                  key={name}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={label}
+                  className="ftr__social-link"
+                >
+                  <Icon name={name} size={17} color="#fff" />
+                </a>
+              ))}
             </div>
           </div>
 
@@ -85,13 +50,7 @@ export default function Footer() {
             <ul className="ftr__list">
               {FOOTER.quickLinks.items.map((it) => (
                 <li key={it.href}>
-                  {it.external ? (
-                    <a href={it.href} target="_blank" rel="noopener noreferrer">
-                      {it.label}
-                    </a>
-                  ) : (
-                    <Link href={it.href}>{it.label}</Link>
-                  )}
+                  <Link href={it.href}>{it.label}</Link>
                 </li>
               ))}
             </ul>
@@ -115,7 +74,7 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Contact */}
+          {/* Contact — real values */}
           <div className="ftr__col ftr__col--contact">
             <h3 className="ftr__col-title">{t("footer.contact")}</h3>
             <ul className="ftr__list ftr__list--icons">
@@ -135,7 +94,9 @@ export default function Footer() {
               </li>
               <li>
                 <Icon name="phone" size={16} color="#fff" />
-                <a href={`tel:${SITE.contact.phone}`}>{SITE.contact.phone}</a>
+                <a href={`tel:${SITE.contact.phone.replace(/[^0-9+]/g, "")}`}>
+                  {SITE.contact.phone}
+                </a>
               </li>
               <li>
                 <Icon name="phone" size={16} color="#fff" />

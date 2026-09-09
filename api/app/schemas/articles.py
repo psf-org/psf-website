@@ -45,6 +45,13 @@ class ArticleListResponse(BaseModel):
     pages: int
 
 
+class RelatedArticle(BaseModel):
+    slug: str
+    title_en: str
+    featured_image_path: str | None = None
+    published_at: str | None = None
+
+
 class ArticleDetail(BaseModel):
     article_id: int
     slug: str
@@ -92,6 +99,10 @@ class ArticleDetail(BaseModel):
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+    # For related articles
+    related: list[RelatedArticle] = Field(default_factory=list)
+    category_label: str | None = None
 
 
 class ArticleCreate(BaseModel):

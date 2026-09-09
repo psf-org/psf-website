@@ -178,6 +178,27 @@ export default async function PublicationDetail({ params }) {
               )}
             </div>
 
+            {(post.prev || post.next) && (
+              <nav className="art__pager">
+                {post.prev && (
+                  <Link
+                    href={`/publications/${post.prev.slug}`}
+                    className="art__pager-link"
+                  >
+                    ← {post.prev.title_en}
+                  </Link>
+                )}
+                {post.next && (
+                  <Link
+                    href={`/publications/${post.next.slug}`}
+                    className="art__pager-link art__pager-link--next"
+                  >
+                    {post.next.title_en} →
+                  </Link>
+                )}
+              </nav>
+            )}
+
             {/* Sidebar */}
             <aside className="art__aside">
               {related.length > 0 && (
