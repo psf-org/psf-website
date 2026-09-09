@@ -112,144 +112,145 @@ export default async function PublicationDetail({ params }) {
 
       <Section padding="default">
         <Container>
-          {/* TWO children only: main + aside */}
-          <div className="art__layout">
-            {/* ---------- Main reading column ---------- */}
-            <div className="art__main">
-              <nav className="art__crumb">
-                <Link href="/publications">Publications</Link>
-                <span aria-hidden="true">/</span>
-                <span>{post.category_label || "Article"}</span>
-              </nav>
+          {/* Centered single reading column — no fragile side grid */}
+          <div className="art__main">
+            <nav className="art__crumb">
+              <Link href="/publications">Publications</Link>
+              <span aria-hidden="true">/</span>
+              <span>{post.category_label || "Article"}</span>
+            </nav>
 
-              <h1 className="art__title">{title}</h1>
+            <h1 className="art__title">{title}</h1>
 
-              {post.excerpt_en && (
-                <p className="art__lead">{post.excerpt_en}</p>
+            {post.excerpt_en && <p className="art__lead">{post.excerpt_en}</p>}
+
+            <div className="art__meta">
+              {post.author_name_cached && (
+                <span className="art__meta-item">
+                  <Icon name="user" size={15} /> {post.author_name_cached}
+                </span>
               )}
-
-              <div className="art__meta">
-                {post.author_name_cached && (
-                  <span className="art__meta-item">
-                    <Icon name="user" size={15} /> {post.author_name_cached}
-                  </span>
-                )}
-                {post.published_at && (
-                  <span className="art__meta-item">
-                    <Icon name="calendar" size={15} />{" "}
-                    {formatDate(post.published_at)}
-                  </span>
-                )}
-              </div>
-
-              <div className="art__share">
-                <span className="art__share-label">Share</span>
-                <div className="art__share-links">
-                  {shareLinks.map((s) => (
-                    <a
-                      key={s.name}
-                      href={s.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Share on ${s.name}`}
-                      className="art__share-link"
-                    >
-                      <Icon name={s.icon} size={16} />
-                    </a>
-                  ))}
-                </div>
-              </div>
-
-              {/* Body */}
-              <div className="art__body">
-                {body ? (
-                  <ContentArticle markdown={body} />
-                ) : (
-                  <p>{post.excerpt_en}</p>
-                )}
-              </div>
-
-              {/* Tags */}
-              {tags.length > 0 && (
-                <div className="art__tags">
-                  {tags.map((t) => (
-                    <span key={t} className="art__tag">
-                      #{t}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {/* Prev / Next — INSIDE the main column, at the bottom */}
-              {(post.prev || post.next) && (
-                <nav className="art__pager" aria-label="More articles">
-                  {post.prev ? (
-                    <Link
-                      href={`/publications/${post.prev.slug}`}
-                      className="art__pager-link art__pager-link--prev"
-                    >
-                      <span className="art__pager-dir">
-                        <Icon name="arrowLeft" size={14} /> Previous
-                      </span>
-                      <span className="art__pager-title">
-                        {post.prev.title_en}
-                      </span>
-                    </Link>
-                  ) : (
-                    <span />
-                  )}
-                  {post.next ? (
-                    <Link
-                      href={`/publications/${post.next.slug}`}
-                      className="art__pager-link art__pager-link--next"
-                    >
-                      <span className="art__pager-dir">
-                        Next <Icon name="arrowRight" size={14} />
-                      </span>
-                      <span className="art__pager-title">
-                        {post.next.title_en}
-                      </span>
-                    </Link>
-                  ) : (
-                    <span />
-                  )}
-                </nav>
+              {post.published_at && (
+                <span className="art__meta-item">
+                  <Icon name="calendar" size={15} />{" "}
+                  {formatDate(post.published_at)}
+                </span>
               )}
             </div>
 
-            {/* ---------- Sidebar ---------- */}
-            <aside className="art__aside">
+            <div className="art__share">
+              <span className="art__share-label">Share</span>
+              <div className="art__share-links">
+                {shareLinks.map((s) => (
+                  <a
+                    key={s.name}
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Share on ${s.name}`}
+                    className="art__share-link"
+                  >
+                    <Icon name={s.icon} size={16} />
+                  </a>
+                ))}
+              </div>
+            </div>
+
+            {/* Body */}
+            <div className="art__body">
+              {body ? (
+                <ContentArticle markdown={body} />
+              ) : (
+                <p>{post.excerpt_en}</p>
+              )}
+            </div>
+
+            {/* Tags */}
+            {tags.length > 0 && (
+              <div className="art__tags">
+                {tags.map((t) => (
+                  <span key={t} className="art__tag">
+                    #{t}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {/* Prev / Next */}
+            {(post.prev || post.next) && (
+              <nav className="art__pager" aria-label="More articles">
+                {post.prev ? (
+                  <Link
+                    href={`/publications/${post.prev.slug}`}
+                    className="art__pager-link art__pager-link--prev"
+                  >
+                    <span className="art__pager-dir">
+                      <Icon name="arrowLeft" size={14} /> Previous
+                    </span>
+                    <span className="art__pager-title">
+                      {post.prev.title_en}
+                    </span>
+                  </Link>
+                ) : (
+                  <span />
+                )}
+                {post.next ? (
+                  <Link
+                    href={`/publications/${post.next.slug}`}
+                    className="art__pager-link art__pager-link--next"
+                  >
+                    <span className="art__pager-dir">
+                      Next <Icon name="arrowRight" size={14} />
+                    </span>
+                    <span className="art__pager-title">
+                      {post.next.title_en}
+                    </span>
+                  </Link>
+                ) : (
+                  <span />
+                )}
+              </nav>
+            )}
+          </div>
+        </Container>
+      </Section>
+
+      {/* ---------- Full-width band BELOW the article ---------- */}
+      {(related.length > 0 || newsletters.length > 0) && (
+        <Section padding="default" className="art__more-section">
+          <Container>
+            <div className="art__more">
               {related.length > 0 && (
-                <div className="art__related">
-                  <h3 className="art__related-title">More to read</h3>
-                  <div className="art__related-list">
+                <div className="art__more-related">
+                  <h2 className="art__more-title">More to read</h2>
+                  <div className="art__more-grid">
                     {related.map((r) => {
                       const rImg = resolveMediaUrl(r.featured_image_path);
                       return (
                         <Link
                           key={r.slug}
                           href={`/publications/${r.slug}`}
-                          className="art__related-card"
+                          className="art__more-card"
                         >
-                          <div className="art__related-thumb">
+                          <div className="art__more-card-media">
                             {isUsablePath(rImg) ? (
                               <Image
                                 src={rImg}
                                 alt={r.title_en || ""}
                                 fill
-                                sizes="80px"
+                                sizes="(max-width: 768px) 100vw, 300px"
                                 style={{ objectFit: "cover" }}
                               />
                             ) : (
-                              <div className="art__related-thumb-fallback" />
+                              <div className="art__more-card-fallback" />
                             )}
                           </div>
-                          <div className="art__related-body">
-                            <div className="art__related-card-title">
+                          <div className="art__more-card-body">
+                            <h3 className="art__more-card-title">
                               {r.title_en}
-                            </div>
+                            </h3>
                             {r.published_at && (
-                              <div className="art__related-date">
+                              <div className="art__more-card-date">
                                 {formatDate(r.published_at)}
                               </div>
                             )}
@@ -258,17 +259,19 @@ export default async function PublicationDetail({ params }) {
                       );
                     })}
                   </div>
-                  <Link href="/publications" className="art__related-all">
-                    All publications <Icon name="arrowRight" size={13} />
+                  <Link href="/publications" className="art__more-all">
+                    All publications <Icon name="arrowRight" size={14} />
                   </Link>
                 </div>
               )}
 
-              <NewsletterAside newsletters={newsletters} />
-            </aside>
-          </div>
-        </Container>
-      </Section>
+              <div className="art__more-news">
+                <NewsletterAside newsletters={newsletters} />
+              </div>
+            </div>
+          </Container>
+        </Section>
+      )}
     </article>
   );
 }
