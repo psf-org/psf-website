@@ -68,6 +68,7 @@ export default async function PublicationDetail({ params }) {
   const cover = resolveMediaUrl(post.featured_image_path);
   const shareUrl = `${SITE.url}/publications/${post.slug}`;
   const related = Array.isArray(post.related) ? post.related : [];
+  const tags = Array.isArray(post.tags) ? post.tags : [];
 
   const shareLinks = [
     {
@@ -94,7 +95,7 @@ export default async function PublicationDetail({ params }) {
 
   return (
     <article className="art">
-      {/* Cinematic cover — wider + shorter */}
+      {/* Cover */}
       {isUsablePath(cover) && (
         <div className="art__cover">
           <Image
@@ -111,10 +112,10 @@ export default async function PublicationDetail({ params }) {
 
       <Section padding="default">
         <Container>
+          {/* TWO children only: main + aside */}
           <div className="art__layout">
-            {/* Main reading column */}
+            {/* ---------- Main reading column ---------- */}
             <div className="art__main">
-              {/* Breadcrumb */}
               <nav className="art__crumb">
                 <Link href="/publications">Publications</Link>
                 <span aria-hidden="true">/</span>
@@ -141,21 +142,22 @@ export default async function PublicationDetail({ params }) {
                 )}
               </div>
 
-              {/* Share */}
               <div className="art__share">
                 <span className="art__share-label">Share</span>
-                {shareLinks.map((s) => (
-                  <a
-                    key={s.name}
-                    href={s.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Share on ${s.name}`}
-                    className="art__share-link"
-                  >
-                    <Icon name={s.icon} size={16} />
-                  </a>
-                ))}
+                <div className="art__share-links">
+                  {shareLinks.map((s) => (
+                    <a
+                      key={s.name}
+                      href={s.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Share on ${s.name}`}
+                      className="art__share-link"
+                    >
+                      <Icon name={s.icon} size={16} />
+                    </a>
+                  ))}
+                </div>
               </div>
 
               {/* Body */}
@@ -167,39 +169,55 @@ export default async function PublicationDetail({ params }) {
                 )}
               </div>
 
-              {Array.isArray(post.tags) && post.tags.length > 0 && (
+              {/* Tags */}
+              {tags.length > 0 && (
                 <div className="art__tags">
-                  {post.tags.map((t) => (
+                  {tags.map((t) => (
                     <span key={t} className="art__tag">
                       #{t}
                     </span>
                   ))}
                 </div>
               )}
+
+              {/* Prev / Next — INSIDE the main column, at the bottom */}
+              {(post.prev || post.next) && (
+                <nav className="art__pager" aria-label="More articles">
+                  {post.prev ? (
+                    <Link
+                      href={`/publications/${post.prev.slug}`}
+                      className="art__pager-link art__pager-link--prev"
+                    >
+                      <span className="art__pager-dir">
+                        <Icon name="arrowLeft" size={14} /> Previous
+                      </span>
+                      <span className="art__pager-title">
+                        {post.prev.title_en}
+                      </span>
+                    </Link>
+                  ) : (
+                    <span />
+                  )}
+                  {post.next ? (
+                    <Link
+                      href={`/publications/${post.next.slug}`}
+                      className="art__pager-link art__pager-link--next"
+                    >
+                      <span className="art__pager-dir">
+                        Next <Icon name="arrowRight" size={14} />
+                      </span>
+                      <span className="art__pager-title">
+                        {post.next.title_en}
+                      </span>
+                    </Link>
+                  ) : (
+                    <span />
+                  )}
+                </nav>
+              )}
             </div>
 
-            {(post.prev || post.next) && (
-              <nav className="art__pager">
-                {post.prev && (
-                  <Link
-                    href={`/publications/${post.prev.slug}`}
-                    className="art__pager-link"
-                  >
-                    ← {post.prev.title_en}
-                  </Link>
-                )}
-                {post.next && (
-                  <Link
-                    href={`/publications/${post.next.slug}`}
-                    className="art__pager-link art__pager-link--next"
-                  >
-                    {post.next.title_en} →
-                  </Link>
-                )}
-              </nav>
-            )}
-
-            {/* Sidebar */}
+            {/* ---------- Sidebar ---------- */}
             <aside className="art__aside">
               {related.length > 0 && (
                 <div className="art__related">
@@ -240,6 +258,9 @@ export default async function PublicationDetail({ params }) {
                       );
                     })}
                   </div>
+                  <Link href="/publications" className="art__related-all">
+                    All publications <Icon name="arrowRight" size={13} />
+                  </Link>
                 </div>
               )}
 
