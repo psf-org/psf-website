@@ -87,8 +87,10 @@ export default function ProfilePage() {
       Object.entries(info).forEach(([k, v]) => {
         if (v !== "" && v !== null && v !== undefined) cleanedInfo[k] = v;
       });
-      const payload = { ...form, info: cleanedInfo };
-      const updated = await updateMyProfile(accessToken, payload);
+      const updated = await updateMyProfile(accessToken, {
+        ...form,
+        info: cleanedInfo,
+      });
       setProfile(updated);
       setSavedAt(new Date());
     } catch (e) {
@@ -155,7 +157,6 @@ export default function ProfilePage() {
       )}
 
       <form onSubmit={handleSave}>
-        {/* 1 — Avatar */}
         <section className="psf-profile__section">
           <h2 className="psf-profile__section-title">Photo</h2>
           <div className="psf-profile__avatar-row">
@@ -203,7 +204,6 @@ export default function ProfilePage() {
           </div>
         </section>
 
-        {/* 2 — Identity (read-only, HR-controlled) */}
         <section className="psf-profile__section">
           <h2 className="psf-profile__section-title">Identity (read-only)</h2>
           <div className="psf-profile__grid">
@@ -238,7 +238,6 @@ export default function ProfilePage() {
           </p>
         </section>
 
-        {/* 3 — Personal */}
         <section className="psf-profile__section">
           <h2 className="psf-profile__section-title">Personal</h2>
           <div className="psf-profile__grid">
@@ -322,7 +321,6 @@ export default function ProfilePage() {
           />
         </section>
 
-        {/* 4 — Contact */}
         <section className="psf-profile__section">
           <h2 className="psf-profile__section-title">Contact</h2>
           <div className="psf-profile__grid">
@@ -346,7 +344,6 @@ export default function ProfilePage() {
           </div>
         </section>
 
-        {/* 5 — Address */}
         <section className="psf-profile__section">
           <h2 className="psf-profile__section-title">Address</h2>
           <div className="psf-profile__grid">
@@ -380,7 +377,6 @@ export default function ProfilePage() {
           </div>
         </section>
 
-        {/* 6 — Emergency contact */}
         <section className="psf-profile__section">
           <h2 className="psf-profile__section-title">Emergency contact</h2>
           <div className="psf-profile__grid">
@@ -404,7 +400,6 @@ export default function ProfilePage() {
           </div>
         </section>
 
-        {/* 7 — Employment timeline (read-only history) */}
         <section className="psf-profile__section">
           <h2 className="psf-profile__section-title">Employment timeline</h2>
           {!profile.timeline || profile.timeline.length === 0 ? (
@@ -438,7 +433,6 @@ export default function ProfilePage() {
           )}
         </section>
 
-        {/* 8 — Security */}
         <section className="psf-profile__section">
           <h2 className="psf-profile__section-title">Security</h2>
           <p
