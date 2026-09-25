@@ -7,3 +7,4 @@ build/
 .env.production
 *.log
 .DS_Store
+pnpm-workspace.yaml
