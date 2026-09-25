@@ -1,15 +1,18 @@
 .pg {
   display: grid;
   gap: 24px;
-  justify-content: center;   /* centers the tracks, so a 2- or 1-card last row centers */
+  justify-content: center;
   margin: 0 auto;
 }
 .pg--cols-3 { grid-template-columns: repeat(auto-fit, 300px); max-width: 972px; }
 .pg--cols-2 { grid-template-columns: repeat(auto-fit, 300px); max-width: 648px; }
 .pg--cols-1 { grid-template-columns: 300px; }
 
-@media (max-width: 992px) { .pg--cols-3 { max-width: 648px; } }
+@media (max-width: 992px) {
+  .pg--cols-3 { max-width: 648px; }
+}
 @media (max-width: 680px) {
   .pg { gap: 18px; }
-  .pg--cols-3, .pg--cols-2 { grid-template-columns: 320px; max-width: 320px; }
+  .pg--cols-3,
+  .pg--cols-2 { grid-template-columns: minmax(0, 340px); max-width: 340px; }
 }
