@@ -1,34 +1,35 @@
-# PSF Accounts
+# PSF Platform (One-PSF)
 
-Central identity service for the Private Sector Federation of Rwanda.
+Private Sector Federation Rwanda: staff accounts, public website and shared services.
 
-## Layout
-- `api/` — FastAPI backend (Python 3.12, SQLAlchemy 2 async, PostgreSQL 16)
-- `web/` — Next.js 15 frontend (JavaScript, App Router)
-- `docs/` — Architecture and deployment notes
+| Folder | What it is | Runs as | Port |
+|---|---|---|---|
+| `api/` | FastAPI backend, Python 3.12, PostgreSQL | `psf-api` (pm2) | 8000 |
+| `web/` | Staff dashboard, accounts.psf.org.rw, Next.js 15.5 | `accounts-web` (pm2) | 3000 |
+| `web-apex/` | Public site, psf.org.rw, Next.js 15.5 | `psf-web` (pm2) | 3001 |
+| `ops/` | Server config kept in git: nginx, systemd, landing page | installed by psfadmin | |
+| `tools/` | Operator scripts: smoke test, maintenance switch, triage | psfuser / psfadmin | |
 
-## Quick start
+## Server roles
 
-Backend:
+- **psfadmin** (sudo): apt, nginx, certificates, systemd units, PostgreSQL roles, firewall. Runs `ops/landing/install.sh`.
+- **psfuser** (no sudo): git, builds, pm2, migrations, `tools/maintenance.sh`, `tools/smoke.sh`. Never in the `sudo`, `docker`, `adm` or `lxd` groups.
 
-cd api
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-alembic upgrade head
-python scripts/seed_first_admin.py
-./run.sh
+## Landing page while the platform is rebuilt
 
+```bash
+python3 ops/landing/build.py
+sudo bash ops/landing/install.sh install
+sudo bash ops/landing/install.sh on
+sudo bash ops/landing/install.sh status
+sudo bash ops/landing/install.sh export > inquiries.csv
+sudo bash ops/landing/install.sh off
+```
 
-Frontend (Phase 14.3+):
+Edit `ops/landing/index.template.html`, never `index.html`: the build inlines the fonts and regenerates the page's security headers (`ops/nginx/snippets/psf-landing-headers.conf`).
 
-cd web
-pnpm install
-cp .env.local.example .env.local
-pnpm dev
+## Rules
 
-## URLs (local dev)
-- API:  http://127.0.0.1:8000
-- Web:  http://localhost:3000
-- API docs: http://127.0.0.1:8000/api/docs
+- Secrets live only in `.env` files on the machine. Only `*.example` files are committed.
+- Database dumps, cookies and uploads never enter git (see `.gitignore`).
+- Position codes follow `^(EX|DR|HD|OF|RM|DM|BD)[0-9]{2}$`; the map from old codes is `api/data/position_code_map.csv`.
