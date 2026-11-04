@@ -1,0 +1,120 @@
+import hashlib
+import io
+import os
+import re
+import tempfile
+from pathlib import Path
+
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+from app.core.config import settings
+
+ALLOWED_IMAGE_MIME = {"image/jpeg", "image/png", "image/webp"}
+ALLOWED_PDF_MIME = {"application/pdf"}
+_FORMATS = {"JPEG", "PNG", "WEBP", "MPO"}
+_KIND = re.compile(r"^[a-z0-9][a-z0-9_-]*(/[a-z0-9][a-z0-9_-]*)*$")
+Image.MAX_IMAGE_PIXELS = 40_000_000
+
+
+class MediaError(ValueError):
+    pass
+
+
+def upload_root() -> Path:
+    return Path(settings.UPLOAD_ROOT).resolve()
+
+
+def _target_dir(kind: str) -> Path:
+    if not _KIND.match(kind):
+        raise MediaError("Invalid storage location")
+    root = upload_root()
+    out = (root / kind).resolve()
+    if root != out and root not in out.parents:
+        raise MediaError("Invalid storage location")
+    out.mkdir(parents=True, exist_ok=True)
+    return out
+
+
+def _atomic_write(directory: Path, name: str, data: bytes) -> None:
+    fd, tmp = tempfile.mkstemp(dir=directory, prefix=".up-")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, directory / name)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+
+def save_image(
+    file_bytes: bytes,
+    *,
+    kind: str,
+    max_width: int = 1920,
+    max_height: int = 1080,
+    quality: int = 85,
+    max_bytes: int | None = None,
+) -> tuple[str, int, int, int]:
+    limit = max_bytes or settings.UPLOAD_MAX_IMAGE_MB * 1024 * 1024
+    if not file_bytes:
+        raise MediaError("Empty file")
+    if len(file_bytes) > limit:
+        raise MediaError(f"File too large (max {limit // 1024 // 1024} MB)")
+    try:
+        with Image.open(io.BytesIO(file_bytes)) as probe:
+            fmt = probe.format
+            probe.verify()
+        if fmt not in _FORMATS:
+            raise MediaError("Only JPEG, PNG or WebP images are accepted")
+        img = Image.open(io.BytesIO(file_bytes))
+        img = ImageOps.exif_transpose(img)
+    except MediaError:
+        raise
+    except (
+        UnidentifiedImageError,
+        Image.DecompressionBombError,
+        OSError,
+        SyntaxError,
+    ) as e:
+        raise MediaError(f"Invalid image: {type(e).__name__}") from None
+    if img.mode in ("RGBA", "LA", "P"):
+        rgba = img.convert("RGBA")
+        bg = Image.new("RGB", rgba.size, (255, 255, 255))
+        bg.paste(rgba, mask=rgba.split()[-1])
+        img = bg
+    elif img.mode != "RGB":
+        img = img.convert("RGB")
+    img.thumbnail((max_width, max_height), Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    img.save(buf, format="WEBP", quality=quality, method=4)
+    data = buf.getvalue()
+    name = f"{hashlib.sha256(data).hexdigest()[:16]}.webp"
+    _atomic_write(_target_dir(kind), name, data)
+    return f"/uploads/{kind}/{name}", img.width, img.height, len(data)
+
+
+def save_pdf(
+    file_bytes: bytes, *, kind: str, max_bytes: int | None = None
+) -> tuple[str, int]:
+    limit = max_bytes or settings.UPLOAD_MAX_PDF_MB * 1024 * 1024
+    if len(file_bytes) > limit:
+        raise MediaError(f"PDF too large (max {limit // 1024 // 1024} MB)")
+    if not file_bytes.startswith(b"%PDF-"):
+        raise MediaError("Not a valid PDF (missing %PDF header)")
+    if b"%%EOF" not in file_bytes[-8192:]:
+        raise MediaError("PDF looks incomplete (missing end marker)")
+    name = f"{hashlib.sha256(file_bytes).hexdigest()[:16]}.pdf"
+    _atomic_write(_target_dir(kind), name, file_bytes)
+    return f"/uploads/{kind}/{name}", len(file_bytes)
+
+
+def save_avatar(file_bytes: bytes, user_id: int) -> tuple[str, int, int, int]:
+    return save_image(
+        file_bytes,
+        kind=f"avatars/{int(user_id)}",
+        max_width=512,
+        max_height=512,
+        max_bytes=5 * 1024 * 1024,
+    )
