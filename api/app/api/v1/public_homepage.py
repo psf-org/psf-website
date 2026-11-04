@@ -1,44 +1,31 @@
-"""Public read-only endpoints needed by the homepage.
-
-Each function tries the real model; if not present, returns an empty list
-so the frontend gracefully hides the section.
-"""
-
-from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select, func
+from fastapi import APIRouter, Depends, Query, HTTPException
+from sqlalchemy import select, func, and_
 from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.db.apex_session import get_apex_db
-
+from app.models import Article, ArticleCategory, Partner, Newsletter
+from app.schemas.events import PublicEventDetail
+from app.services.events import get_public_event_by_slug, list_public_events
 
 router = APIRouter(prefix="/public", tags=["public-homepage"])
+_iso = lambda v: v.isoformat() if v else None
+_PUB = lambda M: (M.status == "published", M.is_public_visible == True)  # noqa: E712
 
 
-def _maybe_import(model_name: str):
-    """Soft import — returns None if not yet built."""
-    try:
-        mod = __import__("app.models", fromlist=[model_name])
-        return getattr(mod, model_name, None)
-    except Exception:
-        return None
-
-
-def _serialize(row, fields):
-    out = {}
-    for f in fields:
-        v = getattr(row, f, None)
-        # Convert datetimes to iso strings
-        try:
-            v = v.isoformat() if hasattr(v, "isoformat") else v
-        except Exception:
-            pass
-        out[f] = v
-    return out
-
-
-# --------------------------------------------------------
-# Posts (news/articles / press releases/ Public list)
-# --------------------------------------------------------
+def _card(a):
+    return {
+        "article_id": a.article_id,
+        "slug": a.slug,
+        "title_en": a.title_en,
+        "title_rw": a.title_rw,
+        "title_fr": a.title_fr,
+        "excerpt_en": a.excerpt_en,
+        "featured_image_path": a.featured_image_path,
+        "category_id": a.category_id,
+        "tags": a.tags or [],
+        "author_name_cached": a.author_name_cached,
+        "published_at": _iso(a.published_at),
+        "view_count": a.view_count or 0,
+    }
 
 
 @router.get("/posts")
@@ -48,39 +35,25 @@ async def list_posts(
     page: int = Query(1, ge=1),
     apex_db: AsyncSession = Depends(get_apex_db),
 ):
-    Article = _maybe_import("Article")
-    if Article is None:
-        return {"items": [], "total": 0, "page": page, "pages": 0}
-
-    from sqlalchemy import and_
-
-    filters = [
-        Article.status == "published",
-        Article.is_public_visible == True,  # noqa: E712
-    ]
-    # category by slug → resolve to category_id via ArticleCategory if present
+    f = list(_PUB(Article))
     if category:
-        ArticleCategory = _maybe_import("ArticleCategory")
-        if ArticleCategory is not None:
-            cat = (
-                await apex_db.execute(
-                    select(ArticleCategory).where(ArticleCategory.slug == category)
+        cid = (
+            await apex_db.execute(
+                select(ArticleCategory.category_id).where(
+                    ArticleCategory.slug == category
                 )
-            ).scalar_one_or_none()
-            if cat is not None:
-                filters.append(Article.category_id == cat.category_id)
-
+            )
+        ).scalar_one_or_none()
+        if cid is not None:
+            f.append(Article.category_id == cid)
     total = (
-        await apex_db.execute(
-            select(func.count(Article.article_id)).where(and_(*filters))
-        )
+        await apex_db.execute(select(func.count(Article.article_id)).where(and_(*f)))
     ).scalar_one()
-
     rows = (
         (
             await apex_db.execute(
                 select(Article)
-                .where(and_(*filters))
+                .where(and_(*f))
                 .order_by(
                     Article.published_at.desc().nullslast(), Article.article_id.desc()
                 )
@@ -91,70 +64,32 @@ async def list_posts(
         .scalars()
         .all()
     )
-
-    items = []
-    for a in rows:
-        items.append(
-            {
-                "article_id": a.article_id,
-                "slug": a.slug,
-                "title_en": a.title_en,
-                "title_rw": getattr(a, "title_rw", None),
-                "title_fr": getattr(a, "title_fr", None),
-                "excerpt_en": getattr(a, "excerpt_en", None),
-                "featured_image_path": getattr(a, "featured_image_path", None),
-                "category_id": getattr(a, "category_id", None),
-                "tags": getattr(a, "tags", []) or [],
-                "author_name_cached": getattr(a, "author_name_cached", None),
-                "published_at": a.published_at.isoformat() if a.published_at else None,
-                "view_count": getattr(a, "view_count", 0),
-            }
-        )
-
-    pages = (total + limit - 1) // limit if total else 0
-    return {"items": items, "total": total, "page": page, "pages": pages}
+    return {
+        "items": [_card(a) for a in rows],
+        "total": total,
+        "page": page,
+        "pages": (total + limit - 1) // limit if total else 0,
+    }
 
 
-# --------------------------------------------------------
-# Post (article) — public detail (+ view increment)
-# --------------------------------------------------------
 @router.get("/posts/{slug}")
-async def get_post(
-    slug: str,
-    apex_db: AsyncSession = Depends(get_apex_db),
-):
-    from fastapi import HTTPException
-
-    Article = _maybe_import("Article")
-    if Article is None:
-        raise HTTPException(status_code=404, detail="Article not found")
-
+async def get_post(slug: str, apex_db: AsyncSession = Depends(get_apex_db)):
     a = (
         await apex_db.execute(
-            select(Article).where(
-                Article.slug == slug,
-                Article.status == "published",
-                Article.is_public_visible == True,  # noqa: E712
-            )
+            select(Article).where(Article.slug == slug, *_PUB(Article))
         )
     ).scalar_one_or_none()
-
     if a is None:
         raise HTTPException(status_code=404, detail="Article not found")
-
-    # Increment view_count (best-effort, non-blocking on failure)
     try:
-        a.view_count = (getattr(a, "view_count", 0) or 0) + 1
+        a.view_count = (a.view_count or 0) + 1
         await apex_db.commit()
         await apex_db.refresh(a)
     except Exception:
         await apex_db.rollback()
-
-    # Resolve category slug for the "related" query and label
-    category_slug = None
-    category_label = None
-    ArticleCategory = _maybe_import("ArticleCategory")
-    if ArticleCategory is not None and getattr(a, "category_id", None):
+    cat_slug = cat_label = None
+    related = []
+    if a.category_id:
         cat = (
             await apex_db.execute(
                 select(ArticleCategory).where(
@@ -162,22 +97,16 @@ async def get_post(
                 )
             )
         ).scalar_one_or_none()
-        if cat is not None:
-            category_slug = cat.slug
-            category_label = cat.name_en
-
-    # Related: up to 3 other published articles in the same category
-    related = []
-    if getattr(a, "category_id", None):
-        rel_rows = (
+        if cat:
+            cat_slug, cat_label = cat.slug, cat.name_en
+        rel = (
             (
                 await apex_db.execute(
                     select(Article)
                     .where(
                         Article.category_id == a.category_id,
                         Article.article_id != a.article_id,
-                        Article.status == "published",
-                        Article.is_public_visible == True,  # noqa: E712
+                        *_PUB(Article)
                     )
                     .order_by(Article.published_at.desc().nullslast())
                     .limit(3)
@@ -190,146 +119,111 @@ async def get_post(
             {
                 "slug": r.slug,
                 "title_en": r.title_en,
-                "excerpt_en": getattr(r, "excerpt_en", None),
-                "featured_image_path": getattr(r, "featured_image_path", None),
-                "published_at": r.published_at.isoformat() if r.published_at else None,
+                "excerpt_en": r.excerpt_en,
+                "featured_image_path": r.featured_image_path,
+                "published_at": _iso(r.published_at),
             }
-            for r in rel_rows
+            for r in rel
         ]
-
-    return {
-        "article_id": a.article_id,
-        "slug": a.slug,
-        "title_en": a.title_en,
-        "title_rw": getattr(a, "title_rw", None),
-        "title_fr": getattr(a, "title_fr", None),
-        "excerpt_en": getattr(a, "excerpt_en", None),
-        "body_en": a.body_en,
-        "body_rw": getattr(a, "body_rw", None),
-        "body_fr": getattr(a, "body_fr", None),
-        "featured_image_path": getattr(a, "featured_image_path", None),
-        "featured_image_alt_en": getattr(a, "featured_image_alt_en", None),
-        "category_id": getattr(a, "category_id", None),
-        "category_slug": category_slug,
-        "category_label": category_label,
-        "tags": getattr(a, "tags", []) or [],
-        "author_name_cached": getattr(a, "author_name_cached", None),
-        "published_at": a.published_at.isoformat() if a.published_at else None,
-        "view_count": getattr(a, "view_count", 0),
-        "related": related,
-    }
+    d = _card(a)
+    d.update(
+        body_en=a.body_en,
+        body_rw=a.body_rw,
+        body_fr=a.body_fr,
+        featured_image_alt_en=a.featured_image_alt_en,
+        category_slug=cat_slug,
+        category_label=cat_label,
+        related=related,
+    )
+    return d
 
 
-# --------------------------------------------------------
-# Events
-# --------------------------------------------------------
 @router.get("/events")
 async def list_events(
-    status: str = Query("upcoming"),
+    status: str = Query("upcoming", pattern="^(all|upcoming|past|featured)$"),
     limit: int = Query(10, ge=1, le=100),
     event_type: str | None = None,
     series: str | None = None,
+    featured: bool = Query(False),
     apex_db: AsyncSession = Depends(get_apex_db),
 ):
-    Event = _maybe_import("Event")
-    if Event is None:
-        return {"items": [], "total": 0}
-    from datetime import datetime, timezone
-
-    q = select(Event)
-    if hasattr(Event, "status"):
-        q = q.where(Event.status == "active")
-    now = datetime.now(timezone.utc)
-    if status == "upcoming" and hasattr(Event, "start_at"):
-        q = q.where(Event.start_at >= now).order_by(Event.start_at.asc())
-    elif status == "past" and hasattr(Event, "start_at"):
-        q = q.where(Event.start_at < now).order_by(Event.start_at.desc())
-    if event_type and hasattr(Event, "event_type"):
-        q = q.where(Event.event_type == event_type)
-    if series:
-        meta = getattr(Event, "extra_metadata", None) or getattr(
-            Event, "metadata", None
-        )
-        if meta is not None:
-            try:
-                q = q.where(meta["series"].astext == series)
-            except Exception:
-                pass
-    q = q.limit(limit)
-    try:
-        rows = (await apex_db.execute(q)).scalars().all()
-    except Exception:
-        rows = []
-    fields = [
-        "event_id",
-        "slug",
-        "title_en",
-        "title",
-        "subtitle",
-        "start_at",
-        "end_at",
-        "venue",
-        "cover_image_path",
-        "registration_url",
-        "event_type",
+    rows = await list_public_events(
+        apex_db,
+        status=status,
+        event_type=event_type,
+        series=series,
+        featured_only=featured,
+        limit=limit,
+    )
+    items = [
+        {
+            "event_id": e.event_id,
+            "slug": e.slug,
+            "title_en": e.title_en,
+            "title": e.title_en,
+            "subtitle_en": e.subtitle_en,
+            "subtitle": e.subtitle_en,
+            "starts_at": _iso(e.starts_at),
+            "start_at": _iso(e.starts_at),
+            "ends_at": _iso(e.ends_at),
+            "end_at": _iso(e.ends_at),
+            "location_name": e.location_name,
+            "venue": e.location_name,
+            "cover_image_path": e.cover_image_path,
+            "registration_url": e.registration_url,
+            "event_type": e.event_type,
+            "series": e.series,
+            "is_featured": e.is_featured,
+        }
+        for e in rows
     ]
-    items = [_serialize(r, fields) for r in rows]
     return {"items": items, "total": len(items)}
 
 
-# --------------------------------------------------------
-# Partners
-# --------------------------------------------------------
+@router.get("/events/{slug}", response_model=PublicEventDetail)
+async def get_event(slug: str, apex_db: AsyncSession = Depends(get_apex_db)):
+    return PublicEventDetail.model_validate(
+        await get_public_event_by_slug(apex_db, slug)
+    )
+
+
 @router.get("/partners")
 async def list_partners(
-    placement: str = Query("homepage"),
-    apex_db: AsyncSession = Depends(get_apex_db),
+    placement: str = Query("homepage"), apex_db: AsyncSession = Depends(get_apex_db)
 ):
-    Partner = _maybe_import("Partner")
-    if Partner is None:
-        return {"items": [], "total": 0}
-    q = select(Partner)
-    if hasattr(Partner, "is_active"):
-        q = q.where(Partner.is_active == True)  # noqa: E712
-    if hasattr(Partner, "placements"):
-        # JSONB array contains check — best effort
-        try:
-            q = q.where(Partner.placements.contains([placement]))
-        except Exception:
-            pass
-    elif hasattr(Partner, "placement"):
-        q = q.where(Partner.placement == placement)
-    if hasattr(Partner, "display_order"):
-        q = q.order_by(Partner.display_order.asc())
-    try:
-        rows = (await apex_db.execute(q)).scalars().all()
-    except Exception:
-        rows = []
-    fields = ["partner_id", "name", "website_url", "logo_path"]
-    items = [_serialize(r, fields) for r in rows]
+    rows = (
+        (
+            await apex_db.execute(
+                select(Partner)
+                .where(Partner.is_active == True)
+                .order_by(Partner.display_order.asc(), Partner.name.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )  # noqa: E712
+    items = [
+        {
+            "partner_id": p.partner_id,
+            "name": p.name,
+            "website_url": p.website_url,
+            "logo_path": p.logo_path,
+            "category": p.category,
+        }
+        for p in rows
+    ]
     return {"items": items, "total": len(items)}
 
 
-# --------------------------------------------------------
-# Newsletters (public) — list + detail
-# --------------------------------------------------------
 @router.get("/newsletters")
 async def list_newsletters_public(
-    limit: int = Query(6, ge=1, le=24),
-    apex_db: AsyncSession = Depends(get_apex_db),
+    limit: int = Query(6, ge=1, le=24), apex_db: AsyncSession = Depends(get_apex_db)
 ):
-    Newsletter = _maybe_import("Newsletter")
-    if Newsletter is None:
-        return {"items": [], "total": 0}
-
     rows = (
         (
             await apex_db.execute(
                 select(Newsletter)
-                .where(
-                    Newsletter.status == "published",
-                    Newsletter.is_public_visible == True,  # noqa: E712
-                )
+                .where(*_PUB(Newsletter))
                 .order_by(Newsletter.publication_month.desc())
                 .limit(limit)
             )
@@ -337,20 +231,17 @@ async def list_newsletters_public(
         .scalars()
         .all()
     )
-
     items = [
         {
             "newsletter_id": n.newsletter_id,
             "slug": n.slug,
             "title_en": n.title_en,
-            "description_en": getattr(n, "description_en", None),
-            "publication_month": (
-                n.publication_month.isoformat() if n.publication_month else None
-            ),
+            "description_en": n.description_en,
+            "publication_month": _iso(n.publication_month),
             "pdf_path": n.pdf_path,
-            "thumbnail_path": getattr(n, "thumbnail_path", None),
-            "is_featured": getattr(n, "is_featured", False),
-            "published_at": n.published_at.isoformat() if n.published_at else None,
+            "thumbnail_path": n.thumbnail_path,
+            "is_featured": n.is_featured,
+            "published_at": _iso(n.published_at),
         }
         for n in rows
     ]
@@ -359,48 +250,31 @@ async def list_newsletters_public(
 
 @router.get("/newsletters/{slug}")
 async def get_newsletter_public(
-    slug: str,
-    apex_db: AsyncSession = Depends(get_apex_db),
+    slug: str, apex_db: AsyncSession = Depends(get_apex_db)
 ):
-    from fastapi import HTTPException
-
-    Newsletter = _maybe_import("Newsletter")
-    if Newsletter is None:
-        raise HTTPException(status_code=404, detail="Newsletter not found")
-
     n = (
         await apex_db.execute(
-            select(Newsletter).where(
-                Newsletter.slug == slug,
-                Newsletter.status == "published",
-                Newsletter.is_public_visible == True,  # noqa: E712
-            )
+            select(Newsletter).where(Newsletter.slug == slug, *_PUB(Newsletter))
         )
     ).scalar_one_or_none()
-
     if n is None:
         raise HTTPException(status_code=404, detail="Newsletter not found")
-
-    # best-effort download/view count bump
     try:
-        n.download_count = (getattr(n, "download_count", 0) or 0) + 1
+        n.download_count = (n.download_count or 0) + 1
         await apex_db.commit()
         await apex_db.refresh(n)
     except Exception:
         await apex_db.rollback()
-
     return {
         "newsletter_id": n.newsletter_id,
         "slug": n.slug,
         "title_en": n.title_en,
-        "title_rw": getattr(n, "title_rw", None),
-        "title_fr": getattr(n, "title_fr", None),
-        "description_en": getattr(n, "description_en", None),
-        "publication_month": (
-            n.publication_month.isoformat() if n.publication_month else None
-        ),
+        "title_rw": n.title_rw,
+        "title_fr": n.title_fr,
+        "description_en": n.description_en,
+        "publication_month": _iso(n.publication_month),
         "pdf_path": n.pdf_path,
-        "pdf_size_bytes": getattr(n, "pdf_size_bytes", None),
-        "thumbnail_path": getattr(n, "thumbnail_path", None),
-        "published_at": n.published_at.isoformat() if n.published_at else None,
+        "pdf_size_bytes": n.pdf_size_bytes,
+        "thumbnail_path": n.thumbnail_path,
+        "published_at": _iso(n.published_at),
     }

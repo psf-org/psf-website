@@ -272,11 +272,7 @@ async def list_public_events(
     db: AsyncSession,
     *,
     status: str = "all",  # all | upcoming | past | featured
-    # event_type: str | None = None,
-    event_type: str = Field(
-        default="other",
-        pattern="^(exhibition|ritf_expo|gbf|conference|workshop|webinar|trade_mission|ceremony|other)$",
-    ),
+    event_type: str | None = None,
     series: str | None = None,
     featured_only: bool = False,
     limit: int = 50,
