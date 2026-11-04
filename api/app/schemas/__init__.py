@@ -126,8 +126,6 @@ from app.schemas.inbox import (
     PublicContactSubmission,
     PublicSuggestionSubmission,
     PublicTestimonialSubmission,
-    PublicTestimonial,
-    PublicTestimonialsResponse,
     InboxListItem,
     InboxListResponse,
     InboxDetail,

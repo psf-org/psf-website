@@ -6,6 +6,7 @@ from app.models.accounts_info import AccountsInfo
 from app.models.employment_timeline import EmploymentTimeline
 from app.models.session import Session
 from app.models.login_attempt import LoginAttempt
+from app.models.otp_code import OtpCode
 from app.models.audit_log import AuditLog
 from app.models.privilege import Privilege, RolePrivilege
 from app.models.article_category import ArticleCategory
@@ -43,6 +44,7 @@ __all__ = [
     "EmploymentTimeline",
     "Session",
     "LoginAttempt",
+    "OtpCode",
     "AuditLog",
     "Privilege",
     "RolePrivilege",

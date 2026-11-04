@@ -127,7 +127,7 @@ async def register_interest(
 
     msg = (
         "You're on the waitlist — we'll contact you if a spot opens up."
-        if is_waitlistis_waitlist
+        if is_waitlist
         else "Thanks — we've recorded your interest. The trade mission organizer will contact you."
     )
     return {"ok": True, "message": msg, "registration_id": r.registration_id}
