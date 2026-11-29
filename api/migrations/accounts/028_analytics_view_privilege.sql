@@ -1,16 +1,9 @@
 BEGIN;
-
-INSERT INTO privileges (privilege_name, privilege_description, privilege_category, is_active, created_at, updated_at)
-VALUES ('analytics_view', 'View site analytics dashboard', 'analytics', true, NOW(), NOW())
+INSERT INTO privileges (privilege_name, privilege_description, category)
+VALUES ('analytics_view', 'View site analytics dashboard', 'analytics')
 ON CONFLICT (privilege_name) DO NOTHING;
-
--- Grant to super_admin (R01) and ceo_office (R10)
-INSERT INTO role_privileges (role_code, privilege_id, created_at)
-SELECT 'R01', privilege_id, NOW() FROM privileges WHERE privilege_name = 'analytics_view'
+INSERT INTO role_privileges (role_code, privilege_id)
+SELECT r.role_code, p.privilege_id FROM privileges p CROSS JOIN (VALUES ('R01'), ('R10')) AS r(role_code)
+WHERE p.privilege_name = 'analytics_view' AND EXISTS (SELECT 1 FROM roles WHERE role_code = r.role_code)
 ON CONFLICT DO NOTHING;
-
-INSERT INTO role_privileges (role_code, privilege_id, created_at)
-SELECT 'R10', privilege_id, NOW() FROM privileges WHERE privilege_name = 'analytics_view'
-ON CONFLICT DO NOTHING;
-
 COMMIT;

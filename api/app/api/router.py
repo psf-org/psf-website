@@ -1,5 +1,13 @@
 from fastapi import APIRouter
 
+from app.modules.access import router as access
+from app.modules.people import cards, router as people
+from app.modules.posters import router as posters
+from app.modules.signatures import router as signatures
+from app.modules.stories import router as stories
+from app.modules.system import router as system
+from app.modules.work import router as work
+
 from app.api.v1 import (
     admin_roles,
     ai_inquiry,
@@ -67,6 +75,21 @@ ROUTERS = [
     lookups.router,
     business_connect_public.router,
     business_connect_admin.router,
+    access.me,
+    access.admin,
+    people.router,
+    cards.admin,
+    cards.me,
+    cards.me_card,
+    cards.public,
+    work.router,
+    system.router,
+    stories.admin,
+    stories.public,
+    signatures.me,
+    signatures.public,
+    posters.admin,
+    posters.public,
 ]
 
 api_router = APIRouter(prefix="/api/v1")

@@ -1,7 +1,13 @@
 .ftr {
+  position: relative;
   background: var(--psf-green-deep);
   color: rgba(255, 255, 255, 0.85);
-  margin-top: var(--s-10);
+  margin-top: calc(var(--s-10) + var(--band-h));
+}
+/* Imigongo band rising from the footer edge */
+.ftr::before {
+  content: ""; position: absolute; left: 0; right: 0; top: calc(-1 * var(--band-h)); height: var(--band-h);
+  background: var(--imigongo-band) repeat-x left bottom / calc(var(--band-h) * 2) var(--band-h);
 }
 
 .ftr__top { padding: var(--s-9) 0 var(--s-7); }
@@ -87,7 +93,6 @@
 }
 .ftr__list--icons svg { flex-shrink: 0; margin-top: 2px; }
 
-/* Newsletter band — leave right padding so floating buttons never cover it */
 .ftr__newsletter-band {
   background: rgba(0, 0, 0, 0.16);
   border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -119,11 +124,10 @@
 .ftr__bottom-links a:hover { color: #fff; }
 
 @media (max-width: 768px) {
-  .ftr__newsletter-inner {
-    flex-direction: column;
-    align-items: stretch;
-    padding-right: 210px; /* clears the floating buttons */
-  }
+  .ftr__newsletter-band { padding-bottom: 84px; }
+  .ftr__newsletter-inner { flex-direction: column; align-items: stretch; }
+  .ftr__newsletter-text { flex: 0 0 auto; }
+  .ftr__newsletter-inner .nl, .ftr__newsletter-inner .nl__field { max-width: none; }
 
   .ftr__bottom-inner { flex-direction: column; gap: var(--s-2); align-items: center; text-align: center; }
 }

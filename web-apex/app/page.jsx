@@ -1,49 +1,47 @@
 import { api } from "@/lib/api";
 import Hero from "@/components/home/Hero";
 import ImpactStats from "@/components/home/ImpactStats";
+import HomePaths from "@/components/home/HomePaths";
 import OurClusters from "@/components/home/OurClusters";
 import ServicesStrip from "@/components/home/ServicesStrip";
+import StoriesShowcase from "@/components/home/StoriesShowcase";
 import LatestNews from "@/components/home/LatestNews";
 import UpcomingEvents from "@/components/home/UpcomingEvents";
 import PartnersMarquee from "@/components/home/PartnersMarquee";
-import Testimonials from "@/components/home/Testimonials";
 import CTABanner from "@/components/home/CTABanner";
+import AdBanner from "@/components/common/AdBanner";
 
 export const metadata = {
   title: "Home",
-  description:
-    "Rwanda's apex private-sector body. 5 sectoral clusters, 3,500+ member organizations.",
+  description: "The Private Sector Federation is the voice of Rwanda's private sector: 5 sectoral clusters and thousands of member businesses.",
 };
 
-const empty = (arr = []) => ({ items: arr });
-
-async function fetchHomepageData() {
-  const safe = (p) => p.then((r) => r ?? empty()).catch(() => empty());
-  const [banners, stats, clusters, posts, events, partners, testimonials] =
-    await Promise.all([
-      safe(api.banners("homepage_hero")),
-      api.statsOverview().catch(() => null),
-      safe(api.clusters()),
-      safe(api.posts({ category: "press-release", limit: 3 })),
-      safe(api.events({ status: "upcoming", limit: 6 })),
-      safe(api.partners("homepage")),
-      safe(api.testimonials(10)),
-    ]);
-  return { banners, stats, clusters, posts, events, partners, testimonials };
-}
+const empty = { items: [] };
+const safe = (p, fallback = empty) => p.then((r) => r ?? fallback).catch(() => fallback);
 
 export default async function HomePage() {
-  const data = await fetchHomepageData();
+  const [banners, ads, stats, clusters, posts, events, partners, stories] = await Promise.all([
+    safe(api.banners("homepage_hero")),
+    safe(api.banners("site_ad")),
+    api.statsOverview().catch(() => null),
+    safe(api.clusters()),
+    safe(api.posts({ limit: 3 })),
+    safe(api.events({ status: "upcoming", limit: 6 })),
+    safe(api.partners("homepage")),
+    safe(api.stories(3, 6), { stories: [], testimonials: [] }),
+  ]);
   return (
     <>
-      <Hero slides={data.banners.items || []} />
-      <ImpactStats stats={data.stats} />
-      <OurClusters clusters={data.clusters.items || []} />
+      <Hero slides={banners.items || []} />
+      <ImpactStats stats={stats} />
+      <HomePaths />
+      <AdBanner items={ads.items || []} />
+      <UpcomingEvents events={events.items || []} />
+      <OurClusters clusters={clusters.items || []} />
+      <StoriesShowcase stories={stories.stories || []} testimonials={stories.testimonials?.items || stories.testimonials || []} />
       <ServicesStrip />
-      <LatestNews posts={data.posts.items || []} />
-      <UpcomingEvents events={data.events.items || []} />
-      <PartnersMarquee partners={data.partners.items || []} />
-      <Testimonials items={data.testimonials.items || []} />
+      <LatestNews posts={posts.items || []} />
+      <PartnersMarquee partners={partners.items || []} />
       <CTABanner />
     </>
   );

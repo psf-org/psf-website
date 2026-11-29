@@ -48,23 +48,10 @@
   .tm-form__actions button { width: 100%; }
 }
 
-/* More CSS */
-.tmreg { background:#fff; border:1px solid #eef2f6; border-radius:16px; padding:24px; display:flex; flex-direction:column; gap:14px; }
-.tmreg h3 { font-size:18px; font-weight:700; color:#0f172a; margin:0; }
-.tmreg__lead { font-size:13.5px; color:#64748b; margin:0; }
-.tmreg__row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-.tmreg label { display:flex; flex-direction:column; gap:5px; }
-.tmreg label > span { font-size:12.5px; font-weight:600; color:#334155; }
-.tmreg input, .tmreg textarea { padding:10px 13px; border:1px solid #e2e8f0; border-radius:9px; font:inherit; font-size:14px; }
-.tmreg input:focus, .tmreg textarea:focus { outline:none; border-color:#10b981; box-shadow:0 0 0 3px #ecfdf5; }
-.tmreg button { align-self:flex-start; padding:11px 22px; background:#047857; color:#fff; border:none; border-radius:10px; font-weight:600; font-size:14px; cursor:pointer; }
-.tmreg button:hover { background:#065f46; }
-.tmreg button:disabled { opacity:.6; cursor:not-allowed; }
-.tmreg--ok { border-color:#a7f3d0; background:#ecfdf5; }
-.tmreg__error { padding:10px 13px; background:#fef2f2; border:1px solid #fecaca; border-radius:9px; color:#b91c1c; font-size:13px; }
-@media (max-width:560px){ .tmreg__row{ grid-template-columns:1fr; } }
-
-.tmreg__field-wrap:has(input, textarea):focus-within {
-  box-shadow: 0 0 0 3px var(--psf-green-100);
-  border-radius: 10px;
-}
+.tm-modal__box--wide { max-width: 1080px; }
+.tm-regs__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.tm-regs__head .tm-modal__title { border: 0; margin: 0; padding: 0; }
+.tm-vis { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+.tm-vis--public { background: #dcfce7; color: #166534; }
+.tm-vis--link { background: #ffedd5; color: #9a3412; }
+.tm-vis--hidden { background: #f1f5f9; color: #475569; }

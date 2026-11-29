@@ -1,5 +1,5 @@
 from datetime import datetime, date
-from pydantic import BaseModel, Field, EmailStr, field_validator
+from pydantic import BaseModel, Field, EmailStr, field_validator, model_validator
 
 
 VALID_STATUSES = {"active", "inactive", "archived"}
@@ -35,6 +35,7 @@ class PublicClusterLeader(BaseModel):
 
     leader_id: int
     staff_name_cached: str
+    organization: str | None = None
     staff_position_cached: str | None
     staff_photo_path: str | None
     title: str
@@ -121,7 +122,8 @@ class AdminClusterListResponse(BaseModel):
 class AdminClusterLeader(BaseModel):
     leader_id: int
     cluster_id: int
-    staff_user_id: int
+    staff_user_id: int | None = None
+    organization: str | None = None
     staff_name_cached: str
     staff_position_cached: str | None
     staff_email_cached: str | None
@@ -233,11 +235,15 @@ class ClusterUpdate(BaseModel):
 
 
 class ClusterLeaderCreate(BaseModel):
-    """Add a new leader to a cluster. Auto-closes any current leader."""
+    """A current leader (no term_end) closes the previous term; a past leader (term_end set) is history only."""
 
-    staff_user_id: int = Field(gt=0)
+    staff_user_id: int | None = Field(None, gt=0)
+    leader_name: str | None = Field(None, min_length=2, max_length=300)
+    organization: str | None = Field(None, max_length=200)
+    photo_path: str | None = Field(None, max_length=500)
     title: str = Field(min_length=2, max_length=200)
     term_start: date
+    term_end: date | None = None
     bio_en: str | None = None
     bio_rw: str | None = None
     bio_fr: str | None = None
@@ -246,7 +252,19 @@ class ClusterLeaderCreate(BaseModel):
     achievements_fr: str | None = None
 
 
+    @model_validator(mode="after")
+    def _who(self):
+        if not self.staff_user_id and not self.leader_name:
+            raise ValueError("Give a staff member or the leader's name")
+        if self.term_end and self.term_end < self.term_start:
+            raise ValueError("term_end must be on or after term_start")
+        return self
+
+
 class ClusterLeaderUpdate(BaseModel):
+    leader_name: str | None = Field(None, min_length=2, max_length=300)
+    organization: str | None = Field(None, max_length=200)
+    photo_path: str | None = Field(None, max_length=500)
     title: str | None = Field(None, max_length=200)
     bio_en: str | None = None
     bio_rw: str | None = None

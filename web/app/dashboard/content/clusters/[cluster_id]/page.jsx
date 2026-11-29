@@ -16,6 +16,7 @@ import {
   deleteAssociation,
 } from "@/lib/admin/clusters/api";
 import StaffPicker from "@/components/forms/StaffPicker";
+import MarkdownEditor from "@/components/forms/MarkdownEditor";
 
 const TABS = [
   { key: "info", label: "Info" },
@@ -409,33 +410,11 @@ function InfoTab({ cluster, accessToken, onSaved, onError }) {
         <h2 className="psf-profile__section-title">
           Long-form content — strategic plan, full page body (multilang)
         </h2>
-        <div className="psf-profile__field">
-          <label className="fabric-label">Content (EN)</label>
-          <textarea
-            className="fabric-input"
-            rows={10}
-            value={form.content_en}
-            onChange={(e) => set("content_en", e.target.value)}
-          />
-        </div>
-        <div className="psf-profile__field">
-          <label className="fabric-label">Content (RW)</label>
-          <textarea
-            className="fabric-input"
-            rows={10}
-            value={form.content_rw}
-            onChange={(e) => set("content_rw", e.target.value)}
-          />
-        </div>
-        <div className="psf-profile__field">
-          <label className="fabric-label">Content (FR)</label>
-          <textarea
-            className="fabric-input"
-            rows={10}
-            value={form.content_fr}
-            onChange={(e) => set("content_fr", e.target.value)}
-          />
-        </div>
+        <MarkdownEditor
+          values={{ en: form.content_en || "", rw: form.content_rw || "", fr: form.content_fr || "" }}
+          onChange={(v) => setForm((f) => ({ ...f, content_en: v.en, content_rw: v.rw, content_fr: v.fr }))}
+          minHeight={420}
+        />
       </section>
 
       <section className="psf-profile__section">

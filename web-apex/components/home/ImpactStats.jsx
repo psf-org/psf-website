@@ -55,13 +55,8 @@ export default function ImpactStats({ stats }) {
     return () => obs.disconnect();
   }, []);
 
-  const s = stats || {
-    member_count: 3500,
-    member_count_is_static: true,
-    cluster_count: 5,
-    association_count: 91,
-    years_active: 27,
-  };
+  const DEFAULTS = { member_count: 3500, member_count_is_static: true, cluster_count: 5, association_count: 91, years_active: 27 };
+  const s = { ...DEFAULTS, ...Object.fromEntries(Object.entries(stats || {}).filter(([, v]) => v !== null && v !== undefined && v !== 0)) };
 
   return (
     <Section padding="default">

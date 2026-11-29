@@ -66,7 +66,8 @@ class ClusterLeader(ApexBase):
     )
 
     # Cross-DB ref to accounts.user_id — bare BIGINT
-    staff_user_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    staff_user_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    organization: Mapped[str | None] = mapped_column(String(200))
     staff_name_cached: Mapped[str] = mapped_column(String(300), nullable=False)
     staff_position_cached: Mapped[str | None] = mapped_column(String(200))
     staff_email_cached: Mapped[str | None] = mapped_column(String(300))

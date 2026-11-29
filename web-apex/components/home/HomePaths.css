@@ -1,0 +1,20 @@
+.paths { display: grid; gap: clamp(20px, 4vw, 48px); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 960px) { .paths { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+.paths__intro h2 { font-family: var(--font-display); font-size: clamp(28px, 3.6vw, 42px); letter-spacing: -.02em; line-height: 1.1; margin: 8px 0 20px; }
+.paths__tabs { display: grid; gap: 8px; }
+.paths__tab { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; padding: 14px 18px; border-radius: 14px; border: 1px solid var(--psf-ink-200); background: #fff; font-weight: 600; font-size: 15px; color: var(--psf-ink-700); transition: all var(--transition); }
+.paths__tab svg { opacity: 0; transform: translateX(-6px); transition: all var(--transition); }
+.paths__tab:hover { border-color: var(--psf-green-300); }
+.paths__tab[aria-selected="true"] { background: var(--psf-green-deep); color: #fff; border-color: var(--psf-green-deep); box-shadow: 0 10px 24px rgba(14,81,40,.22); }
+.paths__tab[aria-selected="true"] svg { opacity: 1; transform: none; }
+.paths__cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.paths__card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 22px; border-radius: var(--radius-lg); background: var(--psf-green-50); border-top: 4px solid var(--psf-green); color: var(--psf-ink-800); min-height: 200px; animation: paths-in .35s both; transition: transform var(--transition), background var(--transition); }
+.paths__card:hover { transform: translateY(-3px); background: var(--psf-green-100); color: var(--psf-ink-900); }
+.paths__card:nth-child(2) { background: #fef3e8; border-top-color: var(--psf-orange); }
+.paths__card:nth-child(2):hover { background: #fde3c8; }
+.paths__card h3 { font-size: 18px; }
+.paths__card p { color: var(--psf-ink-600); font-size: 14.5px; }
+.paths__go { margin-top: auto; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--psf-green-700); font-size: 14px; }
+@keyframes paths-in { from { opacity: 0; transform: translateY(8px); } }
+@media (max-width: 640px) { .paths__card { min-height: 0; padding: 18px 20px; } }
+@media (prefers-reduced-motion: reduce) { .paths__card { animation: none; } }

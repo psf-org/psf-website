@@ -1,5 +1,5 @@
 .nl-aside {
-  background: linear-gradient(180deg, var(--psf-orange-50, #fff7ed), #fff);
+  background: var(--psf-orange-50, #fff7ed);
   border: 1px solid var(--psf-orange-100, #fed7aa);
   border-radius: var(--radius-lg, 14px);
   padding: var(--s-5, 24px);

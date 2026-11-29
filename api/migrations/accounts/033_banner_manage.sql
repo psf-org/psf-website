@@ -1,16 +1,9 @@
 BEGIN;
-
-INSERT INTO privileges (privilege_name, privilege_description, privilege_category, is_active, created_at, updated_at)
-VALUES ('banner_manage', 'Manage homepage banners and carousels', 'content', true, NOW(), NOW())
+INSERT INTO privileges (privilege_name, privilege_description, category)
+VALUES ('banner_manage', 'Manage homepage banners and carousels', 'content')
 ON CONFLICT (privilege_name) DO NOTHING;
-
--- super_admin (R01) + communications (adjust R21 to your comms role code)
-INSERT INTO role_privileges (role_code, privilege_id, created_at)
-SELECT 'R01', privilege_id, NOW() FROM privileges WHERE privilege_name = 'banner_manage'
+INSERT INTO role_privileges (role_code, privilege_id)
+SELECT r.role_code, p.privilege_id FROM privileges p CROSS JOIN (VALUES ('R01'), ('R30')) AS r(role_code)
+WHERE p.privilege_name = 'banner_manage' AND EXISTS (SELECT 1 FROM roles WHERE role_code = r.role_code)
 ON CONFLICT DO NOTHING;
-
-INSERT INTO role_privileges (role_code, privilege_id, created_at)
-SELECT 'R21', privilege_id, NOW() FROM privileges WHERE privilege_name = 'banner_manage'
-ON CONFLICT DO NOTHING;
-
 COMMIT;

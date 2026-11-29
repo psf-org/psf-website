@@ -60,9 +60,8 @@ class TradeMission(ApexBase):
 
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")
     is_featured: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    is_publicly_visible: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False
-    )
+    visibility: Mapped[str] = mapped_column(String(10), nullable=False, default="hidden")
+    share_token: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
 
     extra_metadata: Mapped[dict] = mapped_column(
         "metadata", JSONB, nullable=False, default=dict

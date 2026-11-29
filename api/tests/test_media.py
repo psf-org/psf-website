@@ -10,16 +10,12 @@ from app.services.images import ImageException, process_image
 
 def _img(fmt="PNG", size=(800, 600), mode="RGBA"):
     buf = io.BytesIO()
-    Image.new(mode, size, (20, 120, 60, 255) if mode == "RGBA" else (20, 120, 60)).save(
-        buf, format=fmt
-    )
+    Image.new(mode, size, (20, 120, 60, 255) if mode == "RGBA" else (20, 120, 60)).save(buf, format=fmt)
     return buf.getvalue()
 
 
 def test_png_becomes_webp_within_bounds():
-    path, w, h, size = save_image(
-        _img(), kind="articles/1/cover", max_width=400, max_height=400
-    )
+    path, w, h, size = save_image(_img(), kind="articles/1/cover", max_width=400, max_height=400)
     assert path.startswith("/uploads/articles/1/cover/") and path.endswith(".webp")
     assert (w, h) == (400, 300) and size > 0
     assert Path("/tmp/psf-test-uploads/articles/1/cover", Path(path).name).exists()
@@ -31,9 +27,7 @@ def test_legacy_shim_and_avatar():
     assert save_avatar(_img(size=(2000, 2000)), 7)[1:3] == (512, 512)
 
 
-@pytest.mark.parametrize(
-    "data", [b"<svg xmlns='http://www.w3.org/2000/svg'/>", b"GIF89a....", b""]
-)
+@pytest.mark.parametrize("data", [b"<svg xmlns='http://www.w3.org/2000/svg'/>", b"GIF89a....", b""])
 def test_rejects_non_images(data):
     with pytest.raises(ImageException):
         save_image(data, kind="banners")

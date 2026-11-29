@@ -1,285 +1,92 @@
 "use client";
 
-import { useLookups } from "@/lib/lookups/useLookups";
-import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useMemo } from "react";
 import { useAuth } from "@/lib/auth/context";
+import { useMenu } from "@/lib/dashboard/menu";
+import { useLoad } from "@/components/ui/kit";
+import Icon from "@/components/ui/Icon";
 import "./dashboard.css";
 
-const QUICK_ACTIONS = [
-  {
-    label: "New article",
-    href: "/dashboard/content/articles/new",
-    priv: "post_create",
-    icon: "📝",
-  },
-  {
-    label: "New banner",
-    href: "/dashboard/content/banners/new",
-    priv: "post_create",
-    icon: "🖼️",
-  },
-  {
-    label: "New event",
-    href: "/dashboard/content/events/new",
-    priv: "post_create",
-    icon: "📅",
-  },
-  {
-    label: "New newsletter",
-    href: "/dashboard/content/newsletters/new",
-    priv: "post_create",
-    icon: "📰",
-  },
-  {
-    label: "Add staff",
-    href: "/dashboard/staff/new",
-    priv: "user_create",
-    icon: "👤",
-  },
-  { label: "Send SMS", href: "/dashboard/sms", priv: "sms_send", icon: "💬" },
+const ACTIONS = [
+  ["Log today's work", "/dashboard/work", null, "clipboard"],
+  ["New article", "/dashboard/content/articles/new", "post_create", "file"],
+  ["New event", "/dashboard/content/events/new", "post_create", "calendar"],
+  ["New success story", "/dashboard/content/stories", "story_manage", "star"],
+  ["Add staff", "/dashboard/staff/new", "user_create", "users"],
+  ["Send SMS", "/dashboard/sms/new", "sms_send", "message"],
+  ["Issue cards", "/dashboard/hr/cards", "card_manage", "card"],
 ];
 
-const MANAGE_LINKS = [
-  {
-    href: "/dashboard/content/articles",
-    label: "Articles",
-    privAny: ["post_create", "post_edit"],
-  },
-  {
-    href: "/dashboard/content/newsletters",
-    label: "Newsletters",
-    privAny: ["post_create", "post_edit"],
-  },
-  {
-    href: "/dashboard/content/banners",
-    label: "Banners",
-    privAny: ["post_create"],
-  },
-  {
-    href: "/dashboard/content/events",
-    label: "Events",
-    privAny: ["post_create", "post_edit"],
-  },
-  {
-    href: "/dashboard/content/galleries",
-    label: "Gallery",
-    privAny: ["post_create"],
-  },
-  {
-    href: "/dashboard/content/partners",
-    label: "Partners",
-    privAny: ["post_create"],
-  },
-  {
-    href: "/dashboard/content/announcements",
-    label: "Announcements",
-    privAny: ["announcement_manage"],
-  },
-  { href: "/dashboard/inbox", label: "Inbox", privAny: ["inbox_manage"] },
-  { href: "/dashboard/staff", label: "Staff", privAny: ["user_manage"] },
-];
-
-export default function DashboardPage() {
-  const { user, accessToken } = useAuth();
-  const [stats, setStats] = useState(null);
-  const [statsErr, setStatsErr] = useState(null);
-
-  useEffect(() => {
-    if (!accessToken) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const r = await fetch("/api/v1/dashboard/stats", {
-          headers: { Authorization: `Bearer ${accessToken}` },
-          credentials: "include",
-        });
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        const data = await r.json();
-        if (!cancelled) setStats(data);
-      } catch (e) {
-        if (!cancelled) setStatsErr(e.message);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [accessToken]);
-
-  if (!user) return null;
-
-  const privs = user.privileges || [];
-  const { roleName, departmentName } = useLookups();
-  const has = (p) => privs.includes(p);
-  const hasAny = (arr) => arr.some((p) => privs.includes(p));
-
-  const actions = QUICK_ACTIONS.filter((a) => has(a.priv));
-  const manage = MANAGE_LINKS.filter((m) => hasAny(m.privAny));
-
-  const hour = new Date().getHours();
-  const greeting =
-    hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-
-  // Attention items — only surface actionable, non-zero, and privilege-appropriate
-  const attention = [];
-  if (stats) {
-    if (has("post_publish") && stats.articles_review > 0) {
-      attention.push({
-        label: "Articles awaiting review",
-        count: stats.articles_review,
-        href: "/dashboard/content/articles?status=review",
-        tone: "amber",
-      });
-    }
-    if (has("inbox_manage") && stats.inbox_unread > 0) {
-      attention.push({
-        label: "Unread inbox messages",
-        count: stats.inbox_unread,
-        href: "/dashboard/inbox?status=new",
-        tone: "blue",
-      });
-    }
-    if (has("inbox_manage") && stats.testimonials_pending > 0) {
-      attention.push({
-        label: "Testimonials to approve",
-        count: stats.testimonials_pending,
-        href: "/dashboard/inbox?is_testimonial=true",
-        tone: "green",
-      });
-    }
-  }
-
-  return (
-    <div className="dash">
-      {/* Greeting hero */}
-      <div className="dash__hero">
-        <div>
-          <h1 className="dash__greeting">
-            {greeting}, {user.firstname}
-          </h1>
-
-          <p className="dash__sub">
-            {roleName(user.role_code)} · {departmentName(user.department_code)}{" "}
-            · {privs.length} privilege{privs.length === 1 ? "" : "s"}
-          </p>
-        </div>
-        {actions.length > 0 && (
-          <div className="dash__quick">
-            {actions.map((a) => (
-              <Link key={a.href} href={a.href} className="dash__quick-btn">
-                <span className="dash__quick-icon">{a.icon}</span>
-                {a.label}
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {statsErr && (
-        <p className="dash__err">Couldn't load stats ({statsErr}).</p>
-      )}
-
-      {/* Attention row */}
-      {attention.length > 0 && (
-        <div className="dash__attention">
-          {attention.map((a) => (
-            <Link
-              key={a.label}
-              href={a.href}
-              className={`dash__alert dash__alert--${a.tone}`}
-            >
-              <span className="dash__alert-count">{a.count}</span>
-              <span className="dash__alert-label">{a.label}</span>
-              <span className="dash__alert-arrow">→</span>
-            </Link>
-          ))}
-        </div>
-      )}
-
-      {/* Content KPIs */}
-      {hasAny(["post_create", "post_edit", "post_publish"]) && (
-        <section className="dash__section">
-          <h2 className="dash__section-title">Content</h2>
-          <div className="dash__kpis">
-            <Kpi
-              label="Published articles"
-              value={stats?.articles_published}
-              accent="green"
-            />
-            <Kpi
-              label="In review"
-              value={stats?.articles_review}
-              accent="amber"
-            />
-            <Kpi label="Drafts" value={stats?.articles_draft} accent="slate" />
-            <Kpi
-              label="Newsletters"
-              value={stats?.newsletters_published}
-              accent="orange"
-            />
-            <Kpi label="Events" value={stats?.events_total} accent="green" />
-            <Kpi
-              label="Active banners"
-              value={stats?.banners_active}
-              accent="orange"
-            />
-            <Kpi
-              label="Galleries"
-              value={stats?.galleries_total}
-              accent="slate"
-            />
-            <Kpi
-              label="Partners"
-              value={stats?.partners_total}
-              accent="green"
-            />
-          </div>
-        </section>
-      )}
-
-      {/* Org KPIs (people managers only) */}
-      {hasAny(["user_manage", "role_manage", "position_manage"]) && (
-        <section className="dash__section">
-          <h2 className="dash__section-title">Organization</h2>
-          <div className="dash__kpis">
-            <Kpi
-              label="Active staff"
-              value={stats?.active_staff}
-              accent="green"
-            />
-            <Kpi
-              label="Departments"
-              value={stats?.departments}
-              accent="orange"
-            />
-            <Kpi label="Roles" value={stats?.roles} accent="slate" />
-            <Kpi label="Positions" value={stats?.positions} accent="green" />
-          </div>
-        </section>
-      )}
-
-      {/* Manage shortcuts */}
-      {manage.length > 0 && (
-        <section className="dash__section">
-          <h2 className="dash__section-title">Manage</h2>
-          <div className="dash__manage">
-            {manage.map((m) => (
-              <Link key={m.href} href={m.href} className="dash__manage-link">
-                {m.label}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-    </div>
-  );
+function greeting() {
+  const h = Number(new Date().toLocaleString("en-GB", { hour: "numeric", hour12: false, timeZone: "Africa/Kigali" }));
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
 
-function Kpi({ label, value, accent = "green" }) {
+export default function Overview() {
+  const { user } = useAuth();
+  const { groups } = useMenu();
+  const has = (p) => !p || user.privileges?.includes(p);
+  const monday = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return d.toISOString().slice(0, 10);
+  }, []);
+  const week = useLoad(`/api/v1/me/work-entries?date_from=${monday}`);
+  const stats = useLoad("/api/v1/dashboard/stats");
+  const reviews = useLoad(has("report_review") ? "/api/v1/work/review?status=submitted" : null);
+  const s = stats.data || {};
+  const w = week.data?.items || [];
+
+  const todo = [
+    has("report_review") && reviews.data?.items?.length > 0 && { label: "reports waiting for your review", count: reviews.data.items.length, href: "/dashboard/work/review" },
+    has("post_publish") && s.articles_review > 0 && { label: "articles waiting to be published", count: s.articles_review, href: "/dashboard/content/articles" },
+    has("inbox_manage") && s.inbox_unread > 0 && { label: "unread messages", count: s.inbox_unread, href: "/dashboard/inbox" },
+    has("inbox_manage") && s.testimonials_pending > 0 && { label: "testimonials to approve", count: s.testimonials_pending, href: "/dashboard/inbox" },
+  ].filter(Boolean);
+
   return (
-    <div className={`dash__kpi dash__kpi--${accent}`}>
-      <span className="dash__kpi-value">{value ?? "—"}</span>
-      <span className="dash__kpi-label">{label}</span>
+    <div className="ui-page">
+      <section className="dash-hero">
+        <div>
+          <p className="dash-hero__hi">{greeting()},</p>
+          <h1>{user.firstname}</h1>
+          <p className="dash-hero__sub">{new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Kigali" })}{user.temporary_roles?.length ? ` · acting with temporary role ${user.temporary_roles.join(", ")}` : ""}</p>
+        </div>
+        <div className="dash-hero__actions">
+          {ACTIONS.filter(([, , p]) => has(p)).slice(0, 5).map(([l, href, , icon]) => (
+            <Link key={href} href={href} className="dash-hero__btn"><Icon name={icon} size={16} /> {l}</Link>
+          ))}
+        </div>
+      </section>
+
+      <div className="ui-grid ui-grid--4">
+        <div className="ui-stat"><span className="ui-stat__label">Logged this week</span><span className="ui-stat__value">{w.length}</span><span className="ui-stat__hint"><Link href="/dashboard/work">Open work log</Link></span></div>
+        <div className="ui-stat ui-stat--good"><span className="ui-stat__label">Done this week</span><span className="ui-stat__value">{w.filter((i) => i.status === "done").length}</span></div>
+        {has("user_manage") && <div className="ui-stat"><span className="ui-stat__label">Active staff</span><span className="ui-stat__value">{s.active_staff ?? "–"}</span><span className="ui-stat__hint">{s.departments ?? "–"} departments</span></div>}
+        {has("post_create") && <div className="ui-stat"><span className="ui-stat__label">Published articles</span><span className="ui-stat__value">{s.articles_published ?? "–"}</span><span className="ui-stat__hint">{s.articles_draft ?? 0} drafts</span></div>}
+      </div>
+
+      {todo.length > 0 && (
+        <section className="ui-card">
+          <div className="ui-card__head"><h2>Needs your attention</h2></div>
+          <div className="dash-todo">
+            {todo.map((t) => <Link key={t.href + t.label} href={t.href} className="dash-todo__item"><b>{t.count}</b><span>{t.label}</span><Icon name="chevron" size={16} /></Link>)}
+          </div>
+        </section>
+      )}
+
+      <section>
+        <h2 className="dash-h2">Your workspace</h2>
+        <div className="ui-grid ui-grid--3">
+          {groups.map((g) => (
+            <div key={g.key} className="ui-card dash-group">
+              <div className="dash-group__head"><span className="dash-group__icon"><Icon name={g.icon} /></span><h3>{g.label}</h3></div>
+              <ul>{g.items.slice(0, 6).map((i) => <li key={i.key}><Link href={i.href}>{i.label}</Link></li>)}</ul>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

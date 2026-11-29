@@ -71,7 +71,7 @@ Learning with PSF and IBI goes beyond standard classroom theory. We focus on rea
 
 As a PSF member, you receive **priority access and discounted rates** on all training cohorts and masterclasses.
 
-Explore upcoming schedules through the PSF Events calendar, or reach out directly to the Secretariat and the IBI team to request a customized capacity assessment for your enterprise.
+Explore upcoming schedules through the PSF Events calendar or on the [IBI website](https://www.ibi.org.rw/), or reach out directly to the Secretariat and the IBI team to request a customized capacity assessment for your enterprise.
     `,
   },
 
@@ -92,7 +92,7 @@ As the apex body representing Rwanda's business community, PSF provides official
 - **Quitus Fiscal Recommendation** — With the authorization of the Rwanda Revenue Authority (RRA), PSF currently issues tax clearance recommendations (Quitus Fiscal) to registered members applying for compliance documents, public tenders, or specific import privileges.
 - **PET & Environmental Compliance (REMA/Packaging)** — Support letters and approvals concerning environmental regulations, such as exemptions or project clearances for businesses dealing with alternative packaging, circular economy initiatives, or specific PET project compliances.
 - **Travel & Visa Support** — Recommendation letters for business owners and corporate executives traveling abroad for international trade missions, expos, or market exploration.
-- **Specialized Cluster & BRC Endorsements** — Targeted verification letters issued through the Business Recovery Centre (BRC) and specialized desks to validate business status, operational credentials, or project execution capacity.
+- **Specialized Cluster & BRC Endorsements** — Targeted verification letters issued through PSF's specialized desks to validate business status, operational credentials, or project execution capacity.
 
 ## Who is Eligible
 
@@ -125,7 +125,7 @@ To safeguard the well-being of the private sector workforce, the Private Sector 
 
 ## Who Can Benefit
 
-- **PSF Members** across all tiers (Ordinary, Indashyikirwa, Golden Circle, and Junior Giants) seeking dependable medical cover for their teams.
+- **PSF Members** across all tiers (Ordinary, Indashyikirwa and Golden Circle) seeking dependable medical cover for their teams.
 - **Corporate Employees & Families** enrolled through participating member businesses or institutional schemes.
 
 ## How to Enrol
@@ -160,7 +160,7 @@ The **Business Clinic and Advisory** service offers expert diagnostics and tailo
 
 ## How to Access
 
-Book a clinic session or request an advisory consultation by visiting the Business Recovery Centre (BRC) desk or contacting the PSF Secretariat.
+Book a clinic session or request an advisory consultation by contacting the PSF Secretariat.
     `,
   },
 

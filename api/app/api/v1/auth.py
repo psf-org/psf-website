@@ -23,12 +23,30 @@ from app.services.auth import (
 )
 from app.services.jwt import issue_access_token, hash_refresh_token
 from app.services.audit import write_audit
+from app.modules.rbac.service import active_roles
 from app.services.rbac import get_user_privileges
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
+SESSION_HINT_COOKIE = "psf_session"
+
+
+def _session_hint(response: Response, alive: bool) -> None:
+    response.set_cookie(
+        key=SESSION_HINT_COOKIE,
+        value="1" if alive else "",
+        max_age=settings.JWT_REFRESH_TOKEN_EXPIRE_DAYS * 86400 if alive else 0,
+        path="/",
+        domain=settings.REFRESH_TOKEN_COOKIE_DOMAIN or None,
+        secure=settings.REFRESH_TOKEN_COOKIE_SECURE,
+        httponly=True,
+        samesite=settings.REFRESH_TOKEN_COOKIE_SAMESITE,
+    )
+
+
 def _set_refresh_cookie(response: Response, raw_token: str) -> None:
+    _session_hint(response, True)
     response.set_cookie(
         key=settings.REFRESH_TOKEN_COOKIE_NAME,
         value=raw_token,
@@ -51,6 +69,7 @@ def _clear_refresh_cookie(response: Response) -> None:
     what made /login bounce back to /dashboard forever after logout.
     Every attribute below must mirror _set_refresh_cookie.
     """
+    _session_hint(response, False)
     response.set_cookie(
         key=settings.REFRESH_TOKEN_COOKIE_NAME,
         value="",
@@ -217,4 +236,5 @@ async def me(
     privs = await get_user_privileges(db, account.user_id)
     data = AccountPublic.model_validate(account)
     data.privileges = sorted(privs)
+    data.temporary_roles = await active_roles(db, account.user_id)
     return data

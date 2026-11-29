@@ -4,27 +4,28 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Account, Position, Department, EmploymentTimeline
 from app.services.timeline_text import reason_label
 
-# ===========================================================================
-# TIER DEFINITION
-# ---------------------------------------------------------------------------
-# Placement is driven primarily by POSITION (the management slots below),
-# with role as a fallback signal. This avoids the "role decides everything"
-# fragility that let two people land on one seat.
-# ===========================================================================
-
 BOARD_ROLE = "R07"  # board_member
-MANAGEMENT_ROLES = ("R06", "R08", "R10")  # executive_level, senior_manager, ceo_office
 
-# Canonical management layout. Row 1 = CEO, Row 2 = Executive Office (2),
-# Row 3 = Directors (exactly 5). If your DB uses different codes, change HERE.
-MANAGEMENT_SLOTS = [
-    {"row": 1, "codes": ["PS01"]},  # CEO
-    {"row": 2, "codes": ["PS03", "PS02"]},  # Executive Office (COO, CAO)
-    {"row": 3, "codes": ["PS09", "PS08", "PS11", "PS10", "PS15"]},  # 5 Directors
-]
+# Leadership sections, in page order. A position joins a section through
+# positions.metadata.leadership_tier (set in Admin → Positions, seeded by migration 042).
+TIERS = (
+    ("ceo", "Chief Executive Officer"),
+    ("deputy", "Deputy Chief Executive Officer"),
+    ("executive", "Executive Office"),
+    ("director", "Directors"),
+    ("senior", "Senior Management"),
+)
+SINGLE_SEAT_TIERS = {"ceo"}
 
-# Flattened for quick membership checks
-_SLOT_CODES = [c for r in MANAGEMENT_SLOTS for c in r["codes"]]
+# Used only when no position carries a tier yet (database before migration 042).
+FALLBACK_TIERS = {
+    "PS01": ("ceo", 1),
+    "PS03": ("executive", 1), "PS02": ("executive", 2),
+    "PS09": ("director", 1), "PS08": ("director", 2), "PS11": ("director", 3), "PS10": ("director", 4), "PS15": ("director", 5),
+    "PS05": ("director", 8), "PS06": ("director", 9),
+    "PS04": ("senior", 1), "PS19": ("senior", 2), "PS30": ("senior", 3), "PS22": ("senior", 4), "PS33": ("senior", 5), "PS102": ("senior", 6),
+}
+OFFICIAL_EMAIL_DOMAIN = "@psf.org.rw"
 
 
 def _meta(acc: Account) -> dict:
@@ -48,6 +49,8 @@ def _person(acc: Account, pos: Position | None, dept: Department | None) -> dict
         "position_name": position_name,
         "position_level": pos.hierarchy_level if pos else 99,
         "position_order": pos.display_order if pos else 0,
+        "leadership_tier": pos.leadership_tier if pos else None,
+        "leadership_order": pos.leadership_order if pos else 0,
         "department": dept.department_name if dept else None,
         "department_code": acc.department_code,
         "department_acronym": dept.department_acronym if dept else None,
@@ -59,9 +62,12 @@ def _person(acc: Account, pos: Position | None, dept: Department | None) -> dict
         "socials": {
             "linkedin": socials.get("linkedin") or meta.get("linkedin"),
             "twitter": socials.get("twitter") or meta.get("twitter"),
-            "office_email": socials.get("office_email") or acc.email,
+            # Only official mailboxes are published; private addresses stay internal.
+            "office_email": socials.get("office_email")
+            or (acc.email if str(acc.email or "").lower().endswith(OFFICIAL_EMAIL_DOMAIN) else None),
         },
         "show_on_board": bool(meta.get("show_on_board")),
+        "show_in_senior_management": bool(meta.get("show_in_senior_management")),
     }
 
 
@@ -96,70 +102,52 @@ async def get_leadership(db: AsyncSession) -> dict:
     board_ids = {p["user_id"] for p in board}
 
     # ------------- MANAGEMENT --------------
-    # Placement by POSITION slot. For each canonical seat we take the ONE
-    # current holder whose position_code matches. Because _public_rows only
-    # returns active+visible accounts, a seat can't show two people unless
-    # two active accounts truly share a position_code (fix that in data).
+    tiers_configured = (await db.execute(
+        select(Position.position_code).where(Position.extra_metadata.has_key("leadership_tier")).limit(1)
+    )).first() is not None
+    if not tiers_configured:
+        for p in people:
+            tier, order = FALLBACK_TIERS.get(p["position_code"] or "", (None, 0))
+            p["leadership_tier"], p["leadership_order"] = tier, order
 
-    def _join_key(p):
-        # people dicts carry join_date as ISO string or None
-        return p.get("join_date") or ""
+    def _rank(p):
+        return (p["leadership_order"], p["position_level"], p["position_order"], p["name"])
 
-    holder_by_code = {}
-    for p in sorted(people, key=_join_key, reverse=True):  # newest first
-        code = p["position_code"]
-        if code in _SLOT_CODES and p["user_id"] not in board_ids:
-            holder_by_code.setdefault(code, p)  # first (newest) wins
+    tiers, seated = [], set()
+    for key, label in TIERS:
+        members = [
+            p for p in people
+            if p["user_id"] not in board_ids
+            and (p["leadership_tier"] == key or (key == "senior" and p["show_in_senior_management"] and not p["leadership_tier"]))
+        ]
+        seated |= {p["user_id"] for p in members}
+        if key in SINGLE_SEAT_TIERS and len(members) > 1:
+            # Two public holders of one seat: the most recent appointment wins.
+            members = [max(members, key=lambda x: x.get("join_date") or "")]
+        members.sort(key=_rank)
+        tiers.append({"key": key, "label": label, "people": members})
+    by_tier = {t["key"]: t["people"] for t in tiers}
+    mgmt_ids = {p["user_id"] for t in tiers for p in t["people"]}
+    filled = len(mgmt_ids) - len(by_tier["senior"])
+    mgmt_ids |= seated  # an outgoing holder of a single seat is not listed again under staff
 
-    pos_rows = (
-        (
-            await db.execute(
-                select(Position).where(Position.position_code.in_(_SLOT_CODES))
-            )
-        )
-        .scalars()
-        .all()
-    )
-    pos_by_code = {p.position_code: p for p in pos_rows}
+    def _slots(group):
+        return [{"position_code": p["position_code"], "position_name": p["position_name"], "holder": p} for p in group]
 
-    mgmt_rows, filled = [], 0
-    for r in MANAGEMENT_SLOTS:
-        slots = []
-        for code in r["codes"]:
-            pos = pos_by_code.get(code)
-            holder = holder_by_code.get(code)
-            if holder:
-                filled += 1
-            slots.append(
-                {
-                    "position_code": code,
-                    "position_name": pos.position_name if pos else code,
-                    "holder": holder,
-                }
-            )
-        mgmt_rows.append({"row": r["row"], "slots": slots})
-
-    # Management-role people whose position isn't a canonical slot →
-    # shown under an "Senior Management" extra group (optional on the page).
-    extra_mgmt = [
-        p
-        for p in people
-        if p["role_code"] in MANAGEMENT_ROLES
-        and p["position_code"] not in _SLOT_CODES
-        and p["user_id"] not in board_ids
+    # "rows"/"extra" keep the earlier response shape for older page code.
+    mgmt_rows = [
+        {"row": 1, "slots": _slots(by_tier["ceo"])},
+        {"row": 2, "slots": _slots(by_tier["deputy"] + by_tier["executive"])},
+        {"row": 3, "slots": _slots(by_tier["director"])},
     ]
-    extra_mgmt.sort(key=lambda x: (x["position_level"], x["position_order"], x["name"]))
+    extra_mgmt = by_tier["senior"]
 
     # ---------------- STAFF (grouped by department → subgroups) ----------------
-    mgmt_ids = {h["user_id"] for h in holder_by_code.values()} | {
-        p["user_id"] for p in extra_mgmt
-    }
     staff = [
         p
         for p in people
         if p["user_id"] not in board_ids
         and p["user_id"] not in mgmt_ids
-        and p["role_code"] not in MANAGEMENT_ROLES
         and p["role_code"] != BOARD_ROLE
     ]
 
@@ -167,9 +155,11 @@ async def get_leadership(db: AsyncSession) -> dict:
         name = (p.get("position_name") or "").lower()
         if "head" in name and "cluster" in name:
             return ("head_of_clusters", "Head of Clusters", 1)
-        if "regional" in name and "manager" in name:
+        if ("regional" in name and "manager" in name) or "city coordinator" in name:
             return ("regional_managers", "Regional Managers", 2)
-        return ("team_members", "Team Members", 3)
+        if "district manager" in name:
+            return ("district_managers", "District Managers", 3)
+        return ("team_members", "Team Members", 4)
 
     depts = {}
     for p in staff:
@@ -199,7 +189,7 @@ async def get_leadership(db: AsyncSession) -> dict:
 
     return {
         "board": board,
-        "management": {"rows": mgmt_rows, "extra": extra_mgmt, "filled": filled},
+        "management": {"tiers": tiers, "rows": mgmt_rows, "extra": extra_mgmt, "filled": filled},
         "staff": {"groups": staff_groups, "total": len(staff)},
         "counts": {
             "board": len(board),

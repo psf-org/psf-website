@@ -11,9 +11,7 @@ from app.core.config import settings
 from app.core.logging import log
 
 TokenError = jwt.PyJWTError
-_hasher = PasswordHasher(
-    time_cost=3, memory_cost=65536, parallelism=2, hash_len=32, salt_len=16
-)
+_hasher = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=2, hash_len=32, salt_len=16)
 
 
 def utcnow() -> datetime:
@@ -41,9 +39,7 @@ def password_needs_rehash(stored_hash: str) -> bool:
         return True
 
 
-def issue_access_token(
-    user_id: int, role_code: str, *, extra: dict | None = None
-) -> tuple[str, int]:
+def issue_access_token(user_id: int, role_code: str, *, extra: dict | None = None) -> tuple[str, int]:
     expires_in = settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES * 60
     now = utcnow()
     payload = {
@@ -57,10 +53,7 @@ def issue_access_token(
         "jti": secrets.token_hex(8),
         **(extra or {}),
     }
-    return (
-        jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.JWT_ALGORITHM),
-        expires_in,
-    )
+    return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.JWT_ALGORITHM), expires_in
 
 
 def decode_access_token(token: str) -> dict:
@@ -81,11 +74,7 @@ def hash_token(raw: str) -> str:
 
 def generate_refresh_token() -> tuple[str, str, datetime]:
     raw = secrets.token_urlsafe(32)
-    return (
-        raw,
-        hash_token(raw),
-        utcnow() + timedelta(days=settings.JWT_REFRESH_TOKEN_EXPIRE_DAYS),
-    )
+    return raw, hash_token(raw), utcnow() + timedelta(days=settings.JWT_REFRESH_TOKEN_EXPIRE_DAYS)
 
 
 def generate_secret(nbytes: int = 32) -> str:

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { shareMeta } from "@/lib/seo";
 import { api } from "@/lib/api";
 import PageHero from "@/components/common/PageHero";
 import Section from "@/components/common/Section";
@@ -11,7 +12,7 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   try {
     const g = await api.gallery(slug);
-    return { title: g.title_en, description: g.description_en || undefined };
+    return shareMeta({ title: g.title_en, description: g.description_en, image: g.cover_image_path || g.items?.[0]?.image_path, path: `/gallery/${slug}` });
   } catch {
     return { title: "Gallery" };
   }

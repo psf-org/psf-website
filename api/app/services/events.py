@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException
 from pydantic import Field
 from sqlalchemy import select, func, and_, or_
@@ -268,44 +268,60 @@ async def delete_event(
 # ==========================================================
 
 
+EXHIBITION_TYPES = ("exhibition", "ritf_expo")
+FORUM_TYPES = ("forum", "gbf")
+
+
+def _public_filter(q, *, event_type=None, series=None, kind=None, featured_only=False):
+    from app.models import EventSeries
+    q = q.where(Event.is_publicly_visible == True, Event.status == "published")  # noqa: E712
+    if event_type:
+        q = q.where(func.lower(Event.event_type) == event_type.lower())
+    if series:
+        q = q.where(func.lower(Event.series) == series.lower())
+    if kind in ("exhibition", "forum"):
+        types = EXHIBITION_TYPES if kind == "exhibition" else FORUM_TYPES
+        in_series = select(EventSeries.series_key).where(EventSeries.kind == kind)
+        q = q.where(or_(Event.event_type.in_(types), func.lower(Event.series).in_(in_series)))
+    if featured_only:
+        q = q.where(Event.is_featured == True)  # noqa: E712
+    return q
+
+
+def _timeframe(q, status: str, now):
+    end = func.coalesce(Event.ends_at, Event.starts_at + timedelta(days=1))  # no end date: the event lasts that day
+    if status == "upcoming":          # not finished yet (includes what is happening now)
+        return q.where(end >= now).order_by(Event.starts_at.asc())
+    if status == "ongoing":           # started and not finished
+        return q.where(Event.starts_at <= now, end >= now).order_by(Event.starts_at.asc())
+    if status == "future":            # not started yet
+        return q.where(Event.starts_at > now).order_by(Event.starts_at.asc())
+    if status == "past":
+        return q.where(end < now).order_by(Event.starts_at.desc())
+    if status == "featured":
+        return q.where(Event.is_featured == True).order_by(Event.starts_at.desc())  # noqa: E712
+    return q.order_by(Event.starts_at.desc())
+
+
 async def list_public_events(
     db: AsyncSession,
     *,
-    status: str = "all",  # all | upcoming | past | featured
+    status: str = "all",  # all | upcoming | ongoing | future | past | featured
     event_type: str | None = None,
     series: str | None = None,
+    kind: str | None = None,  # exhibition | forum
     featured_only: bool = False,
     limit: int = 50,
-) -> list[Event]:
-    q = select(Event).where(
-        Event.is_publicly_visible == True,  # noqa: E712
-        Event.status == "published",
-    )
-
-    if event_type:
-        q = q.where(func.lower(Event.event_type) == event_type.lower())
-
-    if series:
-        q = q.where(func.lower(Event.series) == series.lower())
-
-    if featured_only:
-        q = q.where(Event.is_featured == True)  # noqa: E712
-
-    now = _now()
-    if status == "upcoming":
-        q = q.where(or_(Event.ends_at.is_(None), Event.ends_at >= now))
-        q = q.order_by(Event.starts_at.asc())
-    elif status == "past":
-        q = q.where(Event.ends_at < now)
-        q = q.order_by(Event.starts_at.desc())
-    elif status == "featured":
-        q = q.where(Event.is_featured == True)  # noqa: E712
-        q = q.order_by(Event.starts_at.desc())
-    else:
-        q = q.order_by(Event.starts_at.desc())
-
-    q = q.limit(limit)
-    return (await db.execute(q)).scalars().all()
+    offset: int = 0,
+    with_total: bool = False,
+):
+    base = _public_filter(select(Event), event_type=event_type, series=series, kind=kind, featured_only=featured_only)
+    q = _timeframe(base, status, _now())
+    rows = (await db.execute(q.offset(offset).limit(limit))).scalars().all()
+    if not with_total:
+        return rows
+    total = (await db.execute(select(func.count()).select_from(_timeframe(base, status, _now()).order_by(None).subquery()))).scalar_one()
+    return rows, total
 
 
 async def get_public_event_by_slug(db: AsyncSession, slug: str) -> Event:

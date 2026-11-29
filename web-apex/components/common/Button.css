@@ -12,6 +12,8 @@
               transform var(--transition-fast), box-shadow var(--transition-fast);
   white-space: nowrap;
   border: 2px solid transparent;
+  padding: 11px 20px;
+  font-size: 14px;
 }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
 .btn--full { width: 100%; }
@@ -58,3 +60,6 @@
 .btn--danger:hover { background: var(--psf-red-600); color: white; }
 
 .btn__icon { display: inline-flex; align-items: center; }
+
+.btn--secondary { background: #fff; color: var(--psf-green-700); border-color: var(--psf-green-300); }
+.btn--secondary:hover { background: var(--psf-green-50); border-color: var(--psf-green-500); color: var(--psf-green-800); }

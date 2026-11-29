@@ -23,15 +23,8 @@ class EmailProvider(Protocol):
     async def deliver(self, msg: EmailMessage) -> None: ...
 
 
-def build_message(
-    to: str | list[str],
-    subject: str,
-    text: str,
-    *,
-    html: str | None = None,
-    reply_to: str | None = None,
-    headers: dict[str, str] | None = None,
-) -> EmailMessage:
+def build_message(to: str | list[str], subject: str, text: str, *, html: str | None = None,
+                  reply_to: str | None = None, headers: dict[str, str] | None = None) -> EmailMessage:
     msg = EmailMessage()
     msg["From"] = formataddr((settings.EMAIL_FROM_NAME, settings.EMAIL_FROM))
     msg["To"] = ", ".join([to] if isinstance(to, str) else to)
@@ -51,11 +44,7 @@ class SmtpProvider:
     name = "smtp"
 
     def _send(self, msg: EmailMessage) -> None:
-        host, port, timeout = (
-            settings.SMTP_HOST,
-            settings.SMTP_PORT,
-            settings.SMTP_TIMEOUT_SECONDS,
-        )
+        host, port, timeout = settings.SMTP_HOST, settings.SMTP_PORT, settings.SMTP_TIMEOUT_SECONDS
         ctx = ssl.create_default_context()
         if settings.SMTP_SECURITY == "ssl":
             server = smtplib.SMTP_SSL(host, port, timeout=timeout, context=ctx)
@@ -92,9 +81,7 @@ _override: EmailProvider | None = None
 def get_email_provider() -> EmailProvider:
     if _override is not None:
         return _override
-    return {"smtp": SmtpProvider, "log": LogProvider, "disabled": DisabledProvider}[
-        settings.EMAIL_PROVIDER
-    ]()
+    return {"smtp": SmtpProvider, "log": LogProvider, "disabled": DisabledProvider}[settings.EMAIL_PROVIDER]()
 
 
 def set_email_provider(provider: EmailProvider | None) -> None:
@@ -102,26 +89,12 @@ def set_email_provider(provider: EmailProvider | None) -> None:
     _override = provider
 
 
-async def send_email(
-    to: str | list[str],
-    subject: str,
-    text: str,
-    *,
-    html: str | None = None,
-    reply_to: str | None = None,
-    headers: dict[str, str] | None = None,
-) -> EmailResult:
-    msg = build_message(
-        to, subject, text, html=html, reply_to=reply_to, headers=headers
-    )
+async def send_email(to: str | list[str], subject: str, text: str, *, html: str | None = None,
+                     reply_to: str | None = None, headers: dict[str, str] | None = None) -> EmailResult:
+    msg = build_message(to, subject, text, html=html, reply_to=reply_to, headers=headers)
     try:
         await get_email_provider().deliver(msg)
     except Exception as e:
-        log.error(
-            "email.send_failed",
-            to=msg["To"],
-            subject=subject,
-            error=f"{type(e).__name__}: {e}",
-        )
+        log.error("email.send_failed", to=msg["To"], subject=subject, error=f"{type(e).__name__}: {e}")
         return EmailResult(ok=False, error=f"{type(e).__name__}: {e}")
     return EmailResult(ok=True, message_id=msg["Message-ID"])

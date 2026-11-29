@@ -43,3 +43,16 @@ pnpm-workspace.yaml
 .DS_Store
 *.log
 *.swp
+
+# Local secret-rotation helpers (keep in ~/psf-private/, never in the repo)
+replacements.txt
+*.replacements.txt
+
+# local reports and step bundles
+server-inventory-*.txt
+.step*/
+*.pyc
+.env.local
+.env.*.local
+api/uploads/
+*.tgz

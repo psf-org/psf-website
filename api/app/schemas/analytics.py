@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 # ==========================================================
@@ -7,14 +7,21 @@ from pydantic import BaseModel, Field
 
 
 class TrackViewRequest(BaseModel):
-    path: str = Field(..., min_length=1, max_length=500)
-    session_id: str = Field(..., min_length=8, max_length=128)
-    referrer: str | None = Field(None, max_length=500)
-    language: str | None = Field(None, pattern="^(en|rw|fr)$")
+    path: str = Field(..., min_length=1, max_length=2000)
+    session_id: str | None = Field(None, max_length=128)
+    referrer: str | None = Field(None, max_length=2000)
+    language: str | None = None
+
+    @field_validator("language")
+    @classmethod
+    def _lang(cls, v: str | None) -> str | None:
+        v = (v or "").lower()[:2]
+        return v if v in ("en", "rw", "fr") else None
 
 
 class TrackViewResponse(BaseModel):
     ok: bool
+    counted: bool = False
 
 
 # ==========================================================
@@ -50,9 +57,15 @@ class DeviceBreakdown(BaseModel):
     views: int
 
 
+class ReferrerBreakdown(BaseModel):
+    host: str
+    views: int
+
+
 class AnalyticsReport(BaseModel):
     overview: AnalyticsOverview
     top_pages: list[TopPage] = Field(default_factory=list)
     daily: list[DailyViews] = Field(default_factory=list)
     countries: list[CountryBreakdown] = Field(default_factory=list)
     devices: list[DeviceBreakdown] = Field(default_factory=list)
+    referrers: list[ReferrerBreakdown] = Field(default_factory=list)

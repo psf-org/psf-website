@@ -13,18 +13,14 @@ from app.core.config import settings
 from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging, log
 from app.db.engines import dispose_engines
+from app.services.revalidate import schedule_revalidate, tags_for
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     configure_logging(debug=settings.DEBUG)
-    log.info(
-        "api.startup",
-        env=settings.APP_ENV,
-        version=settings.APP_VERSION,
-        sms=settings.SMS_PROVIDER,
-        email=settings.EMAIL_PROVIDER,
-    )
+    log.info("api.startup", env=settings.APP_ENV, version=settings.APP_VERSION,
+             sms=settings.SMS_PROVIDER, email=settings.EMAIL_PROVIDER)
     yield
     await dispose_engines()
     log.info("api.shutdown")
@@ -61,14 +57,10 @@ def create_app() -> FastAPI:
         finally:
             structlog.contextvars.unbind_contextvars("request_id")
         response.headers["X-Request-ID"] = request.state.request_id
+        schedule_revalidate(tags_for(request.method, request.url.path, response.status_code))
         elapsed = (time.perf_counter() - start) * 1000
         if elapsed > 1500:
-            log.warning(
-                "api.slow_request",
-                path=request.url.path,
-                method=request.method,
-                ms=round(elapsed),
-            )
+            log.warning("api.slow_request", path=request.url.path, method=request.method, ms=round(elapsed))
         return response
 
     install_error_handlers(app)
@@ -77,18 +69,12 @@ def create_app() -> FastAPI:
     try:
         root.mkdir(parents=True, exist_ok=True)
     except OSError as e:
-        raise RuntimeError(
-            f"UPLOAD_ROOT {root} is not writable ({e.strerror}). Set UPLOAD_ROOT=./uploads in api/.env"
-        ) from e
+        raise RuntimeError(f"UPLOAD_ROOT {root} is not writable ({e.strerror}). Set UPLOAD_ROOT=./uploads in api/.env") from e
     app.mount("/uploads", StaticFiles(directory=str(root)), name="uploads")
 
     @app.get("/", include_in_schema=False)
     async def root_info():
-        return {
-            "service": settings.APP_NAME,
-            "version": settings.APP_VERSION,
-            "env": settings.APP_ENV,
-        }
+        return {"service": settings.APP_NAME, "version": settings.APP_VERSION, "env": settings.APP_ENV}
 
     return app
 

@@ -6,7 +6,7 @@ from app.api.deps import require_privilege
 from app.models import Account
 from app.schemas import AnalyticsReport
 from app.schemas.analytics import TrackViewRequest, TrackViewResponse
-from app.services.analytics import build_report, track_view
+from app.services.analytics import build_report
 
 
 # ---------------------------------------------------------------------------

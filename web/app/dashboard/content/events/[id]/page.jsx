@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import MarkdownEditor from "@/components/forms/MarkdownEditor";
 import { useAuth } from "@/lib/auth/context";
 import {
   getEvent,
@@ -10,7 +11,10 @@ import {
   changeEventStatus,
   uploadEventCover,
   deleteEvent,
+  toLocalInput,
 } from "@/lib/events/api";
+import EventSetup from "@/components/events/EventSetup";
+import CoverPicker from "@/components/forms/CoverPicker";
 
 const STATUS_VARIANT = {
   draft: "inactive",
@@ -55,9 +59,14 @@ export default function EditEventPage() {
         location_name: data.location_name || "",
         event_type: data.event_type || "other",
         series: data.series || "",
+        subtitle_en: data.subtitle_en || "",
+        subtitle_fr: data.subtitle_fr || "",
+        subtitle_rw: data.subtitle_rw || "",
+        organisers: data.organisers || "",
+        date_tbc: Boolean(data.date_tbc),
         location_address: data.location_address || "",
-        starts_at: data.starts_at ? data.starts_at.slice(0, 16) : "",
-        ends_at: data.ends_at ? data.ends_at.slice(0, 16) : "",
+        starts_at: toLocalInput(data.starts_at),
+        ends_at: toLocalInput(data.ends_at),
         is_all_day: data.is_all_day,
         registration_required: data.registration_required,
         registration_url: data.registration_url || "",
@@ -184,41 +193,12 @@ export default function EditEventPage() {
       <form onSubmit={handleSave}>
         <section className="psf-profile__section">
           <h2 className="psf-profile__section-title">Cover image</h2>
-          <div className="psf-cover">
-            {ev.cover_image_path ? (
-              <div className="psf-cover__preview">
-                <img src={ev.cover_image_path} alt="Cover" />
-              </div>
-            ) : (
-              <div className="psf-cover__placeholder">
-                <span>No cover image yet</span>
-              </div>
-            )}
-            <div className="psf-cover__actions">
-              <input
-                ref={coverRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handleCoverPick}
-                style={{ display: "none" }}
-              />
-              <button
-                type="button"
-                className="fabric-button fabric-button--ghost"
-                onClick={() => coverRef.current?.click()}
-                disabled={uploadingCover}
-              >
-                {uploadingCover
-                  ? "Uploading…"
-                  : ev.cover_image_path
-                    ? "Replace cover"
-                    : "Upload cover"}
-              </button>
-              <p className="psf-page__note">
-                JPEG / PNG / WebP. Resized to 1920×1080 max.
-              </p>
-            </div>
-          </div>
+          <CoverPicker
+            src={ev.cover_image_path}
+            busy={uploadingCover}
+            onChange={(f) => f && handleCoverPick({ target: { files: [f] } })}
+            hint="Shown on event cards, at the top of the event page and when the link is shared. Landscape, at least 1200 × 630."
+          />
         </section>
 
         <section className="psf-profile__section">
@@ -264,36 +244,8 @@ export default function EditEventPage() {
         </section>
 
         <section className="psf-profile__section">
-          <h2 className="psf-profile__section-title">Type & series</h2>
-          <div className="psf-profile__grid">
-            <div className="psf-profile__field">
-              <label className="fabric-label">Event type *</label>
-              <select
-                className="fabric-input"
-                value={form.event_type}
-                onChange={(e) => set("event_type", e.target.value)}
-              >
-                <option value="exhibition">Exhibition</option>
-                <option value="ritf_expo">RITF Expo</option>
-                <option value="gbf">GBF</option>
-                <option value="conference">Conference</option>
-                <option value="workshop">Workshop</option>
-                <option value="webinar">Webinar</option>
-                <option value="trade_mission">Trade Mission</option>
-                <option value="ceremony">Ceremony</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
-            <div className="psf-profile__field">
-              <label className="fabric-label">Series (optional)</label>
-              <input
-                className="fabric-input"
-                value={form.series}
-                onChange={(e) => set("series", e.target.value)}
-                placeholder="e.g. ritf-2026"
-              />
-            </div>
-          </div>
+          <h2 className="psf-profile__section-title">Type, theme and where it appears</h2>
+          <EventSetup form={form} set={set} token={accessToken} />
         </section>
 
         <section className="psf-profile__section">
@@ -366,38 +318,11 @@ export default function EditEventPage() {
 
         <section className="psf-profile__section">
           <h2 className="psf-profile__section-title">Description</h2>
-          <div className="psf-profile__grid">
-            <div
-              className="psf-profile__field"
-              style={{ gridColumn: "1 / -1" }}
-            >
-              <label className="fabric-label">EN</label>
-              <textarea
-                className="fabric-input"
-                rows={4}
-                value={form.description_en}
-                onChange={(e) => set("description_en", e.target.value)}
-              />
-            </div>
-            <div className="psf-profile__field">
-              <label className="fabric-label">RW</label>
-              <textarea
-                className="fabric-input"
-                rows={3}
-                value={form.description_rw}
-                onChange={(e) => set("description_rw", e.target.value)}
-              />
-            </div>
-            <div className="psf-profile__field">
-              <label className="fabric-label">FR</label>
-              <textarea
-                className="fabric-input"
-                rows={3}
-                value={form.description_fr}
-                onChange={(e) => set("description_fr", e.target.value)}
-              />
-            </div>
-          </div>
+          <MarkdownEditor
+            values={{ en: form.description_en || "", rw: form.description_rw || "", fr: form.description_fr || "" }}
+            onChange={(v) => setForm((f) => ({ ...f, description_en: v.en, description_rw: v.rw, description_fr: v.fr }))}
+            minHeight={360}
+          />
         </section>
 
         <section className="psf-profile__section">

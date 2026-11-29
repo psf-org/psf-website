@@ -31,6 +31,11 @@ function writeCookie(name, value) {
   document.cookie = `${name}=${encodeURIComponent(value)}; max-age=${oneYear}; path=/; SameSite=Lax`;
 }
 
+function fill(text, vars) {
+  if (!vars) return text;
+  return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+}
+
 export function I18nProvider({ children }) {
   const [lang, setLangState] = useState(DEFAULT_LANGUAGE);
 
@@ -54,7 +59,7 @@ export function I18nProvider({ children }) {
    * t("foo.bar", "Fallback") — explicit fallback
    */
   const t = useCallback(
-    (key, fallback) => {
+    (key, fallback, vars) => {
       const parts = key.split(".");
       const tryLangs = [lang, "en"];
       for (const l of tryLangs) {
@@ -68,9 +73,9 @@ export function I18nProvider({ children }) {
             break;
           }
         }
-        if (found && typeof cursor === "string") return cursor;
+        if (found && typeof cursor === "string") return fill(cursor, vars);
       }
-      return fallback ?? key;
+      return fill(fallback ?? key, vars);
     },
     [lang],
   );

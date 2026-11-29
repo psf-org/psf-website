@@ -1,31 +1,13 @@
 .ann-bar {
-  /* Balanced green gradient — richer than a flat fill */
-  background: linear-gradient(
-    100deg,
-    var(--psf-green-deep, #0f5132) 0%,
-    var(--psf-green-700, #047857) 55%,
-    var(--psf-green-600, #059669) 100%
-  );
+  background: var(--psf-green-deep, #0e5128);
   color: #fff;
   font-size: 13px;
   line-height: 1.2;
   position: relative;
   overflow: hidden;
 }
-/* faint sheen so it doesn't read as a solid slab */
-.ann-bar::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    120% 180% at 100% 0%,
-    rgba(255, 255, 255, 0.10),
-    rgba(255, 255, 255, 0) 60%
-  );
-  pointer-events: none;
-}
 .ann-bar[data-kwibuka="true"] {
-  background: linear-gradient(100deg, #141414 0%, #1f1a17 100%);
+  background: #1b1b1b;
 }
 
 .ann-bar__inner {
@@ -178,7 +160,3 @@
   transition: opacity 0.15s;
 }
 .ann-bar__link:hover { opacity: 1; color: inherit; }
-
-/* When admin sets a bg color, the base gradient must not override it.
-   Inline style already wins for background; ensure the ::after sheen stays subtle. */
-.ann-bar[style*="background"]::after { opacity: 0.6; }

@@ -3,7 +3,7 @@ import os
 from functools import cached_property
 from typing import Annotated, Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, field_validator, model_validator, SecretStr
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 CsvList = Annotated[list[str], NoDecode]
@@ -20,12 +20,13 @@ def _split_list(v) -> list[str]:
     return list(v)
 
 
+def _is_local_url(url: str) -> bool:
+    host = (url.split("://", 1)[-1].split("/", 1)[0].rsplit(":", 1)[0]).strip("[]").lower()
+    return host in {"localhost", "127.0.0.1", "::1", "0.0.0.0"} or host.endswith(".local")
+
+
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=os.getenv("PSF_ENV_FILE", ".env"),
-        env_file_encoding="utf-8",
-        extra="ignore",
-    )
+    model_config = SettingsConfigDict(env_file=os.getenv("PSF_ENV_FILE", ".env"), env_file_encoding="utf-8", extra="ignore")
 
     APP_NAME: str = "PSF Platform API"
     APP_VERSION: str = "1.0.0"
@@ -80,6 +81,8 @@ class Settings(BaseSettings):
     INTOUCH_SMS_DLR_URL: str = "http://www.dlrurl.rw/deliversms/"
     INTOUCH_SMS_API_URL: str = "https://www.intouchsms.co.rw/api/sendsms/.json"
     INTOUCH_SMS_TIMEOUT_SECONDS: float = 30.0
+    # True = always send as unicode, exactly like the script that lands (70 characters per SMS part).
+    INTOUCH_SMS_ALWAYS_UNICODE: bool = True
 
     EMAIL_PROVIDER: Literal["smtp", "log", "disabled"] = "disabled"
     SMTP_HOST: str = ""
@@ -98,9 +101,25 @@ class Settings(BaseSettings):
     PUBLIC_REVALIDATE_URL: str = ""
     BC_EMAIL_ENABLED: bool = False
 
-    @field_validator(
-        "CORS_ORIGINS", "TRUSTED_PROXIES", "OTP_REQUIRED_ROLES", mode="before"
-    )
+    VIEW_DEDUP_MINUTES: int = Field(30, ge=1, le=1440)
+
+    M365_TENANT_ID: str = ""
+    M365_CLIENT_ID: str = ""
+    M365_CLIENT_SECRET: SecretStr | None = None
+    M365_SENDER: str = ""
+    M365_TEAMS_WEBHOOK_URL: str = ""
+
+    AI_PROVIDER: str = Field("builtin", pattern="^(builtin|remote)$")
+    AI_ENGINE_URL: str = ""
+    AI_ENGINE_KEY: SecretStr | None = None
+
+    SIGNING_PEPPER: SecretStr | None = None
+    REPORT_SIGNATURE_REQUIRED: bool = False
+
+    BACKUP_DIR: str = "/var/backups/psf"
+    BACKUP_MAX_AGE_HOURS: int = Field(26, ge=1, le=24 * 31)
+
+    @field_validator("CORS_ORIGINS", "TRUSTED_PROXIES", "OTP_REQUIRED_ROLES", mode="before")
     @classmethod
     def _lists(cls, v):
         return _split_list(v)
@@ -115,9 +134,7 @@ class Settings(BaseSettings):
         if not self.DATABASE_URL_SYNC:
             self.DATABASE_URL_SYNC = self.DATABASE_URL.replace("+asyncpg", "+psycopg")
         if not self.APEX_DATABASE_URL_SYNC:
-            self.APEX_DATABASE_URL_SYNC = self.APEX_DATABASE_URL.replace(
-                "+asyncpg", "+psycopg"
-            )
+            self.APEX_DATABASE_URL_SYNC = self.APEX_DATABASE_URL.replace("+asyncpg", "+psycopg")
         if self.REFRESH_TOKEN_COOKIE_SECURE is None:
             self.REFRESH_TOKEN_COOKIE_SECURE = self.APP_ENV == "production"
         if self.API_DOCS_ENABLED is None:
@@ -125,13 +142,14 @@ class Settings(BaseSettings):
         if self.APP_ENV == "production":
             if self.DEBUG:
                 raise ValueError("DEBUG must be false when APP_ENV=production")
-            if (
-                self.REFRESH_TOKEN_COOKIE_SAMESITE == "none"
-                and not self.REFRESH_TOKEN_COOKIE_SECURE
-            ):
-                raise ValueError(
-                    "SameSite=None cookies require REFRESH_TOKEN_COOKIE_SECURE=true"
-                )
+            if self.REFRESH_TOKEN_COOKIE_SAMESITE == "none" and not self.REFRESH_TOKEN_COOKIE_SECURE:
+                raise ValueError("SameSite=None cookies require REFRESH_TOKEN_COOKIE_SECURE=true")
+            public = {"PUBLIC_SITE_URL": [self.PUBLIC_SITE_URL], "ACCOUNTS_SITE_URL": [self.ACCOUNTS_SITE_URL],
+                      "CORS_ORIGINS": self.CORS_ORIGINS}
+            for name, values in public.items():
+                bad = [v for v in values if _is_local_url(v) or not v.startswith("https://")]
+                if bad:
+                    raise ValueError(f"{name} must use public https URLs in production, got {bad}")
         return self
 
     @property
@@ -140,9 +158,7 @@ class Settings(BaseSettings):
 
     @cached_property
     def sms_configured(self) -> bool:
-        return self.SMS_PROVIDER != "intouch" or bool(
-            self.INTOUCH_SMS_USERNAME and self.INTOUCH_SMS_PASSWORD
-        )
+        return self.SMS_PROVIDER != "intouch" or bool(self.INTOUCH_SMS_USERNAME and self.INTOUCH_SMS_PASSWORD)
 
     @cached_property
     def email_configured(self) -> bool:

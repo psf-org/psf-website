@@ -1,10 +1,15 @@
 .page-hero {
-  padding: var(--s-7) 0;
+  position: relative;
+  padding: var(--s-7) 0 calc(var(--s-7) + var(--band-h));
   color: white;
   text-align: center;
 }
+.page-hero::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: var(--band-h);
+  background: var(--imigongo-band) repeat-x left bottom / calc(var(--band-h) * 2) var(--band-h);
+}
 .page-hero--default { background: var(--psf-green-deep); }
-.page-hero--tinted  { background: linear-gradient(135deg, var(--psf-green-700), var(--psf-green-deep)); }
+.page-hero--tinted  { background: var(--psf-green-800); }
 
 .page-hero__crumb {
   display: flex; align-items: center; justify-content: center;

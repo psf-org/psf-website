@@ -12,7 +12,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--fabric-space-6);
-  background: var(--fabric-gray-50);
+  background: var(--bg);
 }
 
 .psf-auth__shell {
@@ -21,17 +21,20 @@
 }
 
 /* --- Card ---------------------------------------------------- */
+/* Card colours follow the light/dark theme (tokens.css), so text never ends up white on white. */
 .psf-auth__card {
-  background: white;
+  background: var(--surface);
+  color: var(--text);
   border-radius: var(--fabric-radius-lg);
-  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--shadow);
   overflow: hidden;
-  border: 1px solid var(--fabric-gray-100);
+  border: 1px solid var(--border);
 }
 
 .psf-auth__stripe {
   height: 4px;
-  background: linear-gradient(90deg, var(--fabric-green-500) 0%, var(--fabric-orange-500) 100%);
+  background: var(--brand);
+  border-bottom: 2px solid var(--fabric-orange-500);
 }
 
 .psf-auth__inner {
@@ -48,7 +51,7 @@
 .psf-auth__brand-mark {
   font-size: var(--fabric-text-xl);
   font-weight: 800;
-  color: var(--fabric-gray-900);
+  color: var(--text);
   letter-spacing: -0.02em;
 }
 .psf-auth__brand-sub {
@@ -59,13 +62,13 @@
 
 .psf-auth__title {
   font-size: var(--fabric-text-xl);
-  color: var(--fabric-gray-900);
+  color: var(--text);
   margin-bottom: var(--fabric-space-2);
   font-weight: 700;
 }
 
 .psf-auth__lead {
-  color: var(--fabric-gray-500);
+  color: var(--text-2);
   margin-bottom: var(--fabric-space-6);
   font-size: var(--fabric-text-sm);
 }
@@ -112,7 +115,7 @@
   text-align: center;
   margin-top: var(--fabric-space-6);
   font-size: var(--fabric-text-sm);
-  color: var(--fabric-gray-500);
+  color: var(--text-3);
 }
 .psf-auth__footer a {
   color: var(--fabric-green-600);
@@ -121,7 +124,7 @@
 
 .psf-auth__strength {
   height: 4px;
-  background: var(--fabric-gray-200);
+  background: var(--border);
   border-radius: 2px;
   overflow: hidden;
   margin: var(--fabric-space-2) 0 var(--fabric-space-1);
@@ -132,5 +135,5 @@
 }
 .psf-auth__strength-label {
   font-size: var(--fabric-text-sm);
-  color: var(--fabric-gray-500);
+  color: var(--text-3);
 }

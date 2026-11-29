@@ -217,9 +217,22 @@ async def update_position(
     if not updates:
         return row
 
+    tier = updates.pop("leadership_tier", None)
+    order = updates.pop("leadership_order", None)
     before = {k: getattr(row, k) for k in updates.keys()}
+    before.update(leadership_tier=row.leadership_tier, leadership_order=row.leadership_order)
     for k, v in updates.items():
         setattr(row, k, v)
+    meta = dict(row.extra_metadata or {})
+    if tier == "none":
+        meta.pop("leadership_tier", None)
+        meta.pop("leadership_order", None)
+    elif tier:
+        meta["leadership_tier"] = tier
+    if order is not None and tier != "none":
+        meta["leadership_order"] = order
+    row.extra_metadata = meta
+    updates.update(leadership_tier=row.leadership_tier, leadership_order=row.leadership_order)
     row.updated_at = _now()
     await db.commit()
 

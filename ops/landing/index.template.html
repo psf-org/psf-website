@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Private Sector Federation Rwanda</title>
-<meta name="description" content="Private Sector Federation (PSF) Rwanda: EAC MSMEs Trade Fair 2026, Rubavu Beach Expo 2026, member services and contacts.">
+<meta name="description" content="Private Sector Federation (PSF) Rwanda: expos, member services, latest news and contacts.">
 <meta name="theme-color" content="#0e5128">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ee7f24'/%3E%3Crect x='3' y='3' width='26' height='18' rx='2' fill='%230e5128'/%3E%3C/svg%3E">
 <style>
@@ -113,6 +113,42 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;padding-block:28px;align-
 footer a{color:#fff}
 footer .social{margin-left:auto;display:flex;gap:14px}
 
+.maint{background:linear-gradient(135deg,#0e5128 0%,#1a7a3f 60%,#2a8f52 100%);color:#fff}
+.maint .wrap{display:grid;grid-template-columns:1.4fr 1fr;gap:20px 40px;align-items:center;padding-block:clamp(22px,4vw,40px)}
+.maint h1{font-size:clamp(28px,4vw,46px);max-width:20ch}
+.maint p{margin:10px 0 0;max-width:56ch;color:#e3f1e8}
+.maint .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:rgba(255,255,255,.14);padding:5px 12px;border-radius:999px;margin:0 0 12px}
+.clock{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.clock div{min-width:84px;padding:14px 10px;border-radius:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);text-align:center}
+.clock b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(30px,4vw,44px);line-height:1;font-variant-numeric:tabular-nums}
+.clock span{font-size:13px;opacity:.85}
+.maint .back{grid-column:1/-1;font-size:15px;color:#cfe8d8;margin:0}
+.slides{padding-top:clamp(16px,3vw,28px)}
+.slider{position:relative;border-radius:var(--r);overflow:hidden;background:var(--deep);aspect-ratio:12/5;min-height:260px}
+.slide{position:absolute;inset:0;opacity:0;transition:opacity .7s ease;display:flex;align-items:flex-end;color:#fff;text-decoration:none}
+.slide.on{opacity:1;z-index:1}
+.slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slide .cap{position:relative;width:100%;padding:clamp(18px,3vw,36px);background:linear-gradient(0deg,rgba(6,30,16,.86),rgba(6,30,16,0))}
+.slide h2{font-size:clamp(24px,3.4vw,44px);max-width:22ch}
+.slide p{margin:8px 0 0;max-width:60ch;color:#e6f2ea}
+.dots{position:absolute;z-index:2;right:16px;top:16px;display:flex;gap:8px}
+.dots button{width:12px;height:12px;border-radius:50%;border:2px solid #fff;background:transparent;padding:0;cursor:pointer}
+.dots button[aria-current="true"]{background:#fff}
+.news .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:26px}
+.card{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:var(--ink);transition:transform .2s ease,box-shadow .2s ease}
+.card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(16,41,28,.12)}
+.card img{width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--line)}
+.card .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card time{font-size:13px;color:var(--ink-2)}
+.card h3{font-size:19px;line-height:1.2}
+.card p{margin:0;font-size:15px;color:var(--ink-2)}
+.card .more{margin-top:auto;font-weight:600;color:var(--green);font-size:15px}
+.follow{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.follow a{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:999px;background:var(--deep);color:#fff;font-weight:600;text-decoration:none}
+.follow a:hover{background:var(--green)}
+@media (max-width:960px){.maint .wrap{grid-template-columns:1fr}.clock{justify-content:flex-start}.news .grid{grid-template-columns:repeat(2,1fr)}.slider{aspect-ratio:16/9}}
+@media (max-width:600px){.news .grid{grid-template-columns:1fr}.clock div{min-width:70px}.slider{aspect-ratio:4/3}}
+@media (prefers-reduced-motion:reduce){.slide{transition:none}.card{transition:none}}
 @media (max-width:960px){.expos .wrap{grid-template-columns:1fr;min-height:0}.expo{min-height:420px}.services{grid-template-columns:repeat(2,1fr)}.ask .wrap{grid-template-columns:1fr}}
 @media (max-width:600px){body{font-size:16px}.notice{margin-left:0}.services{grid-template-columns:1fr}form{grid-template-columns:1fr}.expo{min-height:0}footer .social{margin-left:0}}
 @media (prefers-reduced-motion:reduce){.live{animation:none}*{scroll-behavior:auto!important}}
@@ -130,7 +166,25 @@ html{scroll-behavior:smooth}
 </div>
 </header>
 
+<section class="maint" id="maint" hidden aria-live="polite">
+<div class="wrap">
+<div>
+<p class="eyebrow">Scheduled upgrade</p>
+<h1 id="m-title">We are improving psf.org.rw</h1>
+<p id="m-msg">The website is briefly offline while we install an update. PSF services, offices and phone lines stay open.</p>
+</div>
+<div class="clock" id="m-clock" hidden role="timer" aria-label="Time until the website is back">
+<div><b data-u="h">00</b><span>hours</span></div><div><b data-u="m">00</b><span>minutes</span></div><div><b data-u="s">00</b><span>seconds</span></div>
+</div>
+<p class="back" id="m-back"></p>
+</div>
+</section>
+
 <main>
+<section class="slides" id="slides" hidden aria-roledescription="carousel" aria-label="PSF highlights">
+<div class="wrap"><div class="slider" id="slider"><div class="dots" id="dots" role="group" aria-label="Choose a highlight"></div></div></div>
+</section>
+
 <section class="expos" id="expos" aria-label="PSF expos">
 <div class="wrap">
 <article class="expo eac" id="expo-eac" data-start="2026-10-30T00:00:00+02:00" data-end="2026-11-06T00:00:00+02:00">
@@ -191,8 +245,16 @@ html{scroll-behavior:smooth}
 <span class="tier">Golden Circle <small>leading enterprises</small></span>
 <span class="tier">Indashyikirwa <small>sector leaders</small></span>
 <span class="tier">Ordinary <small>all registered businesses</small></span>
-<span class="tier">Junior Giants <small>young entrepreneurs</small></span>
 </div>
+</div>
+</section>
+
+<section class="section news" id="news" hidden aria-labelledby="news-title">
+<div class="wrap">
+<h2 id="news-title">Latest from PSF</h2>
+<p class="lead">Recent news while the website is upgraded. Follow PSF on social media for daily updates.</p>
+<div class="grid" id="news-grid"></div>
+<div class="follow" id="follow"></div>
 </div>
 </section>
 
@@ -274,6 +336,63 @@ const box=document.getElementById("expos");
 if(shown===0)document.getElementById("expo-fallback").hidden=false;
 if(shown<=1)box.setAttribute("data-single","");
 document.getElementById("yr").textContent=now.getFullYear();
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
+const getJSON=u=>fetch(u,{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
+const SOCIAL={x:"https://twitter.com/PSF_Rwanda",facebook:"https://facebook.com/PSFRwanda",linkedin:"https://linkedin.com/company/private-sector-federation-rwanda",youtube:"https://youtube.com/@PSFRwanda",instagram:"https://instagram.com/psf_rwanda"};
+const LABEL={x:"X (Twitter)",facebook:"Facebook",linkedin:"LinkedIn",youtube:"YouTube",instagram:"Instagram"};
+let polling=false;
+const pollBack=()=>{if(polling)return;polling=true;setInterval(async()=>{try{const r=await fetch(location.pathname,{method:"HEAD",cache:"no-store"});if(r.ok)location.reload()}catch{}},20000)};
+const showMaint=(st)=>{
+const box=$("maint");box.hidden=false;
+document.querySelector(".notice").textContent="PSF services continue as usual. Call +250 788 123 300 or send us a question below.";
+if(st&&st.message)$("m-msg").textContent=st.message;
+const until=st&&st.until?new Date(st.until):null;
+if(until&&!isNaN(until)){
+const clock=$("m-clock");clock.hidden=false;
+const parts={h:clock.querySelector('[data-u="h"]'),m:clock.querySelector('[data-u="m"]'),s:clock.querySelector('[data-u="s"]')};
+$("m-back").textContent="Expected back at "+until.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Kigali"})+", "+until.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",timeZone:"Africa/Kigali"})+" (Kigali time).";
+const tick=()=>{let d=Math.max(0,Math.floor((until-Date.now())/1000));
+parts.h.textContent=String(Math.floor(d/3600)).padStart(2,"0");parts.m.textContent=String(Math.floor(d%3600/60)).padStart(2,"0");parts.s.textContent=String(d%60).padStart(2,"0");
+if(d===0)$("m-back").textContent="Finishing up. This page reloads by itself as soon as the website is back."};
+tick();setInterval(tick,1000);
+}else{$("m-back").textContent="We will be back shortly. This page reloads by itself as soon as the website is back."}
+pollBack();
+};
+const renderSlides=(items)=>{
+const list=(items||[]).filter(b=>b&&b.image).slice(0,3);if(!list.length)return;
+const slider=$("slider"),dots=$("dots");const nodes=[];
+list.forEach((b,i)=>{
+const a=el(b.link?"a":"div","slide"+(i===0?" on":""));if(b.link){a.href=b.link;if(/^https?:/.test(b.link)){a.target="_blank";a.rel="noopener"}}
+a.setAttribute("aria-roledescription","slide");a.setAttribute("aria-label",(i+1)+" of "+list.length);
+const img=el("img");img.src=b.image;img.alt=b.alt||"";img.loading=i?"lazy":"eager";a.append(img);
+const cap=el("div","cap");if(b.title)cap.append(el("h2",null,b.title));if(b.subtitle)cap.append(el("p",null,b.subtitle));a.append(cap);
+slider.insertBefore(a,dots);nodes.push(a);
+const d=el("button");d.type="button";d.setAttribute("aria-label","Highlight "+(i+1));d.setAttribute("aria-current",i===0?"true":"false");d.addEventListener("click",()=>go(i,true));dots.append(d);
+});
+if(list.length<2)dots.hidden=true;
+let cur=0,timer=null;const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function go(i,user){nodes[cur].classList.remove("on");dots.children[cur].setAttribute("aria-current","false");cur=(i+nodes.length)%nodes.length;nodes[cur].classList.add("on");dots.children[cur].setAttribute("aria-current","true");if(user)restart()}
+const restart=()=>{clearInterval(timer);if(nodes.length>1&&!reduce)timer=setInterval(()=>go(cur+1),6000)};
+slider.addEventListener("mouseenter",()=>clearInterval(timer));slider.addEventListener("mouseleave",restart);
+restart();$("slides").hidden=false;$("expos").hidden=true;
+};
+const renderNews=(items,social)=>{
+const links=Object.assign({},SOCIAL,social||{});const primary=links.x;
+const list=(items||[]).slice(0,6);
+if(list.length){const grid=$("news-grid");
+list.forEach(n=>{const a=el("a","card");a.href=n.link||primary;a.target="_blank";a.rel="noopener";
+if(n.image){const img=el("img");img.src=n.image;img.alt="";img.loading="lazy";a.append(img)}
+const b=el("div","body");if(n.date){const t=el("time",null,new Date(n.date).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}));t.dateTime=n.date;b.append(t)}
+b.append(el("h3",null,n.title||""));if(n.summary)b.append(el("p",null,n.summary));b.append(el("span","more","Follow the story on social media →"));a.append(b);grid.append(a)});}
+const f=$("follow");Object.keys(LABEL).forEach(k=>{if(!links[k])return;const a=el("a",null,"PSF on "+LABEL[k]);a.href=links[k];a.target="_blank";a.rel="noopener";f.append(a)});
+$("news").hidden=false;
+};
+Promise.all([getJSON("/_maint/state.json"),getJSON("/_maint/snapshot.json")]).then(async([st,snap])=>{
+if(st&&st.active)showMaint(st);
+else{try{const r=await fetch(location.pathname,{method:"HEAD",cache:"no-store"});if(r.status===502||r.status===504)showMaint(null)}catch{}}
+if(snap){renderSlides(snap.banners);renderNews(snap.articles,snap.social)}
+});
 
 const form=document.getElementById("inquiry"),out=document.getElementById("q-msg-out"),btn=form.querySelector("button"),topic=form.topic,t0=Date.now();
 document.querySelectorAll("[data-topic]").forEach(a=>a.addEventListener("click",()=>{topic.value=a.dataset.topic}));

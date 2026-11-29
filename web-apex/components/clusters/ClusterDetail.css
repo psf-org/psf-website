@@ -7,11 +7,11 @@
 .cluster-hero__media { position: absolute; inset: 0; background: var(--accent); }
 .cluster-hero__media-fallback {
   position: absolute; inset: 0;
-  background: linear-gradient(135deg, var(--accent), var(--psf-green-deep));
+  background: var(--psf-green-deep);
 }
 .cluster-hero__overlay {
   position: absolute; inset: 0;
-  background: linear-gradient(135deg, rgba(15,81,50,0.78), rgba(15,81,50,0.45));
+  background: rgba(14, 81, 40, 0.72);
 }
 .cluster-hero__content { position: relative; z-index: 2; padding: var(--s-8) 0; }
 

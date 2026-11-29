@@ -1,12 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useShowRw } from "./RwFields";
 import dynamic from "next/dynamic";
 import "@uiw/react-md-editor/markdown-editor.css";
-import "@uiw/react-markdown-preview/markdown.css";
+import "./prose.css";
 
 // MDEditor accesses window/navigator, so it must be client-side only
 const MDEditor = dynamic(() => import("@uiw/react-md-editor"), { ssr: false });
+
+// The preview uses the public site's prose style (prose.css is the same file in web-apex),
+// and, like the public site, ignores raw HTML.
+const notRaw = (p) => (Array.isArray(p) ? p[0] : p)?.name !== "rehypeRaw";
+export const PREVIEW = {
+  className: "psf-prose",
+  skipHtml: true,
+  pluginsFilter: (type, plugins) => (type === "rehype" ? plugins.filter(notRaw) : plugins),
+};
+
+/** One Markdown field (single language) with the same live preview as the public page. */
+export function MarkdownField({ value, onChange, height = 320, placeholder = "" }) {
+  return (
+    <div data-color-mode="light" className="psf-md-field">
+      <MDEditor
+        value={value || ""}
+        onChange={(v) => onChange(v ?? "")}
+        height={height}
+        preview="live"
+        previewOptions={PREVIEW}
+        textareaProps={{ placeholder }}
+      />
+    </div>
+  );
+}
 
 export default function MarkdownEditor({
   values, // { en: "", rw: "", fr: "" }
@@ -16,6 +42,8 @@ export default function MarkdownEditor({
   minHeight = 360,
 }) {
   const [activeLang, setActiveLang] = useState("en");
+  const [showRw] = useShowRw();
+  useEffect(() => { if (!showRw && activeLang === "rw") setActiveLang("en"); }, [showRw, activeLang]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState(null);
 
@@ -76,6 +104,7 @@ export default function MarkdownEditor({
           <button
             key={code}
             type="button"
+            data-lang={code}
             className={`psf-md-editor__tab ${activeLang === code ? "psf-md-editor__tab--active" : ""}`}
             onClick={() => setActiveLang(code)}
           >
@@ -100,14 +129,16 @@ export default function MarkdownEditor({
         {["en", "rw", "fr"].map((code) => (
           <div
             key={code}
+            data-lang={code}
             style={{ display: activeLang === code ? "block" : "none" }}
           >
             <MDEditor
               value={values?.[code] || ""}
               onChange={(val) => setLang(code, val)}
               height={minHeight}
-              preview="edit"
-              extraCommands={[imageUploadCommand]}
+              preview="live"
+              previewOptions={PREVIEW}
+              extraCommands={uploadImage ? [imageUploadCommand] : undefined}
             />
           </div>
         ))}

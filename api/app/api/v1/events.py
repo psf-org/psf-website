@@ -29,6 +29,7 @@ from app.services.events import (
     list_public_events,
     get_public_event_by_slug,
 )
+from app.schemas.events import EventSeriesIn
 from app.services.images import process_image, ImageException, ALLOWED_MIME
 from app.services.rbac import get_user_privileges
 
@@ -60,6 +61,26 @@ async def list_view(
         size=size,
         pages=(total + size - 1) // size if total else 0,
     )
+
+
+@router.get("/event-series")
+async def series_admin_list(apex_db: AsyncSession = Depends(get_apex_db), actor: Account = Depends(get_current_user)):
+    from app.services.event_series import list_series
+    return {"items": await list_series(apex_db, public_only=False)}
+
+
+@router.post("/event-series", status_code=201)
+async def series_create(payload: EventSeriesIn, apex_db: AsyncSession = Depends(get_apex_db),
+                        actor: Account = Depends(require_privilege("post_create"))):
+    from app.services.event_series import save_series, series_dict
+    return series_dict(await save_series(apex_db, payload.model_dump()))
+
+
+@router.put("/event-series/{key}")
+async def series_update(key: str, payload: EventSeriesIn, apex_db: AsyncSession = Depends(get_apex_db),
+                        actor: Account = Depends(require_privilege("post_edit"))):
+    from app.services.event_series import save_series, series_dict
+    return series_dict(await save_series(apex_db, payload.model_dump(), key=key))
 
 
 @router.get("/events/{event_id}", response_model=EventDetail)

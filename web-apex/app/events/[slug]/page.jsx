@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { shareMeta } from "@/lib/seo";
 import Image from "next/image";
 import { api } from "@/lib/api";
 import PageHero from "@/components/common/PageHero";
@@ -9,30 +10,27 @@ import Button from "@/components/common/Button";
 import Icon from "@/components/common/Icon";
 import ContentArticle from "@/components/common/ContentArticle";
 import { resolveMediaUrl, resolveMarkdownMedia } from "@/lib/media";
+import { eventWhen, eventPhase } from "@/lib/event-dates";
+
+const TYPE_LABEL = { exhibition: "Exhibition", ritf_expo: "RITF Expo", gbf: "Business forum", forum: "Business forum", conference: "Conference",
+  workshop: "Workshop", webinar: "Webinar", meeting: "Meeting", trade_mission: "Trade mission", ceremony: "Ceremony", other: "Event" };
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   try {
     const ev = await api.event(slug);
-    return {
+    return shareMeta({
       title: ev.title_en || ev.title,
-      description: ev.subtitle_en || ev.subtitle || undefined,
-    };
+      description: ev.subtitle_en || ev.subtitle || ev.description_en,
+      image: ev.cover_image_path,
+      path: `/events/${slug}`,
+      type: "article",
+    });
   } catch {
     return { title: "Event" };
   }
 }
 
-function formatDate(iso) {
-  if (!iso) return "TBA";
-  const d = new Date(iso);
-  return d.toLocaleString("en-US", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
 
 function isUsable(p) {
   return (
@@ -56,19 +54,18 @@ export default async function EventDetailPage({ params }) {
   // Field fallbacks — works whether schema outputs starts_at or start_at, etc.
   const title = ev.title_en || ev.title || "Event";
   const subtitle = ev.subtitle_en || ev.subtitle || null;
-  const startsAt = ev.starts_at || ev.start_at || null;
-  const endsAt = ev.ends_at || ev.end_at || null;
   const venue = ev.location_name || ev.venue || null;
   const address = ev.location_address || ev.address || null;
   const cover = resolveMediaUrl(ev.cover_image_path);
   const description = ev.description_en || ev.description || "";
   const registrationUrl = ev.registration_url || null;
+  const posters = ev.event_id ? (await api.eventPosters(ev.event_id).catch(() => ({ items: [] }))).items || [] : [];
 
   return (
     <>
       <PageHero
         title={title}
-        kicker={ev.event_type || "Event"}
+        kicker={eventPhase(ev) === "ongoing" ? "Happening now" : TYPE_LABEL[ev.event_type] || "Event"}
         subtitle={subtitle}
         breadcrumb={[{ label: "Events", href: "/events" }, { label: title }]}
       />
@@ -142,7 +139,7 @@ export default async function EventDetailPage({ params }) {
                       marginBottom: 4,
                     }}
                   >
-                    STARTS
+                    WHEN
                   </div>
                   <div
                     style={{
@@ -154,32 +151,16 @@ export default async function EventDetailPage({ params }) {
                     }}
                   >
                     <Icon name="calendar" size={16} color="#047857" />
-                    <span>{formatDate(startsAt)}</span>
+                    <span>{eventWhen(ev)}</span>
                   </div>
                 </div>
 
-                {endsAt && (
+                {ev.organisers && (
                   <div>
-                    <div
-                      style={{
-                        fontSize: 12,
-                        color: "var(--psf-ink-500)",
-                        marginBottom: 4,
-                      }}
-                    >
-                      ENDS
-                    </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 8,
-                        fontSize: 14,
-                        color: "var(--psf-ink-900)",
-                      }}
-                    >
-                      <Icon name="clock" size={16} color="#047857" />
-                      <span>{formatDate(endsAt)}</span>
+                    <div style={{ fontSize: 12, color: "var(--psf-ink-500)", marginBottom: 4 }}>ORGANISED BY</div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: "var(--psf-ink-900)" }}>
+                      <Icon name="users" size={16} color="#047857" />
+                      <span>{ev.organisers}</span>
                     </div>
                   </div>
                 )}
@@ -239,6 +220,16 @@ export default async function EventDetailPage({ params }) {
                   >
                     Register
                   </Button>
+                </div>
+              )}
+              {posters.length > 0 && (
+                <div style={{ marginTop: "var(--s-5)", paddingTop: "var(--s-4)", borderTop: "1px solid var(--psf-ink-100)", display: "grid", gap: 8 }}>
+                  <div style={{ fontSize: 12, color: "var(--psf-ink-500)" }}>POSTER</div>
+                  {posters.map((p) => (
+                    <a key={p.slug} href={`/posters/${p.slug}`} style={{ display: "inline-flex", alignItems: "center", gap: 8, fontWeight: 600, color: "var(--psf-green-700)" }}>
+                      <Icon name="download" size={16} /> {p.title} — view and download
+                    </a>
+                  ))}
                 </div>
               )}
             </aside>

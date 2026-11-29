@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import String, Text, DateTime, BigInteger
+from sqlalchemy import BigInteger, Boolean, DateTime, Float, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 from app.db.apex_base import ApexBase
 
@@ -23,3 +23,10 @@ class AiInquiry(ApexBase):
         DateTime(timezone=True), nullable=False
     )
     answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    auto_answer: Mapped[str | None] = mapped_column(Text)
+    answer_source: Mapped[str | None] = mapped_column(String(12))
+    confidence: Mapped[float | None] = mapped_column(Float)
+    topic: Mapped[str | None] = mapped_column(String(30))
+    is_reusable: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    answered_by_user_id: Mapped[int | None] = mapped_column(BigInteger)
+    answered_by_name_cached: Mapped[str | None] = mapped_column(String(300))

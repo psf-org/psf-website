@@ -1,16 +1,10 @@
 .container {
   width: 100%;
-  max-width: min(var(--container-width, 1120px), 100%);
-  margin: 0 auto;
-  padding-left: var(--container-padding-x);
-  padding-right: var(--container-padding-x);
-  box-sizing: border-box;
+  max-width: var(--container-width);
+  margin-inline: auto;
+  padding-inline: var(--container-padding-x);
 }
-.container--wide { max-width: min(var(--container-wide, 1280px), 100%); }
-
-@media (min-width: 768px) {
-  .container { padding-left: var(--container-padding-x-md); padding-right: var(--container-padding-x-md); }
-}
-@media (min-width: 1024px) {
-  .container { padding-left: var(--container-padding-x-lg); padding-right: var(--container-padding-x-lg); }
-}
+.container--wide { max-width: var(--container-wide); }
+.container--narrow { max-width: 760px; }
+.container .container { padding-inline: 0; max-width: none; }
+.container--narrow .container { max-width: none; }

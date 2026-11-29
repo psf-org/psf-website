@@ -48,9 +48,7 @@ export default function ConnectRegisterPage() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    fetch(
-      `${(SITE.apiBase || "").replace(/\/$/, "")}/api/v1/public/connect/sectors`,
-    )
+    fetch("/api/v1/public/connect/sectors")
       .then((r) => r.json())
       .then((d) => setSectors(Array.isArray(d) ? d : []))
       .catch(() => setSectors([]));
@@ -119,7 +117,7 @@ export default function ConnectRegisterPage() {
             <div className="ct-done__link">
               <span>Your private management link — save it:</span>
               <code>
-                {SITE.siteUrl || ""}
+                {SITE.url}
                 {result.manage_url}
               </code>
             </div>

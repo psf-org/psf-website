@@ -16,10 +16,6 @@ async def health():
 async def health_db():
     accounts, apex = await ping(accounts_engine), await ping(apex_engine)
     ok = accounts and apex
-    body = {
-        "status": "ok" if ok else "degraded",
-        "db": "reachable" if accounts else "unreachable",
-        "apex": "reachable" if apex else "unreachable",
-        "value": 1 if ok else 0,
-    }
+    body = {"status": "ok" if ok else "degraded", "db": "reachable" if accounts else "unreachable",
+            "apex": "reachable" if apex else "unreachable", "value": 1 if ok else 0}
     return JSONResponse(status_code=200 if ok else 503, content=body)

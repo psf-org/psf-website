@@ -7,7 +7,7 @@ export default function robots() {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/", "/_next/", "/admin/"],
+        disallow: ["/api/", "/_next/", "/admin/", "/trade-missions/invite/", "/verify/"],
       },
     ],
     sitemap: `${base}/sitemap.xml`,

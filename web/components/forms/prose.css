@@ -1,0 +1,58 @@
+/* PSF prose: how Markdown content looks. The SAME file is used by the admin editor preview
+   (web/components/forms/prose.css ↔ web-apex/components/common/prose.css), so what editors see is what visitors get.
+   Colours fall back to fixed values when the page has no PSF tokens. */
+.psf-prose {
+  --pr-ink: var(--psf-ink-700, #3a443d);
+  --pr-head: var(--psf-ink-900, #161d19);
+  --pr-accent: var(--psf-green-700, #0e5128);
+  --pr-accent-soft: var(--psf-green-50, #eaf6ee);
+  --pr-mark: var(--psf-orange, #ee7f24);
+  --pr-rule: var(--rule, #d9dfd8);
+  --pr-code: var(--psf-ink-100, #eef1ed);
+  color: var(--pr-ink);
+  font-size: 17px;
+  line-height: 1.7;
+  max-width: 72ch;
+  overflow-wrap: break-word;
+}
+.psf-prose > :first-child { margin-top: 0; }
+.psf-prose h1, .psf-prose h2, .psf-prose h3, .psf-prose h4 {
+  color: var(--pr-head);
+  font-family: var(--font-display, inherit);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  margin: 1.8em 0 0.6em;
+  scroll-margin-top: 96px;
+}
+.psf-prose h1 { font-size: 2em; }
+.psf-prose h2 { font-size: 1.55em; padding-bottom: 0.3em; border-bottom: 1px solid var(--pr-rule); }
+.psf-prose h3 { font-size: 1.25em; }
+.psf-prose h4 { font-size: 1.05em; font-family: inherit; }
+.psf-prose p, .psf-prose ul, .psf-prose ol, .psf-prose table, .psf-prose blockquote, .psf-prose pre { margin: 0 0 1.1em; }
+.psf-prose ul, .psf-prose ol { padding-left: 1.4em; }
+.psf-prose ul { list-style: none; }
+.psf-prose ul > li { position: relative; }
+.psf-prose ul > li::before {
+  content: ""; position: absolute; left: -1.05em; top: 0.68em;
+  border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 7px solid var(--pr-mark);
+}
+.psf-prose ol { list-style: decimal; }
+.psf-prose ol > li::marker { color: var(--pr-accent); font-weight: 700; }
+.psf-prose li { margin-bottom: 0.4em; }
+.psf-prose li > ul, .psf-prose li > ol { margin: 0.4em 0 0; }
+.psf-prose a { color: var(--pr-accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.psf-prose a:hover { text-decoration-thickness: 2px; }
+.psf-prose strong { color: var(--pr-head); font-weight: 700; }
+.psf-prose.psf-prose blockquote { border-left: 4px solid var(--pr-mark); background: var(--pr-accent-soft); padding: 0.8em 1.1em; color: var(--pr-head); border-radius: 0 6px 6px 0; }
+.psf-prose blockquote > :last-child { margin-bottom: 0; }
+.psf-prose code { background: var(--pr-code); padding: 0.1em 0.35em; border-radius: 4px; font-size: 0.9em; font-family: var(--font-mono, ui-monospace, monospace); }
+.psf-prose pre { background: var(--pr-head); color: #f1f3ef; padding: 1em; border-radius: 6px; overflow-x: auto; }
+.psf-prose pre code { background: none; padding: 0; color: inherit; }
+.psf-prose img { display: block; max-width: 100%; height: auto; border-radius: 6px; margin: 1.4em 0; }
+.psf-prose hr { border: 0; border-top: 1px solid var(--pr-rule); margin: 2em 0; }
+.psf-prose table { width: 100%; border-collapse: collapse; font-size: 0.95em; display: block; overflow-x: auto; }
+.psf-prose th, .psf-prose td { padding: 0.55em 0.8em; border: 1px solid var(--pr-rule); text-align: left; vertical-align: top; }
+.psf-prose th { background: var(--pr-accent-soft); color: var(--pr-head); font-weight: 700; }
+.psf-prose input[type="checkbox"] { margin-right: 0.4em; accent-color: var(--pr-accent); }
+.psf-prose del { color: var(--psf-ink-500, #6f7b72); }
+@media (max-width: 640px) { .psf-prose { font-size: 16px; } }

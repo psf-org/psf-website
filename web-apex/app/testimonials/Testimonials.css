@@ -11,9 +11,10 @@
 .tst-empty { text-align: center; padding: 64px 24px; color: #64748b; }
 .tst-empty p { margin-top: 10px; }
 .tst-empty__hint a { color: #047857; font-weight: 600; }
-.tst-cta { margin-top: 48px; text-align: center; background: linear-gradient(120deg, #0f5132, #047857); color: #fff; border-radius: 18px; padding: 40px 24px; }
+.tst-cta { margin-top: 48px; text-align: center; background: var(--psf-green-deep); color: #fff; border-radius: var(--radius-lg); padding: 40px 24px; }
 .tst-cta h3 { font-size: 22px; font-weight: 800; margin: 0 0 8px; }
 .tst-cta p { color: rgba(255,255,255,.85); margin: 0 0 24px; }
 .tst-cta__btn { display: inline-flex; align-items: center; gap: 8px; background: #f97316; color: #fff; padding: 12px 24px; border-radius: 10px; font-weight: 700; }
 .tst-cta__btn:hover { background: #ea580c; color: #fff; }
 @media (max-width: 600px) { .tst-grid { grid-template-columns: 1fr; } }
+.tst-card__stars { display: flex; gap: 2px; margin-bottom: 8px; }

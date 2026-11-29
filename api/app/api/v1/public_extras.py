@@ -82,20 +82,15 @@ async def public_track_view(
     request: Request,
     apex_db: AsyncSession = Depends(get_apex_db),
 ):
-    # Country from CDN header if present (Cloudflare CF-IPCountry, etc.).
-    # Falls back to None — never block tracking on geo lookup.
-    country = (
-        request.headers.get("cf-ipcountry")
-        or request.headers.get("x-country-code")
-        or None
-    )
-    await track_view(
+    if request.headers.get("purpose") == "prefetch" or request.headers.get("sec-purpose", "").startswith("prefetch"):
+        return TrackViewResponse(ok=True, counted=False)
+    counted = await track_view(
         apex_db,
         path=payload.path,
-        session_id=payload.session_id,
         referrer=payload.referrer,
         language=payload.language,
         user_agent=request.headers.get("user-agent"),
-        country_code=country,
+        ip=get_client_ip(request),
+        country_code=request.headers.get("cf-ipcountry") or request.headers.get("x-country-code"),
     )
-    return TrackViewResponse(ok=True)
+    return TrackViewResponse(ok=True, counted=counted)

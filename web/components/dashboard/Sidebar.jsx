@@ -1,92 +1,78 @@
 "use client";
-import { useLookups } from "@/lib/lookups/useLookups";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth/context";
-import { navigationSections, filterSections } from "@/lib/dashboard/navigation";
+import { matchItem, useMenu } from "@/lib/dashboard/menu";
+import { Photo } from "@/components/ui/kit";
+import Icon from "@/components/ui/Icon";
 
-function userInitials(user) {
-  if (!user) return "?";
-  const f = (user.firstname || "")[0] || "";
-  const l = (user.lastname || "")[0] || "";
-  return (f + l).toUpperCase() || "?";
-}
-
-export default function Sidebar({ isOpen, onClose }) {
+export default function Sidebar({ isOpen, onClose, onExpand }) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
-  const sections = filterSections(navigationSections, user);
-  const { roleName, departmentName } = useLookups();
+  const { groups, flat } = useMenu();
+  const active = matchItem(flat, pathname);
+  const [open, setOpen] = useState(null);
+
+  useEffect(() => {
+    if (active) setOpen(active.groupKey);
+  }, [active?.groupKey]);
+
+  const toggle = (key) => {
+    onExpand?.();
+    setOpen((cur) => (cur === key ? null : key));
+  };
 
   return (
     <>
-      <div
-        className={`psf-sidebar__backdrop ${isOpen ? "psf-sidebar__backdrop--open" : ""}`}
-        onClick={onClose}
-        aria-hidden="true"
-      />
-      <aside
-        className={`psf-sidebar ${isOpen ? "psf-sidebar--open" : ""}`}
-        aria-label="Primary navigation"
-      >
-        <div className="psf-sidebar__brand">
-          <span className="psf-sidebar__brand-mark">PSF</span>
-          <span className="psf-sidebar__brand-sub">Accounts</span>
-        </div>
+      <div className={`psf-sidebar__backdrop ${isOpen ? "psf-sidebar__backdrop--open" : ""}`} onClick={onClose} aria-hidden="true" />
+      <aside className={`psf-sidebar ${isOpen ? "psf-sidebar--open" : ""}`} aria-label="Main menu">
+        <Link href="/dashboard" className="psf-sidebar__brand" onClick={onClose}>
+          <span className="psf-sidebar__logo"><img src="/logo/logo-icon.png" alt="" /></span>
+          <span className="psf-sidebar__brand-text"><strong>PSF Accounts</strong><span>Private Sector Federation</span></span>
+        </Link>
 
-        {user && (
-          <div className="psf-sidebar__user">
-            <div className="psf-sidebar__avatar" aria-hidden="true">
-              {userInitials(user)}
-            </div>
-            <div className="psf-sidebar__user-meta">
-              <div className="psf-sidebar__user-name">{user.full_name}</div>
-              <div className="psf-sidebar__user-role">
-                {roleName(user.role_code)} ·{" "}
-                {departmentName(user.department_code)}
-              </div>
-            </div>
-          </div>
-        )}
-
-        <nav className="psf-sidebar__nav" aria-label="Sections">
-          {sections.map((section, si) => (
-            <div
-              key={section.title || `section-${si}`}
-              className="psf-sidebar__section"
-            >
-              <div className="psf-sidebar__section-title">{section.title}</div>
-              <ul className="psf-sidebar__list">
-                {section.items.map((item, ii) => {
-                  const isActive =
-                    pathname === item.href ||
-                    pathname.startsWith(item.href + "/");
-                  return (
-                    <li key={item.href || `${section.title}-${ii}`}>
-                      <Link
-                        href={item.href}
-                        className={`psf-sidebar__link ${isActive ? "psf-sidebar__link--active" : ""}`}
-                        onClick={onClose}
-                      >
-                        {item.label}
+        <nav className="psf-sidebar__nav">
+          {groups.map((g) => {
+            const isOpenGroup = open === g.key;
+            const isActive = active?.groupKey === g.key;
+            return (
+              <div key={g.key} className={`psf-nav-group ${isOpenGroup ? "psf-nav-group--open" : ""} ${isActive ? "psf-nav-group--active" : ""}`}>
+                <button type="button" className="psf-nav-group__btn" onClick={() => toggle(g.key)} aria-expanded={isOpenGroup} title={g.label}>
+                  <Icon name={g.icon} className="psf-nav-group__icon" />
+                  <span className="psf-nav-group__label">{g.label}</span>
+                  <Icon name="chevron" className="psf-nav-group__chev" />
+                </button>
+                <div className="psf-nav-group__items">
+                  <div className="psf-nav-group__inner">
+                    {g.items.map((i) => (
+                      <Link key={i.key} href={i.href} onClick={onClose} aria-current={active?.key === i.key ? "page" : undefined}
+                        className={`psf-nav-link ${active?.key === i.key ? "psf-nav-link--active" : ""}`}>
+                        {i.label}
                       </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+                    ))}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </nav>
 
-        <div className="psf-sidebar__footer">
-          <button
-            type="button"
-            className="psf-sidebar__signout"
-            onClick={logout}
-          >
-            Sign out
-          </button>
-        </div>
+        {user && (
+          <div className="psf-sidebar__me">
+            <span className="psf-avatar">
+              <Photo src={user.profile_photo_path} name={user.full_name} />
+            </span>
+            <span className="psf-sidebar__me-text">
+              <strong>{user.full_name}</strong>
+              <span>{user.staff_code || user.email}</span>
+            </span>
+            <button type="button" className="psf-sidebar__signout" onClick={logout} title="Sign out" aria-label="Sign out">
+              <Icon name="logout" size={17} />
+            </button>
+          </div>
+        )}
       </aside>
     </>
   );

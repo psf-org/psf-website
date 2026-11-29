@@ -1,0 +1,7 @@
+.idc-print__bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: space-between; margin-bottom: 18px; }
+@media print {
+  .idc-print__bar { display: none !important; }
+  /* only the sheet is printed: no menu, no top bar */
+  .psf-shell__sidebar, .psf-shell__topbar, .psf-topbar, aside, header, nav, .psf-rw-notice { display: none !important; }
+  .psf-shell, .psf-shell__main, .psf-shell__body, main { display: block !important; margin: 0 !important; padding: 0 !important; width: auto !important; max-width: none !important; background: #fff !important; }
+}

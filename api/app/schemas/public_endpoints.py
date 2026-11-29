@@ -13,7 +13,8 @@ class PublicTestimonial(BaseModel):
     testimonial_id: int
     submitter_name: str
     submitter_organization: str | None
-    body: str  # display_text override OR original body
+    body: str
+    rating: int | None = None
     submitted_at: str
 
 

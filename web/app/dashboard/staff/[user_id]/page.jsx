@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useAuth } from "@/lib/auth/context";
+import { EducationPanel, HrRecordPanel } from "@/components/people/HrPanels";
 import {
   getStaffDetail,
   updateStaff,
@@ -498,6 +499,8 @@ export default function StaffEditPage() {
           </button>
         </div>
       </form>
+      <HrRecordPanel userId={user_id} />
+      <EducationPanel userId={user_id} />
     </div>
   );
 }

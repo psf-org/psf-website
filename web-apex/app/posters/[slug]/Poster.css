@@ -1,0 +1,12 @@
+.poster-view { width: 100%; max-width: var(--container-width); margin: 0 auto; padding: clamp(24px, 5vw, 56px) var(--container-padding-x); display: grid; gap: clamp(20px, 4vw, 48px); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 960px) { .poster-view { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); } .poster-view__side { position: sticky; top: 96px; } }
+.poster-view__art { width: 100%; aspect-ratio: 4 / 5; border-radius: 20px; overflow: hidden; box-shadow: var(--shadow-lg); user-select: none; -webkit-user-select: none; }
+.poster-view__side h1 { font-family: var(--font-display); font-size: clamp(28px, 4vw, 42px); line-height: 1.08; letter-spacing: -.02em; }
+.poster-view__sub { color: var(--psf-ink-600); font-size: 17px; margin-top: 10px; }
+.poster-view dl { display: grid; gap: 10px; margin: 20px 0; }
+.poster-view dl div { background: var(--psf-green-50); border-radius: 12px; padding: 10px 14px; }
+.poster-view dt { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--psf-ink-500); font-weight: 700; }
+.poster-view dd { font-weight: 700; }
+.poster-view__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.poster-view__actions .btn { display: inline-flex; align-items: center; gap: 8px; }
+.poster-view__rights { font-size: 13px; color: var(--psf-ink-500); margin-top: 18px; }

@@ -4,6 +4,7 @@ import { useLookups } from "@/lib/lookups/useLookups";
 import Link from "next/link";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useAuth } from "@/lib/auth/context";
+import { EducationPanel, JoinDateOnce, SigningKeyPanel } from "@/components/people/HrPanels";
 import {
   getMyProfile,
   updateMyProfile,
@@ -28,7 +29,7 @@ function fmtDate(d) {
 }
 
 export default function ProfilePage() {
-  const { accessToken } = useAuth();
+  const { accessToken, user } = useAuth();
   const { roleName, departmentName, positionName } = useLookups();
   const [profile, setProfile] = useState(null);
   const [form, setForm] = useState(null);
@@ -460,6 +461,9 @@ export default function ProfilePage() {
           </button>
         </div>
       </form>
+      {user && <JoinDateOnce userId={user.user_id} />}
+      {user && <EducationPanel userId={user.user_id} self />}
+      {user && <SigningKeyPanel />}
     </div>
   );
 }

@@ -48,15 +48,8 @@ def _atomic_write(directory: Path, name: str, data: bytes) -> None:
         raise
 
 
-def save_image(
-    file_bytes: bytes,
-    *,
-    kind: str,
-    max_width: int = 1920,
-    max_height: int = 1080,
-    quality: int = 85,
-    max_bytes: int | None = None,
-) -> tuple[str, int, int, int]:
+def save_image(file_bytes: bytes, *, kind: str, max_width: int = 1920, max_height: int = 1080,
+               quality: int = 85, max_bytes: int | None = None) -> tuple[str, int, int, int]:
     limit = max_bytes or settings.UPLOAD_MAX_IMAGE_MB * 1024 * 1024
     if not file_bytes:
         raise MediaError("Empty file")
@@ -72,12 +65,7 @@ def save_image(
         img = ImageOps.exif_transpose(img)
     except MediaError:
         raise
-    except (
-        UnidentifiedImageError,
-        Image.DecompressionBombError,
-        OSError,
-        SyntaxError,
-    ) as e:
+    except (UnidentifiedImageError, Image.DecompressionBombError, OSError, SyntaxError) as e:
         raise MediaError(f"Invalid image: {type(e).__name__}") from None
     if img.mode in ("RGBA", "LA", "P"):
         rgba = img.convert("RGBA")
@@ -95,9 +83,7 @@ def save_image(
     return f"/uploads/{kind}/{name}", img.width, img.height, len(data)
 
 
-def save_pdf(
-    file_bytes: bytes, *, kind: str, max_bytes: int | None = None
-) -> tuple[str, int]:
+def save_pdf(file_bytes: bytes, *, kind: str, max_bytes: int | None = None) -> tuple[str, int]:
     limit = max_bytes or settings.UPLOAD_MAX_PDF_MB * 1024 * 1024
     if len(file_bytes) > limit:
         raise MediaError(f"PDF too large (max {limit // 1024 // 1024} MB)")
@@ -111,10 +97,43 @@ def save_pdf(
 
 
 def save_avatar(file_bytes: bytes, user_id: int) -> tuple[str, int, int, int]:
-    return save_image(
-        file_bytes,
-        kind=f"avatars/{int(user_id)}",
-        max_width=512,
-        max_height=512,
-        max_bytes=5 * 1024 * 1024,
-    )
+    return save_image(file_bytes, kind=f"avatars/{int(user_id)}", max_width=512, max_height=512,
+                      max_bytes=5 * 1024 * 1024)
+
+
+def save_signature(file_bytes: bytes, *, kind: str = "cards/signatures") -> str:
+    """A handwritten signature for printed cards: the paper/white background becomes transparent, the ink is kept,
+    empty margins are cropped, and it is stored as PNG (max 900 x 300). Returns the /uploads/... path."""
+    if not file_bytes or len(file_bytes) > 5 * 1024 * 1024:
+        raise MediaError("Signature picture must be under 5 MB")
+    try:
+        with Image.open(io.BytesIO(file_bytes)) as probe:
+            fmt = probe.format
+            probe.verify()
+        if fmt not in _FORMATS:
+            raise MediaError("Only JPEG, PNG or WebP images are accepted")
+        img = ImageOps.exif_transpose(Image.open(io.BytesIO(file_bytes))).convert("RGBA")
+    except MediaError:
+        raise
+    except (UnidentifiedImageError, Image.DecompressionBombError, OSError, SyntaxError) as e:
+        raise MediaError(f"Invalid image: {type(e).__name__}") from None
+    img.thumbnail((1800, 1800), Image.Resampling.LANCZOS)
+    px = img.load()
+    w, h = img.size
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            light = (r + g + b) / 3
+            if light > 200:                      # paper → transparent, soft edge between 200 and 235
+                px[x, y] = (r, g, b, 0 if light > 235 else int(a * (235 - light) / 35))
+    box = img.getbbox()
+    if not box:
+        raise MediaError("No signature found in the picture (it looks empty)")
+    img = img.crop(box)
+    img.thumbnail((900, 300), Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    data = buf.getvalue()
+    name = f"{hashlib.sha256(data).hexdigest()[:16]}.png"
+    _atomic_write(_target_dir(kind), name, data)
+    return f"/uploads/{kind}/{name}"

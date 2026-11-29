@@ -50,17 +50,22 @@ async def fetch_stats_overview(db: AsyncSession) -> dict:
 # ----------------------------------------------------------------
 
 
+def _rating(meta: dict | None) -> int | None:
+    try:
+        r = int((meta or {}).get("rating"))
+    except (TypeError, ValueError):
+        return None
+    return r if 1 <= r <= 5 else None
+
+
 async def fetch_public_testimonials(db: AsyncSession, limit: int = 10) -> list[dict]:
     """Approved testimonials from inbox_messages."""
     rows = (
         (
             await db.execute(
                 select(InboxMessage)
-                .where(
-                    InboxMessage.is_testimonial_approved == True,  # noqa: E712
-                    InboxMessage.status == "resolved",
-                )
-                .order_by(InboxMessage.submitted_at.desc())
+                .where(InboxMessage.is_testimonial_approved.is_(True))
+                .order_by(InboxMessage.testimonial_approved_at.desc().nullslast(), InboxMessage.submitted_at.desc())
                 .limit(limit)
             )
         )
@@ -73,6 +78,7 @@ async def fetch_public_testimonials(db: AsyncSession, limit: int = 10) -> list[d
             "submitter_name": m.submitter_name,
             "submitter_organization": m.submitter_organization,
             "body": (m.testimonial_display_text or m.body)[:600],
+            "rating": _rating(m.extra_metadata),
             "submitted_at": m.submitted_at.isoformat() if m.submitted_at else "",
         }
         for m in rows

@@ -1,8 +1,7 @@
 "use client";
 
-import { SITE } from "@/config/site";
 
-const BASE = `${(SITE.apiBase || "").replace(/\/$/, "")}/api/v1/public/connect`;
+const BASE = "/api/v1/public/connect";
 
 async function req(path, options = {}) {
   const res = await fetch(`${BASE}${path}`, {

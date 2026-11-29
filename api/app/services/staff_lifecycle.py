@@ -11,6 +11,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select, update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.people import AccessChange
 from app.models import Account, EmploymentTimeline, Session as SessionModel
 from app.services.timeline_text import friendly_note
 
@@ -184,6 +185,9 @@ async def rotate_staff(
 
     acc.position_code = new_pos
     acc.department_code = new_dept
+    if new_role != acc.role_code:
+        db.add(AccessChange(user_id=acc.user_id, actor_user_id=actor_id, action="role_changed",
+                            old_value=acc.role_code, new_value=new_role, reason="Staff rotation"))
     acc.role_code = new_role
     acc.updated_at = _now()
 

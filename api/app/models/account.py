@@ -1,6 +1,7 @@
 from datetime import datetime, date, timezone
 
 from sqlalchemy import (
+    FetchedValue,
     String,
     Boolean,
     DateTime,
@@ -78,6 +79,13 @@ class Account(Base):
     biography: Mapped[str] = mapped_column(Text, nullable=False, default="")
     profile_photo_path: Mapped[str | None] = mapped_column(String(500))
     join_date: Mapped[date | None] = mapped_column(Date)
+    staff_code: Mapped[str] = mapped_column(String(10), unique=True, server_default=FetchedValue())
+    reports_to_user_id: Mapped[int | None] = mapped_column(ForeignKey("accounts.user_id", ondelete="SET NULL"))
+    employment_type: Mapped[str | None] = mapped_column(String(20))
+    contract_end_date: Mapped[date | None] = mapped_column(Date)
+    work_location: Mapped[str | None] = mapped_column(String(120))
+    work_province: Mapped[str | None] = mapped_column(String(30))
+    work_district: Mapped[str | None] = mapped_column(String(40))
 
     # Visibility / discoverability
     is_public_visible: Mapped[bool] = mapped_column(

@@ -1,4 +1,7 @@
 import { SITE } from "./site";
+import { publishedCategories } from "./membership";
+
+// Items with `portal: "<key>"` only show when that portal is live (config/site.js → portals).
 
 // Top nav. Order is changeable here; sub-menus render as mega menus on desktop,
 // accordion on mobile. `external: true` means link opens in new tab and renders
@@ -15,11 +18,10 @@ export const TOP_NAV = [
         title: "About PSF",
         items: [
           { label: "Background", href: "/about/background" },
-          { label: "PSF 25", href: "/about/psf-25" },
           { label: "Strategies", href: "/about/strategies" },
           { label: "Mission & Values", href: "/about/mission-values" },
           { label: "Business in Rwanda", href: "/about/business-in-rwanda" },
-          { label: "Subsidiary Sites", href: "/about/subsidiary-sites" },
+          { label: "PSF websites", href: "/about/subsidiary-sites" },
           { label: "FAQ", href: "/about/faq" },
         ],
       },
@@ -36,11 +38,10 @@ export const TOP_NAV = [
     columns: [
       {
         title: "Membership Categories",
+        // Follows config/membership.js: a category appears here once it is published there.
         items: [
-          { label: "Golden Circle", href: "/membership/golden-circle" },
-          { label: "Indashyikirwa", href: "/membership/indashyikirwa" },
-          { label: "Ordinary", href: "/membership/ordinary" },
-          { label: "Junior Giants", href: "/membership/junior-giants" },
+          ...publishedCategories().map(([slug, m]) => ({ label: m.title, href: `/membership/${slug}` })),
+          { label: "How to apply", href: "/membership#how-to-apply" },
         ],
       },
     ],
@@ -54,11 +55,11 @@ export const TOP_NAV = [
     labelKey: "nav.events",
     columns: [
       {
-        title: "Flagship Events",
+        title: "Events",
         items: [
           { label: "Exhibitions", href: "/events/exhibitions" },
           { label: "RITF Expo", href: "/events/ritf-expo" },
-          { label: "GBF", href: "/events/gbf" },
+          { label: "Business forums", href: "/events/forums" },
           { label: "Calendar", href: "/events/calendar" },
           { label: "Trade Missions", href: "/trade-missions" },
         ],
@@ -92,6 +93,7 @@ export const TOP_NAV = [
           { label: "Articles & Press", href: "/publications" },
           { label: "Newsletters", href: "/newsletters" },
           { label: "Gallery", href: "/gallery" },
+          { label: "Success stories", href: "/stories" },
           { label: "Testimonials", href: "/testimonials" },
         ],
       },
@@ -106,9 +108,11 @@ export const TOP_NAV = [
       {
         title: "Booking & Register",
         items: [
-          { label: "Become a Member", href: SITE.membersUrl, external: true },
-          { label: "Book Expo Stand", href: SITE.bookingUrl, external: true },
+          { label: "Become a Member", href: SITE.portals.members.url, external: true, portal: "members" },
+          { label: "Book Expo Stand", href: SITE.portals.booking.url, external: true, portal: "booking" },
+          { label: "Business Portal", href: SITE.portals.business.url, external: true, portal: "business" },
           { label: "Business Connect", href: "/connect" },
+          { label: "Membership categories", href: "/membership" },
         ],
       },
     ],
@@ -138,23 +142,18 @@ export const FOOTER = {
     title: "PSF Links",
     items: [
       { label: "Press Releases", href: "/publications", external: false },
-      {
-        label: "Business Portal",
-        href: "https://business.psf.org.rw",
-        external: true,
-      },
-      {
-        label: "Book Expo Stand",
-        href: "https://booking.psf.org.rw",
-        external: true,
-      },
+      { label: "Financing Gateway", href: "https://financing.psf.org.rw", external: true },
+      { label: "Imanzi Business Institute (IBI)", href: "https://www.ibi.org.rw/", external: true },
+      { label: "Book Expo Stand", href: SITE.portals.booking.url, external: true, portal: "booking" },
       { label: "BRC Site", href: "https://brc.psf.org.rw", external: true },
-      { label: "Membership", href: "/membership", external: false },
-      {
-        label: "Staff Leave MIS",
-        href: "https://leave.psf.org.rw",
-        external: true,
-      },
+      { label: "Success Stories", href: "/stories", external: false },
     ],
   },
 };
+
+const isLive = (item) => !item.portal || SITE.portals[item.portal]?.live;
+
+/** Menus with links to portals that are not live yet removed. */
+export const visibleNav = (nav = TOP_NAV) =>
+  nav.map((top) => (top.columns ? { ...top, columns: top.columns.map((c) => ({ ...c, items: c.items.filter(isLive) })) } : top));
+export const visibleItems = (items = []) => items.filter(isLive);

@@ -1,80 +1,116 @@
-from datetime import datetime, timezone
+import secrets
+from datetime import date, datetime, timezone
+
 from fastapi import HTTPException
-from sqlalchemy import select, func
+from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import TradeMission, TradeMissionRegistration
 
+PUBLIC_STATUSES = ("open", "closed", "completed")
+REGISTRATION_STATUSES = ("open",)
 
-def _now():
+
+def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def new_share_token() -> str:
+    return secrets.token_urlsafe(24)
+
+
+def _not_found() -> HTTPException:
+    return HTTPException(status_code=404, detail="Trade mission not found")
+
+
+def accepts_registrations(m: TradeMission, today: date | None = None) -> bool:
+    today = today or date.today()
+    if m.status not in REGISTRATION_STATUSES or m.registration_url:
+        return False
+    return not (m.registration_deadline and today > m.registration_deadline)
+
+
 async def get_mission(db: AsyncSession, mission_id: int) -> TradeMission:
-    m = (
-        await db.execute(
-            select(TradeMission).where(TradeMission.mission_id == mission_id)
-        )
-    ).scalar_one_or_none()
+    m = await db.get(TradeMission, mission_id)
     if m is None:
-        raise HTTPException(status_code=404, detail="Trade mission not found")
+        raise _not_found()
     return m
 
 
-async def get_mission_by_slug(db: AsyncSession, slug: str) -> TradeMission:
-    m = (
-        await db.execute(select(TradeMission).where(TradeMission.slug == slug))
-    ).scalar_one_or_none()
+async def get_public_by_slug(db: AsyncSession, slug: str) -> TradeMission:
+    m = (await db.execute(select(TradeMission).where(
+        TradeMission.slug == slug,
+        TradeMission.visibility == "public",
+        TradeMission.status.in_(PUBLIC_STATUSES),
+    ))).scalar_one_or_none()
     if m is None:
-        raise HTTPException(status_code=404, detail="Trade mission not found")
+        raise _not_found()
     return m
+
+
+async def get_by_share_token(db: AsyncSession, token: str) -> TradeMission:
+    if not 16 <= len(token) <= 64:
+        raise _not_found()
+    m = (await db.execute(select(TradeMission).where(
+        TradeMission.share_token == token,
+        TradeMission.visibility.in_(("public", "link")),
+        TradeMission.status.in_(PUBLIC_STATUSES),
+    ))).scalar_one_or_none()
+    if m is None:
+        raise _not_found()
+    return m
+
+
+async def registration_counts(db: AsyncSession) -> dict[int, int]:
+    rows = (await db.execute(
+        select(TradeMissionRegistration.mission_id, func.count())
+        .where(TradeMissionRegistration.status != "cancelled")
+        .group_by(TradeMissionRegistration.mission_id)
+    )).all()
+    return {mid: n for mid, n in rows}
 
 
 async def list_admin(db: AsyncSession) -> list[TradeMission]:
-    return (
-        (
-            await db.execute(
-                select(TradeMission).order_by(TradeMission.departure_date.desc())
-            )
-        )
-        .scalars()
-        .all()
-    )
+    return list((await db.execute(select(TradeMission).order_by(TradeMission.departure_date.desc()))).scalars())
 
 
-async def list_public(
-    db: AsyncSession, *, status: str | None = None
-) -> list[TradeMission]:
-    q = select(TradeMission).where(
-        TradeMission.is_publicly_visible == True,
-        TradeMission.status.in_(["open", "closed", "completed"]),
-    )
+async def list_public(db: AsyncSession, *, status: str | None = None) -> list[TradeMission]:
+    q = select(TradeMission).where(TradeMission.visibility == "public", TradeMission.status.in_(PUBLIC_STATUSES))
     if status:
         q = q.where(TradeMission.status == status)
-    q = q.order_by(TradeMission.departure_date.desc())
-    return (await db.execute(q)).scalars().all()
+    return list((await db.execute(q.order_by(TradeMission.departure_date.desc()))).scalars())
 
 
 async def create(db: AsyncSession, payload, *, actor_id: int) -> TradeMission:
-    m = TradeMission(
-        mission_code=payload.mission_code,
-        slug=payload.slug,
-        **payload.model_dump(exclude={"mission_code", "slug"}),
-        created_by_user_id=actor_id,
-        created_at=_now(),
-        updated_at=_now(),
-    )
+    now = _now()
+    m = TradeMission(**payload.model_dump(), share_token=new_share_token(), created_by_user_id=actor_id,
+                     created_at=now, updated_at=now)
     db.add(m)
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(status_code=409, detail="A mission with this code or slug already exists")
+    await db.refresh(m)
+    return m
+
+
+async def update_mission(db: AsyncSession, mission_id: int, payload) -> TradeMission:
+    m = await get_mission(db, mission_id)
+    for k, v in payload.model_dump(exclude_unset=True).items():
+        setattr(m, k, v)
+    if m.return_date < m.departure_date:
+        raise HTTPException(status_code=422, detail="Return date must be on or after departure date")
+    m.updated_at = _now()
     await db.commit()
     await db.refresh(m)
     return m
 
 
-async def update(db: AsyncSession, mission_id: int, payload) -> TradeMission:
+async def rotate_share_token(db: AsyncSession, mission_id: int) -> TradeMission:
     m = await get_mission(db, mission_id)
-    updates = payload.model_dump(exclude_unset=True)
-    for k, v in updates.items():
-        setattr(m, k, v)
+    m.share_token = new_share_token()
     m.updated_at = _now()
     await db.commit()
     await db.refresh(m)
@@ -87,59 +123,88 @@ async def delete(db: AsyncSession, mission_id: int) -> None:
     await db.commit()
 
 
-async def register_interest(
+async def _take_seat(db: AsyncSession, mission_id: int) -> bool:
+    row = await db.execute(
+        update(TradeMission)
+        .where(TradeMission.mission_id == mission_id,
+               (TradeMission.max_participants.is_(None))
+               | (TradeMission.current_participants < TradeMission.max_participants))
+        .values(current_participants=TradeMission.current_participants + 1, updated_at=_now())
+        .returning(TradeMission.current_participants)
+    )
+    return row.scalar_one_or_none() is not None
+
+
+async def register(
     db: AsyncSession,
-    *,
-    slug: str,
+    mission: TradeMission,
     payload,
+    *,
+    source: str,
     ip_address: str | None,
     user_agent: str | None,
 ) -> dict:
-    m = await get_mission_by_slug(db, slug)
-    if m.status not in ("open", "closed"):
-        raise HTTPException(
-            status_code=400, detail="Mission not accepting registrations"
-        )
-    if not m.is_publicly_visible:
-        raise HTTPException(status_code=404, detail="Trade mission not found")
+    if not accepts_registrations(mission):
+        raise HTTPException(status_code=409, detail="Registration for this mission is closed")
+    email = str(payload.registrant_email).lower()
+    existing = (await db.execute(select(TradeMissionRegistration).where(
+        TradeMissionRegistration.mission_id == mission.mission_id,
+        func.lower(TradeMissionRegistration.registrant_email) == email,
+        TradeMissionRegistration.status != "cancelled",
+    ))).scalar_one_or_none()
+    if existing:
+        return {"ok": True, "registration_id": existing.registration_id, "status": existing.status,
+                "message": "You are already registered for this mission. The organiser will contact you."}
 
-    # Capacity check (soft — overflow goes to waitlist)
-    is_waitlist = False
-    if m.max_participants and m.current_participants >= m.max_participants:
-        is_waitlist = True
-
+    seated = await _take_seat(db, mission.mission_id)
+    now = _now()
+    data = payload.model_dump()
+    data["registrant_email"] = email
     r = TradeMissionRegistration(
-        mission_id=m.mission_id,
-        **payload.model_dump(),
-        status="waitlisted" if is_waitlist else "interested",
-        source="website",
-        ip_address=ip_address,
-        user_agent=user_agent,
-        created_at=_now(),
-        updated_at=_now(),
+        mission_id=mission.mission_id, **data, status="interested" if seated else "waitlisted",
+        source=source, ip_address=ip_address, user_agent=(user_agent or "")[:400] or None,
+        created_at=now, updated_at=now,
     )
     db.add(r)
-    if not is_waitlist:
-        m.current_participants += 1
-        m.updated_at = _now()
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        return {"ok": True, "registration_id": None, "status": "interested",
+                "message": "You are already registered for this mission. The organiser will contact you."}
     await db.refresh(r)
-
-    msg = (
-        "You're on the waitlist — we'll contact you if a spot opens up."
-        if is_waitlist
-        else "Thanks — we've recorded your interest. The trade mission organizer will contact you."
-    )
-    return {"ok": True, "message": msg, "registration_id": r.registration_id}
+    message = ("Registration received. The organiser will contact you with the next steps."
+               if seated else "The mission is full, so you are on the waiting list. We will contact you if a place opens.")
+    return {"ok": True, "registration_id": r.registration_id, "status": r.status, "message": message}
 
 
-async def list_registrations(db, mission_id: int):
-    from sqlalchemy import select
-    from app.models.trade_mission import TradeMissionRegistration
-
-    res = await db.execute(
+async def list_registrations(db: AsyncSession, mission_id: int) -> list[TradeMissionRegistration]:
+    await get_mission(db, mission_id)
+    return list((await db.execute(
         select(TradeMissionRegistration)
         .where(TradeMissionRegistration.mission_id == mission_id)
         .order_by(TradeMissionRegistration.created_at.desc())
-    )
-    return res.scalars().all()
+    )).scalars())
+
+
+async def set_registration_status(db: AsyncSession, mission_id: int, registration_id: int, status: str):
+    r = await db.get(TradeMissionRegistration, registration_id)
+    if r is None or r.mission_id != mission_id:
+        raise HTTPException(status_code=404, detail="Registration not found")
+    holds_seat = r.status in ("interested", "confirmed")
+    takes_seat = status in ("interested", "confirmed")
+    if holds_seat and not takes_seat:
+        await db.execute(update(TradeMission).where(TradeMission.mission_id == mission_id, TradeMission.current_participants > 0)
+                         .values(current_participants=TradeMission.current_participants - 1))
+    elif takes_seat and not holds_seat and not await _take_seat(db, mission_id):
+        await db.rollback()
+        raise HTTPException(status_code=409, detail="The mission is full")
+    r.status = status
+    r.updated_at = _now()
+    if status == "confirmed":
+        r.confirmed_at = _now()
+    if status == "cancelled":
+        r.cancelled_at = _now()
+    await db.commit()
+    await db.refresh(r)
+    return r

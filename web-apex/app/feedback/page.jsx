@@ -1,61 +1,31 @@
 import PageHero from "@/components/common/PageHero";
 import Section from "@/components/common/Section";
-import Container from "@/components/common/Container";
-import Eyebrow from "@/components/common/Eyebrow";
 import FeedbackQR from "@/components/contact/FeedbackQR";
-import ContactForm from "@/components/contact/ContactForm";
-import FeedbackHowTo from "@/components/common/FeedbackHowTo";
-
+import FeedbackFlow from "@/components/feedback/FeedbackFlow";
 import { SITE } from "@/config/site";
-import "@/components/contact/Contact.css";
 import "@/components/contact/Feedback.css";
 
 export const metadata = {
-  title: "Share Feedback",
-  description:
-    "Suggest, compliment, raise concerns, or share a testimonial — and print our QR code to post in your office.",
+  title: "Share feedback",
+  description: "Send PSF a suggestion, a compliment, a complaint or a problem blocking your business. Anonymous messages are welcome.",
 };
 
 export default function FeedbackPage() {
-  const feedbackUrl = `${SITE.url}/feedback`;
-
+  const url = `${SITE.url}/feedback`;
   return (
     <>
-      <PageHero
-        title="Share Feedback"
-        kicker="We're listening"
-        subtitle="Suggestions, compliments, concerns, testimonials — every message helps us improve."
-        breadcrumb={[{ label: "Feedback" }]}
-      />
-
+      <PageHero title="Share feedback" kicker="We're listening" subtitle="Tell PSF what works, what doesn't and what you need. Every message is read by the team, and you can stay anonymous."
+        breadcrumb={[{ label: "Feedback" }]} />
       <Section padding="default">
-        <Container>
-          <div className="fb-grid">
-            <aside>
-              <div className="fb-qr-card">
-                <Eyebrow>Scan & share</Eyebrow>
-                <h3>Print this QR code</h3>
-                <p>
-                  Post it in your office, on event stands, at the reception —
-                  anyone who scans it lands on this feedback page.
-                </p>
-                <FeedbackQR url={feedbackUrl} />
-                <div className="fb-qr-card__url">{feedbackUrl}</div>
-              </div>
-            </aside>
-
-            <div>
-              <h2>What's on your mind?</h2>
-              <p className="fb-lead">
-                Pick a category and write us a note. We read every message — and
-                if you'd like a reply, include your email and we'll respond
-                directly.
-              </p>
-              <FeedbackHowTo />
-              <ContactForm />
-            </div>
-          </div>
-        </Container>
+        <div style={{ display: "grid", gap: 28, gridTemplateColumns: "minmax(0, 1fr)", alignItems: "start" }} className="fb-layout">
+          <FeedbackFlow />
+          <aside className="fb-qr-card" style={{ maxWidth: 820, margin: "0 auto", width: "100%" }}>
+            <h3>Print this QR code</h3>
+            <p>Put it at your reception or on your event stand. Anyone who scans it lands on this page.</p>
+            <FeedbackQR url={url} />
+            <div className="fb-qr-card__url">{url}</div>
+          </aside>
+        </div>
       </Section>
     </>
   );
