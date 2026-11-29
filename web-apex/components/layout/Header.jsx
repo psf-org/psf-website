@@ -4,7 +4,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n-context";
-import { TOP_NAV } from "@/config/navigation";
+import { visibleNav } from "@/config/navigation";
+
+const TOP_NAV = visibleNav();
 import { SITE } from "@/config/site";
 import Icon from "@/components/common/Icon";
 import MegaMenu from "./MegaMenu";
@@ -81,13 +83,13 @@ export default function Header() {
           <div className="hdr__actions">
             <LangSwitcher />
             <a
-              href={SITE.membersUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={SITE.apply.href}
+              target={SITE.apply.external ? "_blank" : undefined}
+              rel={SITE.apply.external ? "noopener noreferrer" : undefined}
               className="hdr__cta"
             >
               {t("nav.members")}
-              <Icon name="arrowUpRight" size={14} />
+              {SITE.apply.external && <Icon name="arrowUpRight" size={14} />}
             </a>
             <button
               className="hdr__hamburger"

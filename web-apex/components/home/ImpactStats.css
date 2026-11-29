@@ -7,7 +7,7 @@
 .stat-tile {
   padding: var(--s-6) var(--s-3);
   border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, var(--psf-green-50), white);
+  background: var(--surface-alt);
   border: 1px solid var(--psf-green-100);
   transition: transform var(--transition), box-shadow var(--transition);
 }

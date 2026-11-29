@@ -45,7 +45,15 @@
   position: absolute;
   bottom: 0; left: 50%; transform: translateX(-50%);
   width: 72px; height: 3px; border-radius: 3px;
-  background: linear-gradient(90deg, var(--psf-green-600, #059669), var(--psf-orange, #f97316));
+  background: var(--imigongo-band) repeat-x left center / 16px 8px;
 }
 .staff-sub { margin-top: 36px; }
 .staff-sub:first-of-type { margin-top: 24px; }
+
+/* Head office / regional offices switch */
+.sd-switch { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 0 auto 44px; padding: 6px; width: fit-content; max-width: 100%;
+  background: #f1f5f9; border-radius: 999px; }
+.sd-switch button { border: 0; background: transparent; padding: 10px 20px; border-radius: 999px; font-size: 14px; font-weight: 700; color: #475569; cursor: pointer; }
+.sd-switch button.is-on { background: #fff; color: #047857; box-shadow: 0 2px 8px rgba(15, 23, 42, .1); }
+.sd-switch button:focus-visible { outline: 3px solid #10b981; outline-offset: 2px; }
+@media (max-width: 480px) { .sd-switch { border-radius: 14px; } .sd-switch button { flex: 1 1 100%; } }

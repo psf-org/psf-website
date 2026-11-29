@@ -1,7 +1,3 @@
-from sqlalchemy.orm import DeclarativeBase
+from app.db.base import ApexBase
 
-
-class ApexBase(DeclarativeBase):
-    """Separate base so accounts models and apex models stay in distinct metadata."""
-
-    pass
+__all__ = ["ApexBase"]

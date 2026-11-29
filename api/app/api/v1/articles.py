@@ -4,8 +4,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import UploadFile, File, HTTPException
 
 from app.services.images import process_image, ImageException, ALLOWED_MIME
-from app.services.articles import delete_article, set_cover_image
-from app.schemas.articles import ArticleDetail
 
 
 from app.db.apex_session import get_apex_db

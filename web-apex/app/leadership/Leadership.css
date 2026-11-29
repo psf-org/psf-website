@@ -38,9 +38,9 @@
   left: 0; right: 0; top: 0;
   height: 5px;
 }
-.lead-tier--apex::before { background: linear-gradient(90deg, #0e5128, #1a7a3f); }
-.lead-tier--mid::before  { background: linear-gradient(90deg, #1a7a3f, #43a266); }
-.lead-tier--base::before { background: linear-gradient(90deg, #ee7f24, #f5a15a); }
+.lead-tier--apex::before { background: var(--psf-green-deep); }
+.lead-tier--mid::before  { background: var(--psf-green); }
+.lead-tier--base::before { background: var(--psf-orange); }
 
 .lead-tier__rank {
   position: absolute;
@@ -57,9 +57,9 @@
   border-radius: 16px;
   display: grid; place-items: center;
 }
-.lead-tier--apex .lead-tier__icon { background: linear-gradient(135deg, #0e5128, #1a7a3f); }
-.lead-tier--mid  .lead-tier__icon { background: linear-gradient(135deg, #1a7a3f, #43a266); }
-.lead-tier--base .lead-tier__icon { background: linear-gradient(135deg, #ee7f24, #f5a15a); }
+.lead-tier--apex .lead-tier__icon { background: var(--psf-green-deep); }
+.lead-tier--mid  .lead-tier__icon { background: var(--psf-green); }
+.lead-tier--base .lead-tier__icon { background: var(--psf-orange); }
 
 .lead-tier__body {
   width: 100%;

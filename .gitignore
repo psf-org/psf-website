@@ -1,33 +1,58 @@
+# secrets: only *.example files are committed
 .env
-.env.local
-.env.production
+.env.*
+!.env.example
+!.env.local.example
+*.pem
+*.key
+*.crt
+*.pfx
+
+# data that must never enter git
+*.dump
+*.sql.gz
+*.backup
+/*.sql
+*cookies*.txt
+uploads/
+backups/
+
+# python
 __pycache__/
-*.pyc
-*.pyo
+*.py[cod]
 .venv/
 venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# node
 node_modules/
 .next/
 out/
 dist/
 build/
-.coverage
-htmlcov/
-*.log
-.DS_Store
+pnpm-workspace.yaml
+*.tsbuildinfo
+
+# editors and os
 .idea/
 .vscode/
-*.sqlite
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-uploads/
-#*.local
+.DS_Store
+*.log
+*.swp
 
+# Local secret-rotation helpers (keep in ~/psf-private/, never in the repo)
+replacements.txt
+*.replacements.txt
 
-# local scratch / dumps
-reset_*.sql
-psf_manifest.txt
-collect_manifest.sh
-*.local.sql
-~/psf_backups/
+# local reports and step bundles
+server-inventory-*.txt
+.step*/
+*.pyc
+.env.local
+.env.*.local
+api/uploads/
+*.tgz

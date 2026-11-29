@@ -1,0 +1,31 @@
+[Unit]
+Description=PSF landing page inquiry receiver
+After=network.target
+
+[Service]
+Type=simple
+User=psf-landing
+Group=psf-landing
+Environment=PSF_INQUIRY_DIR=/var/lib/psf-landing
+ExecStart=/usr/bin/python3 /opt/psf-landing/inquiry_server.py serve --host 127.0.0.1 --port 8090
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+ReadWritePaths=/var/lib/psf-landing
+UMask=0077
+MemoryMax=64M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

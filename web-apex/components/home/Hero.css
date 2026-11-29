@@ -1,5 +1,6 @@
 .hero {
   position: relative;
+  padding-bottom: var(--band-h);
   min-height: 560px;
   display: flex; align-items: center;
   overflow: hidden;
@@ -8,14 +9,11 @@
 .hero__media { position: absolute; inset: 0; background: var(--psf-green-deep); }
 .hero__media-fallback {
   position: absolute; inset: 0;
-  background:
-    radial-gradient(circle at 20% 20%, rgba(16,185,129,0.45), transparent 55%),
-    radial-gradient(circle at 80% 80%, rgba(249,115,22,0.30), transparent 55%),
-    var(--psf-green-deep);
+  background: var(--psf-green-deep);
 }
 .hero__overlay {
   position: absolute; inset: 0;
-  background: linear-gradient(135deg, rgba(15,81,50,0.85) 0%, rgba(15,81,50,0.50) 55%, rgba(15,81,50,0.25) 100%);
+  background: rgba(14, 81, 40, 0.68);
 }
 
 .hero__content {
@@ -76,4 +74,9 @@
   .hero__ctas { flex-direction: column; align-items: stretch; }
   .hero__ctas .btn { width: 100%; justify-content: center; }
   .hero__dots { right: 50%; transform: translateX(50%); bottom: var(--s-4); }
+}
+
+.hero::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: var(--band-h); z-index: 3;
+  background: var(--imigongo-band) repeat-x left bottom / calc(var(--band-h) * 2) var(--band-h);
 }

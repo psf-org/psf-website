@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the PSF backup every night
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 Africa/Kigali
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

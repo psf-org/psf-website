@@ -5,12 +5,10 @@ import Section from "@/components/common/Section";
 import Eyebrow from "@/components/common/Eyebrow";
 import Button from "@/components/common/Button";
 import Icon from "@/components/common/Icon";
-import FeedbackModal from "@/components/common/FeedbackModal";
 import "./Testimonials.css";
 
 export default function Testimonials({ items = [] }) {
   const [index, setIndex] = useState(0);
-  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (!Array.isArray(items) || items.length <= 1) return;
@@ -61,7 +59,7 @@ export default function Testimonials({ items = [] }) {
             <Button
               variant="orange"
               size="md"
-              onClick={() => setOpen(true)}
+              href="/feedback"
               iconRight={<Icon name="send" size={16} />}
             >
               Add your feedback
@@ -69,7 +67,6 @@ export default function Testimonials({ items = [] }) {
           </div>
         </div>
       </Section>
-      <FeedbackModal open={open} onClose={() => setOpen(false)} />
     </>
   );
 }

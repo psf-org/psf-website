@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { shareMeta } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -7,27 +8,31 @@ import Container from "@/components/common/Container";
 import Eyebrow from "@/components/common/Eyebrow";
 import Icon from "@/components/common/Icon";
 import ClusterContent from "@/components/clusters/ClusterContent";
-import LeadershipTimeline from "@/components/clusters/LeadershipTimeline";
+import ClusterLeadership from "@/components/clusters/LeadershipTimeline";
 import AssociationsList from "@/components/clusters/AssociationsList";
 import RequestAssociationsBlock from "@/components/clusters/RequestAssociationsBlock";
 import "@/components/clusters/ClusterDetail.css";
 
 export async function generateMetadata({ params }) {
   try {
-    const c = await api.cluster(params.slug);
-    return {
+    const { slug } = await params;
+    const c = await api.cluster(slug);
+    return shareMeta({
       title: c.name_en,
-      description: c.tagline_en || c.description_en?.slice(0, 160),
-    };
+      description: c.tagline_en || c.description_en,
+      image: c.cover_image_path,
+      path: `/clusters/${slug}`,
+    });
   } catch {
     return { title: "Cluster" };
   }
 }
 
 export default async function ClusterDetailPage({ params }) {
+  const { slug } = await params;
   let cluster;
   try {
-    cluster = await api.cluster(params.slug);
+    cluster = await api.cluster(slug);
   } catch (e) {
     if (e.status === 404) notFound();
     throw e;
@@ -73,80 +78,19 @@ export default async function ClusterDetailPage({ params }) {
         </Container>
       </section>
 
-      {/* Description + content */}
-      <Section padding="default">
-        <Container>
-          <div className="cluster-grid">
-            <div className="cluster-grid__main">
-              {cluster.description_en && (
-                <div className="cluster-grid__lead">
-                  {cluster.description_en}
-                </div>
-              )}
-              {cluster.content_en && (
-                <ClusterContent markdown={cluster.content_en} />
-              )}
-            </div>
-
-            <aside className="cluster-grid__side">
-              {cluster.current_leader && (
-                <div
-                  className="cluster-leader-card"
-                  style={{ "--accent": accent }}
-                >
-                  <div className="cluster-leader-card__head">
-                    <Eyebrow>Cluster Lead</Eyebrow>
-                  </div>
-                  {cluster.current_leader.staff_photo_path ? (
-                    <Image
-                      src={cluster.current_leader.staff_photo_path}
-                      alt={cluster.current_leader.staff_name_cached}
-                      width={120}
-                      height={120}
-                      className="cluster-leader-card__photo"
-                    />
-                  ) : (
-                    <div className="cluster-leader-card__photo cluster-leader-card__photo--blank">
-                      <Icon name="user" size={48} color="#94a3b8" />
-                    </div>
-                  )}
-                  <div className="cluster-leader-card__name">
-                    {cluster.current_leader.staff_name_cached}
-                  </div>
-                  <div className="cluster-leader-card__title">
-                    {cluster.current_leader.title}
-                  </div>
-                  {cluster.current_leader.bio_en && (
-                    <p className="cluster-leader-card__bio">
-                      {cluster.current_leader.bio_en}
-                    </p>
-                  )}
-                </div>
-              )}
-            </aside>
-          </div>
-        </Container>
-      </Section>
-
-      {/* Leadership timeline (historical) */}
-      {cluster.leadership_history && cluster.leadership_history.length > 0 && (
+      {(cluster.current_leader || cluster.leadership_history?.length > 0) && (
         <Section variant="tinted" padding="default">
-          <Container>
-            <div
-              style={{
-                maxWidth: 720,
-                margin: "0 auto var(--s-7)",
-                textAlign: "center",
-              }}
-            >
-              <Eyebrow>Leadership Through Time</Eyebrow>
-              <h2>Past cluster leaders</h2>
-            </div>
-            <LeadershipTimeline
-              leaders={cluster.leadership_history}
-              accentColor={accent}
-            />
-          </Container>
+          <ClusterLeadership current={cluster.current_leader} history={cluster.leadership_history || []} accent={accent} />
+        </Section>
+      )}
+
+      {(cluster.description_en || cluster.content_en) && (
+        <Section padding="default">
+          <div className="cluster-grid__main" style={{ maxWidth: 860, margin: "0 auto" }}>
+            <Eyebrow>About this cluster</Eyebrow>
+            {cluster.description_en && <div className="cluster-grid__lead">{cluster.description_en}</div>}
+            {cluster.content_en && <ClusterContent markdown={cluster.content_en} />}
+          </div>
         </Section>
       )}
 

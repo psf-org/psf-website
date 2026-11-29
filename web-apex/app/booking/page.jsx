@@ -17,9 +17,9 @@ const OPTIONS = [
     key: "member",
     title: "Become a Member",
     blurb:
-      "Apply for PSF membership through the Members Portal. Join 3,500+ businesses shaping Rwanda's economic future.",
-    href: SITE.membersUrl,
-    external: true,
+      "Golden Circle, Indashyikirwa or Ordinary membership: see what each category offers and how to apply.",
+    href: SITE.apply.href,
+    external: SITE.apply.external,
     icon: "users",
     accent: "#10b981",
     cta: "Apply now",
@@ -30,11 +30,11 @@ const OPTIONS = [
     title: "Book Expo Stand",
     blurb:
       "Reserve a stand at the next PSF exhibition — RITF Expo, sector showcases, and provincial trade fairs.",
-    href: SITE.bookingUrl,
-    external: true,
+    href: SITE.portals.booking.live ? SITE.portals.booking.url : "/events/ritf-expo",
+    external: SITE.portals.booking.live,
     icon: "calendar",
     accent: "#f97316",
-    cta: "Book stand",
+    cta: SITE.portals.booking.live ? "Book stand" : "About the Expo",
     badge: null,
   },
   {

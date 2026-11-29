@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { shareMeta } from "@/lib/seo";
 import PageHero from "@/components/common/PageHero";
 import Section from "@/components/common/Section";
 import Container from "@/components/common/Container";
@@ -8,21 +9,24 @@ import Icon from "@/components/common/Icon";
 import { SITE } from "@/config/site";
 import { MEMBERSHIP_CATEGORIES } from "@/config/membership";
 
+// Only published categories exist; any other slug is a real 404.
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
-  return Object.keys(MEMBERSHIP_CATEGORIES).map((slug) => ({ slug }));
+  return Object.entries(MEMBERSHIP_CATEGORIES).filter(([, m]) => m.published).map(([slug]) => ({ slug }));
 }
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const m = MEMBERSHIP_CATEGORIES[slug];
-  if (!m) return { title: "Membership" };
-  return { title: m.title, description: m.subtitle };
+  if (!m || !m.published) return { title: "Membership" };
+  return shareMeta({ title: m.title, description: m.subtitle, path: `/membership/${slug}` });
 }
 
 export default async function MembershipCategoryPage({ params }) {
   const { slug } = await params;
   const m = MEMBERSHIP_CATEGORIES[slug];
-  if (!m) notFound();
+  if (!m || !m.published) notFound();
 
   return (
     <>
@@ -62,8 +66,7 @@ export default async function MembershipCategoryPage({ params }) {
                 marginBottom: "var(--s-4)",
               }}
             >
-              Apply through the Members Portal — straightforward online process,
-              typically 5–7 business days for review.
+              {m.fee}. {SITE.apply.external ? "Apply online through the Members Portal." : "See the six steps to apply, or talk to the membership office first."}
             </p>
             <div
               style={{
@@ -74,13 +77,13 @@ export default async function MembershipCategoryPage({ params }) {
               }}
             >
               <Button
-                href={SITE.membersUrl}
-                external
+                href={SITE.apply.href}
+                external={SITE.apply.external}
                 variant="orange"
                 size="lg"
-                iconRight={<Icon name="arrowUpRight" size={18} />}
+                iconRight={SITE.apply.external ? <Icon name="arrowUpRight" size={18} /> : undefined}
               >
-                Apply now
+                {SITE.apply.external ? "Apply now" : "How to apply"}
               </Button>
               <Button href="/contact" variant="outline" size="lg">
                 Talk to us first

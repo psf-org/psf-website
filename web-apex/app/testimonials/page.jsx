@@ -69,6 +69,13 @@ export default async function TestimonialsPage() {
                       <div className="tst-card__quote" aria-hidden="true">
                         <Icon name="quote" size={26} />
                       </div>
+                      {t.rating > 0 && (
+                        <div className="tst-card__stars" aria-label={`Rated ${t.rating} out of 5`}>
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <Icon key={n} name="star" size={15} color={n <= t.rating ? "#ee7f24" : "#cbd5e1"} />
+                          ))}
+                        </div>
+                      )}
                       <blockquote className="tst-card__text">{text}</blockquote>
                       <figcaption className="tst-card__author">
                         <span

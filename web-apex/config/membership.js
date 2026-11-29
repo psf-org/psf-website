@@ -1,153 +1,115 @@
-import { SITE } from "./site";
+// Membership categories shown on /membership. Source: PSF membership pages (old psf.org.rw), Nov 2026.
+// Three categories today: Golden Circle, Indashyikirwa, Ordinary. New categories come with the membership agenda
+// under study: copy a block, give it a new slug and order, set published: true. Menus and pages follow automatically.
+// Fees are written in each category's markdown so the Membership office can change them in one place.
+
+export const MEMBERSHIP_NOTE =
+  "Membership categories and fees are being reviewed by the PSF Board. Confirm the current fee for your sector with the PSF membership office before paying.";
 
 export const MEMBERSHIP_CATEGORIES = {
   "golden-circle": {
+    order: 1,
+    published: true,
     title: "Golden Circle",
-    kicker: "Top-Tier Membership",
-    subtitle: "Premium membership for Rwanda's leading enterprises.",
-    accent: "#f59e0b",
+    kicker: "Business champions",
+    subtitle: "Leading companies that invest in Rwanda and work with PSF on the country's business climate.",
+    accent: "#b7791f",
     icon: "award",
-    forWho:
-      "Large corporations, multinationals, and high-revenue businesses operating in Rwanda.",
+    forWho: "Companies that have invested significantly in Rwanda's economy, especially in innovative solutions.",
+    fee: "From 5,000,000 Frw a year",
     markdown: `
-## What is Golden Circle?
+## Why Golden Circle?
+The Golden Circle brings together business champions and leading industry operators to network and exchange trade and investment ideas with other strategic enterprises and potential partners.
 
-Golden Circle is PSF's premium membership tier — designed for Rwanda's largest and most
-influential businesses. Members enjoy the highest level of access, visibility, and influence
-within the federation.
+Members discuss and champion the issues that shape doing business in Rwanda: investment and public-private partnerships, policy and regulatory reforms, and regional integration, all to improve the business climate.
 
-## Who is it for?
+The club is open to companies that have invested in Rwanda's economy, especially in innovative solutions that benefit the country.
 
-Golden Circle is suited for **large enterprises, multinationals, and high-revenue
-companies** that want a seat at the table in shaping Rwanda's private-sector agenda.
+## Annual subscription
+- Minimum annual subscription: **5,000,000 Frw**
+- Platinum level: **20,000,000 Frw**
 
 ## Benefits
-
-- **Direct access** to PSF leadership and senior government officials
-- **Priority representation** in policy advocacy and high-level dialogues
-- **Premium visibility** at PSF events — speaking slots, branded stands, sponsorship opportunities
-- **Exclusive networking** through Golden Circle CEO breakfasts and roundtables
-- **Strategic intelligence** — early access to research, market briefs, and policy updates
-- **Concierge support** for member affairs and business development
-
-## Fee structure
-
-*To be confirmed by the Membership & Golden Circle Coordination office.*
-
-## How to apply
-
-Apply through the Members Portal or contact the Golden Circle Coordination office directly
-for a personalized onboarding.
+- High-level meetings with local and international policy makers on urgent and emerging issues.
+- Exclusive networking events hosted by the Government or by the PSF Chairperson or CEO.
+- Follow-up of company-specific issues with Government by PSF's top executives.
+- Tax advisory, and follow-up of the issues a member raises.
+- Invitations to thematic breakfast meetings with high-level speakers (ministers, international experts).
+- Consideration for PSF's national and international events: business forums, trade missions and Government business delegations.
+- Business travel abroad organised by PSF partners, on a complimentary basis where offered.
+- Marketing opportunities and discounts on PSF platforms and products, including the Expo, and a recommendation for the Quitus fiscal.
+- A profile in the Golden Circle profiler and on the PSF website, linked to the member's website.
+- Public-private dialogue platforms and business-to-business forums with foreign delegations.
+- Participation in PSF's Annual General Meeting.
+- Access to the PSF Health Scheme.
     `,
   },
 
   indashyikirwa: {
+    order: 2,
+    published: true,
     title: "Indashyikirwa",
-    kicker: "Distinguished Membership",
-    subtitle:
-      "Recognized excellence — for established businesses leading their sectors.",
-    accent: "#8b5cf6",
+    kicker: "Business champions in the districts",
+    subtitle: "The Golden Circle idea at district level, so private-sector participation reaches every part of the country.",
+    accent: "#6b46c1",
     icon: "sparkle",
-    forWho:
-      "Established mid-to-large businesses with strong sector leadership.",
+    forWho: "Leading businesses in a district that want a public-private platform for local investment.",
+    fee: "From 200,000 Frw a year",
     markdown: `
-## What is Indashyikirwa?
+## Business champions at district level
+After the Golden Circle was set up and running, the same idea was taken to the districts so that private-sector participation in Rwanda's development is spread evenly across the country.
 
-Indashyikirwa — meaning *the unmatched* — is a distinguished membership category recognizing
-businesses that have established themselves as leaders within their sectors.
+*Indashyikirwa* is Kinyarwanda for "champions". Districts have development master plans aligned with the national economic programmes; Indashyikirwa members need a strong public-private partnership platform to shape and carry out their district's investment agenda.
 
-## Who is it for?
-
-Indashyikirwa is for **established mid-to-large enterprises** with a track record of excellence,
-innovation, or significant contribution to their industry.
+## Annual subscription
+- Minimum annual subscription: **200,000 Frw**
 
 ## Benefits
-
-- Strong representation in cluster-level dialogues and advocacy
-- Access to sector-specific research and market intelligence
-- Priority registration for B2B matchmaking events
-- Recognition at PSF Annual General Meeting and flagship events
-- Discounted rates on PSF training programs
-
-## How to apply
-
-Submit your application through the Members Portal. Eligibility is reviewed by the
-respective cluster leadership.
+- A public-private dialogue platform with district leadership on the district's investment agenda.
+- Representation of district business interests through PSF.
+- PSF events, trainings and business opportunities in the district and nationally.
     `,
   },
 
   ordinary: {
+    order: 3,
+    published: true,
     title: "Ordinary",
-    kicker: "Standard Membership",
-    subtitle:
-      "The foundation tier — open to all registered Rwandan businesses.",
-    accent: "#10b981",
+    kicker: "Membership through your sector",
+    subtitle: "Open to businesses through their professional associations, chambers, cooperatives and industry chains.",
+    accent: "#1a7a3f",
     icon: "users",
-    forWho: "Small, medium, and growing businesses of all sizes across Rwanda.",
+    forWho: "Registered businesses joining PSF through their sector's association, chamber or cooperative.",
+    fee: "Fee set by your sector",
     markdown: `
-## What is Ordinary membership?
+## Who can join
+Membership is open to business professional organisations: associations, chambers, cooperatives and industry chains. Members are businesses grouped into professional associations, all committed to addressing the challenges of developing Rwanda's private sector.
 
-Ordinary membership is PSF's foundation tier — accessible to **any registered business in
-Rwanda**, regardless of size or sector. It's where most members start.
+Members are grouped by sector (for example mining, commerce and services, financial institutions) inside PSF's five clusters.
 
-## Who is it for?
-
-- Small and medium-sized enterprises (SMEs)
-- Growing businesses establishing themselves in their market
-- Sole proprietors and cooperatives
-- Any registered Rwandan business looking to connect with the broader private sector
+## Membership fee
+The fee depends on the sector you belong to. Ask the PSF office or your association for the current amount.
 
 ## Benefits
-
-- Voting rights in cluster and association elections
-- Access to PSF advocacy and policy briefings
-- Eligibility to participate in PSF events, trainings, and trade missions
-- Access to the **PSF Health Scheme** (optional enrolment)
-- Listing in the PSF member directory
-- B2B networking opportunities within your cluster
-
-## How to apply
-
-The fastest route is online — visit the [Members Portal](${SITE.membersUrl}) and complete
-the application. You'll need your business registration certificate, TIN number, and basic
-contact details.
-    `,
-  },
-
-  "junior-giants": {
-    title: "Junior Giants",
-    kicker: "Youth & Emerging Entrepreneur Membership",
-    subtitle: "For the next generation of business leaders.",
-    accent: "#ec4899",
-    icon: "sparkle",
-    forWho:
-      "Young entrepreneurs, startups, and emerging businesses owned by Rwandans under 35.",
-    markdown: `
-## What is Junior Giants?
-
-Junior Giants is PSF's dedicated membership track for **young entrepreneurs and emerging
-businesses** — recognizing that today's young founders are tomorrow's industry leaders.
-
-## Who is it for?
-
-- Entrepreneurs **under 35 years old**
-- Early-stage startups (less than 5 years old)
-- Youth-led cooperatives
-- Student-founded ventures
-
-## Benefits
-
-- Subsidized membership fees
-- Dedicated mentoring through PSF Senior Members and Golden Circle CEOs
-- Access to youth-focused trainings, hackathons, and pitch competitions
-- Reduced registration fees for PSF events
-- Pathway to the **Specialized Cluster** for youth advocacy
-- Networking with other young founders across Rwanda
-
-## How to apply
-
-Apply through the Members Portal. You'll need proof of age (national ID), business
-registration, and a brief description of your venture.
+- Representation and advocacy on the issues that affect your sector.
+- PSF events, trainings, exhibitions and trade missions.
+- Business information and networking through your cluster and association.
+- Access to the PSF Health Scheme.
     `,
   },
 };
+
+/** How to apply (steps from PSF's membership page). */
+export const HOW_TO_APPLY = [
+  "Identify your business activity and the sector it belongs to.",
+  "Download and fill in the membership application form, or apply online when the Members Portal opens.",
+  "Attach a copy of your certificate of registration.",
+  "Pay the membership fee for your sector.",
+  "Submit the form with the bank slip at the nearest PSF office.",
+  "Receive your membership card.",
+];
+
+export const publishedCategories = () =>
+  Object.entries(MEMBERSHIP_CATEGORIES)
+    .filter(([, m]) => m.published)
+    .sort(([, a], [, b]) => a.order - b.order);

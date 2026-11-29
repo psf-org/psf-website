@@ -1,0 +1,33 @@
+/* On screen: the sheets are shown at real size on a grey desk, so what you see is what prints. */
+.idc-mode { display: inline-flex; gap: 6px; padding: 5px; border-radius: 12px; background: var(--surface-2, #eef1ef); flex-wrap: wrap; }
+.idc-mode button { display: grid; text-align: left; gap: 1px; border: 0; background: transparent; padding: 8px 14px; border-radius: 9px; cursor: pointer; font-weight: 700; font-size: 13px; color: inherit; }
+.idc-mode button small { font-weight: 500; font-size: 11px; opacity: .7; }
+.idc-mode button.is-on { background: var(--surface, #fff); box-shadow: 0 1px 4px rgba(0,0,0,.12); color: #0e5128; }
+
+.idc-sheet { display: grid; gap: 18px; justify-items: center; padding: 18px; border-radius: 14px; background: #d9dedb; overflow-x: auto; }
+.idc-sheet--cr80 { grid-template-columns: repeat(auto-fill, minmax(130mm, 1fr)); }
+.idc-sheet__card { display: flex; gap: 8mm; padding: 6mm; background: #fff; border-radius: 3mm; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+
+.idc-a4 { width: 210mm; min-height: 297mm; background: #fff; box-shadow: 0 4px 18px rgba(0,0,0,.18); padding: 14mm 0 10mm;
+  display: flex; flex-direction: column; align-items: center; gap: 9mm; box-sizing: border-box; }
+.idc-a4__pair { position: relative; display: flex; align-items: stretch; padding: 0; }
+.idc-a4__pair .idc { border-radius: 0; box-shadow: none; outline: 0.15mm solid #c9d1cc; }
+.idc-a4__fold { width: 0; border-left: 0.25mm dashed #8a958f; margin: 0; }
+.idc-a4__mark { position: absolute; width: 4mm; height: 4mm; border-color: #333; border-style: solid; border-width: 0; }
+.idc-a4__mark--tl { top: -5mm; left: -5mm; border-right-width: .2mm; border-bottom-width: .2mm; }
+.idc-a4__mark--tr { top: -5mm; right: -5mm; border-left-width: .2mm; border-bottom-width: .2mm; }
+.idc-a4__mark--bl { bottom: -5mm; left: -5mm; border-right-width: .2mm; border-top-width: .2mm; }
+.idc-a4__mark--br { bottom: -5mm; right: -5mm; border-left-width: .2mm; border-top-width: .2mm; }
+.idc-a4__who { position: absolute; left: 0; right: 0; bottom: -4.2mm; text-align: center; font-size: 2.2mm; color: #777; }
+.idc-a4__help { margin: auto 0 0; font-size: 2.6mm; color: #777; }
+
+@page cardsheet-a4 { size: A4 portrait; margin: 0; }
+@page cardsheet-cr80 { size: 54mm 85.6mm; margin: 0; }
+@media print {
+  .idc-sheet { display: block; padding: 0; background: none; border-radius: 0; overflow: visible; }
+  .idc-sheet--a4 .idc-a4 { page: cardsheet-a4; box-shadow: none; break-after: page; page-break-after: always; }
+  .idc-sheet--a4 .idc-a4:last-child { break-after: auto; page-break-after: auto; }
+  .idc-sheet--cr80 .idc-sheet__card { display: block; padding: 0; gap: 0; box-shadow: none; border-radius: 0; background: none; }
+  .idc-sheet--cr80 .idc { page: cardsheet-cr80; box-shadow: none; border-radius: 0; break-after: page; page-break-after: always; }
+  .idc-sheet--cr80 .idc-sheet__card:last-child .idc--back { break-after: auto; page-break-after: auto; }
+}

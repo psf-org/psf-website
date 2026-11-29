@@ -1,67 +1,104 @@
-// Static content for /about/* pages. Replace as Comms team provides copy.
-// Future: move to DB-backed CMS; expose via /api/v1/public/pages/{slug}.
+// Static content for /about/* pages. Source: PSF's own pages (old psf.org.rw, PSF@25 publication), edited for the web, Nov 2026.
+// Figures are PSF's own unless a source is linked. To change a page, edit its markdown below and redeploy.
+import { SITE } from "./site";
+
+const portalLines = Object.values(SITE.portals)
+  .filter((p) => p.live)
+  .map((p) => `- **[${p.label}](${p.url})**`)
+  .join("\n");
 
 export const ABOUT_PAGES = {
   background: {
     title: "Background",
     kicker: "About PSF",
-    subtitle: "How the Private Sector Federation came to be.",
+    subtitle: "Who we are, where we come from and what PSF exists to do.",
     markdown: `
-The Private Sector Federation (PSF) was established in **1999** as the apex
-private-sector body in Rwanda, formed to represent and advocate for the
-interests of Rwanda's business community.
+## Our background
+The 1994 Genocide against the Tutsi left Rwanda's economy in ruins, and the business community was among the hardest hit. The few formal businesses that remained were inefficient and severely under-resourced.
 
-## Origins
-PSF emerged from the consolidation of several business associations into a
-unified voice for the private sector. Through successive reforms — most
-significantly the **2022 restructuring** that organized members into 5 sectoral
-clusters — PSF has continually adapted to better serve members.
+The reforms that followed, including the creation of PSF in **1999**, revitalised the private sector and made it a key driver of Vision 2020 and beyond. Today, according to PSF, the private sector provides about **94% of employment** and contributes almost **60% of the national budget** through taxes.
 
-## Today
-We represent over **3,500 member organizations** across Agriculture & Livestock,
-Industry, Service, Trade, and Specialized clusters. Members range from
-multinational corporations to micro-enterprises, cooperatives, and youth/women
-entrepreneur networks.
+## Who we are
+The Private Sector Federation (PSF) is a professional organisation dedicated to promoting and representing the interests of the Rwandan business community. It is an umbrella organisation that groups **five clusters**: Agriculture and Livestock, Industry, Services, Trade, and the Specialized cluster for women, youth and persons with disabilities.
 
-## Going forward
-Our mission remains constant: **to be the voice of business in Rwanda** —
-shaping policy, opening markets, building capacity, and creating opportunities
-for every Rwandan business to thrive.
+PSF was established in December 1999, replacing the former Rwanda Chamber of Commerce and Industry. Beyond a strong brand and membership base, PSF pioneered Business Development Services (BDS), has a record of advocacy wins and plays an active national, regional and international role. The clusters were formed in the 2022 restructuring, which merged the former chambers to improve coordination and performance.
+
+## Our objectives
+- Advocate for the interests of our members and represent them before public, national and international partners.
+- Serve as a permanent body for dialogue and coordination between the private and public sectors.
+- Promote our members' activities and help them act together on their development agenda.
+- Gather and share the economic and technological information members need.
+- Train members and their employees through study tours, seminars and courses.
+- Organise business events and exhibitions in Rwanda, and encourage members to take part in events abroad.
+- Facilitate commercial projects, and studies that advance the economy and social security.
+- Advise members, or help them find advice, on diversifying or specialising their investments.
+- Support and represent members in negotiations with labour unions and the ministry in charge of labour.
+- Represent members before national and foreign institutions that promote trade and investment.
+- Support members facing difficulties with information on access to finance and management skills.
+- Serve as a platform and network for business development services.
+- Build partnerships with organisations at local, regional and international level in members' interest.
+
+## 25 years of PSF
+Read how the federation and the private sector grew together in [PSF @ 25](/about/psf-25).
     `,
   },
 
+  // Not in the menu; linked from Background and the homepage when relevant.
   "psf-25": {
     title: "PSF @ 25",
-    kicker: "Milestone",
-    subtitle: "25 years of advocacy, growth, and partnership.",
+    kicker: "1999 – 2024",
+    subtitle: "A 25-year journey of advocacy, growth and partnership.",
     markdown: `
-*To be provided by the Communications team.*
+Over 25 years, the Private Sector Federation has played a central role in Rwanda's economic transformation: from advocating for business-friendly reforms to driving local production through *Made in Rwanda*. Reforms in research, advocacy, governance and capacity development have made the private sector a key driver of Vision 2020 and beyond, as the economy shifted towards services and industry.
 
-This page will showcase PSF's 25-year journey through key milestones,
-achievements, and the people who built the organization.
+## Golden Circle
+The Golden Circle, PSF's club of industry leaders, has used collective advocacy and strategic partnerships to influence policy reforms, tax matters and economic advice, including reforms on land and property taxes and VAT.
+
+## Rebuilding the economy
+Foreign direct investment has helped grow tourism, agriculture, manufacturing and construction, and private businesses contribute significantly to the national budget through taxes. PSF has promoted *Made in Rwanda* and local manufacturing, attracted investment in agribusiness, affordable housing and mining, and, through trade missions, opened new markets and partnerships for Rwandan businesses abroad.
+
+## Expo Rwanda
+Over 25 years, the Rwanda International Trade Fair has grown in the number and diversity of local and international exhibitors and in visitors. Through business-to-business (B2B) and business-to-government (B2G) meetings, it has become a strategic entry point for companies coming into the Rwandan market.
+
+## Sector growth
+Private investment transformed poultry: professional chicken farming started by 2012, and new hatcheries reduced imports of day-old chicks, eggs and meat. PSF's advocacy and capacity building have also supported wood processing, leather, automobile services, cross-border transport and, with RPMFA, private healthcare.
+
+## Business Research Centre (BRC)
+Set up in 2022, following PSF's Business Research Agenda 2021, to fill the gap in evidence-based data. BRC conducts business research that informs PSF's advocacy, through surveys, interviews and trend analysis, published as reports and policy briefs.
+
+## Imanzi Business Institute (IBI)
+PSF's capacity-building company, offering professional training, business acceleration and mentorship. IBI has trained more than 6,000 companies in areas such as business leadership, taxation, e-commerce and gender equality, and organises study tours and consultancy. [Visit IBI](https://www.ibi.org.rw/).
+
+## Looking ahead
+At 25, the cluster chairs set out the next priorities: agriculture-specific policies, food security, exports and an agriculture fund; internationally competitive industrial products; inclusive growth for women, youth and persons with disabilities; and sustainable trade.
     `,
   },
 
   strategies: {
     title: "Strategies",
-    kicker: "Strategic Direction",
-    subtitle: "Our blueprint for 2024–2029.",
+    kicker: "Strategic direction",
+    subtitle: "How PSF and its clusters plan their work.",
     markdown: `
-The PSF strategic plan for **2024–2029** provides the blueprint for our
-interventions across the 5 clusters, organized under four chapters:
-introduction, cluster analysis, strategic framework, and implementation framework.
+## Agriculture and Livestock Cluster Strategic Plan 2024–2029
+The plan is the blueprint for the cluster's interventions for agribusiness members. It has four chapters: introduction, cluster analysis (PESTEL, stakeholder and SWOT analyses), strategic framework, and implementation framework.
 
-## Strategic pillars
-1. **Membership mobilization** — growing and engaging our member base
-2. **Advocacy** — shaping policy in favour of business
-3. **Business development** — direct services for member growth
-4. **Capacity building** — skills, training, and knowledge transfer
-5. **Institutional strengthening** — building PSF's organizational capability
-6. **Cross-cutting areas** — gender, youth, environment, digitization
+### Six strategic pillars
+1. Membership mobilisation
+2. Advocacy
+3. Business development
+4. Capacity building
+5. Strengthening the cluster as an institution
+6. Cross-cutting areas
 
-## Implementation
-Each cluster develops cluster-specific action plans aligned to these pillars,
-coordinated through the PSF Secretariat to maximize synergy and avoid duplication.
+The implementation framework covers the action matrix, coordination, communication and visibility, costing and resource mobilisation, and monitoring and evaluation.
+
+### Why agriculture matters
+Rwanda's Vision 2050 aims for upper-middle-income status by 2035 and high-income status by 2050, with private-sector-led growth as a fundamental driver. Agriculture employs most of the working population and remains one of the main pillars of growth; the national strategy for agricultural transformation (PSTA 4) aims to move the sector from subsistence to knowledge-based, commercial value chains.
+
+## How the clusters work with the Secretariat
+Each cluster mobilises, coordinates and advocates for its members together with the PSF Secretariat. Cluster action plans are consolidated and harmonised so that efforts reinforce each other instead of overlapping.
+
+Other cluster strategies will be published here as they are adopted.
     `,
   },
 
@@ -70,83 +107,92 @@ coordinated through the PSF Secretariat to maximize synergy and avoid duplicatio
     kicker: "What guides us",
     markdown: `
 ## Mission
-To be the trusted, unified voice of Rwanda's private sector — championing
-business interests, opening opportunities, and growing a globally competitive
-economy.
+> Strengthen Rwanda's economy through a private sector led development by representing the profitable businesses for a prosperous Rwanda.
 
-## Vision
-A prosperous Rwanda powered by a vibrant, inclusive private sector.
-
-## Our values
-- **Integrity** — we act with honesty and transparency.
-- **Member-first** — our members are at the centre of every decision.
-- **Inclusion** — Rwandan businesses of every size, sector, gender, and region matter.
-- **Excellence** — we hold ourselves to the highest standards.
-- **Partnership** — we build coalitions across government, civil society, and international partners.
+## Core values
+- **Trust**
+- **Ownership**
+- **Membership focus**
+- **Shared vision**
+- **Transparency**
     `,
   },
 
   "business-in-rwanda": {
     title: "Business in Rwanda",
-    kicker: "Country Profile",
-    subtitle:
-      "What makes Rwanda one of Africa's most attractive business destinations.",
+    kicker: "Doing business in Rwanda",
+    subtitle: "Why investors choose Rwanda, and where to start.",
     markdown: `
-*To be provided by the Communications & Research team.*
+Rwanda has built an investment environment designed to make starting and growing a business straightforward. The Rwanda Development Board (RDB) publishes the details, including the Law on Investment Promotion and Facilitation and the services of its [One Stop Centre](https://rdb.rw/one-stop-centre/).
 
-This page will cover Rwanda's business environment: ease-of-doing-business
-rankings, key sectors, regulatory framework, tax regime, infrastructure,
-and the strategic advantages Rwanda offers to investors and entrepreneurs.
+## Business-friendly regulation
+- Ranked 2nd in Africa in the World Bank's last *Doing Business* report (2020).
+- The business environment is reviewed every year, and new investor-friendly reforms follow.
+- A **seven-year corporate income tax holiday** for investments of at least **USD 50 million** in priority sectors (manufacturing, tourism, health, exports, energy of at least 25 MW, ICT), with at least 30% equity from the investor.
+
+## Incentives for exporters and priority sectors
+- **15%** preferential corporate income tax rate for registered investors in priority sectors, including exports, manufacturing, ICT and research and development.
+- **0%** rate for international companies with their regional office in Rwanda.
+- Accelerated depreciation of **50%** in the first year.
+- Duty-free import of machinery and inputs within the East African Community.
+
+## Efficient, supported processes
+- Free business registration, done online with RDB, usually within hours.
+- A highly digital administration.
+- A one-stop centre for investors with a dedicated investment and aftercare team.
+
+## Open to foreign investment
+- No restrictions on foreign ownership.
+- No restrictions on capital flows.
+
+*Tax incentives have conditions and change with the law. Confirm with [RDB](https://rdb.rw) and the [Rwanda Revenue Authority](https://www.rra.gov.rw) before deciding. Summary based on the 2021 investment law as reported by [PwC Worldwide Tax Summaries](https://taxsummaries.pwc.com/Rwanda/Corporate/Tax-credits-and-incentives).*
+
+## How PSF helps
+Members get representation on the issues they meet when doing business, market information, trade missions, the Expo, and Business Connect meetings with other companies and institutions.
     `,
   },
 
   "subsidiary-sites": {
-    title: "Subsidiary Sites",
-    kicker: "PSF Network",
-    subtitle: "Specialized portals serving specific PSF functions.",
+    title: "PSF websites",
+    kicker: "PSF network",
+    subtitle: "Websites of PSF's institutes, centres and programmes.",
     markdown: `
-PSF operates several specialized digital platforms supporting different
-member services and business functions:
+The Private Sector Federation runs or supports several specialised sites:
 
-- **[Members Portal](https://members.psf.org.rw)** — membership applications, renewals, and member-only services
-- **[Stand Booking](https://booking.psf.org.rw)** — book exhibition stands for PSF Expos
-- **[BRC Site](https://brc.psf.org.rw)** — Business Recovery Centre resources
-- **[Financing Gateway](https://financing.psf.org.rw)** — connecting members to financing opportunities
-- **Accounts (this site's backend)** — unified login for all PSF digital services
+${portalLines}
 
-All sites share a single unified login. One account, every PSF service.
+PSF's five clusters each have a page on this site: see [Clusters](/clusters).
     `,
   },
 
   faq: {
     title: "Frequently Asked Questions",
-    kicker: "Help & Answers",
+    kicker: "Help & answers",
     subtitle: "Quick answers to common questions about PSF and membership.",
-    // FAQ uses the accordion component (see ContentArticle below)
     accordion: [
       {
         q: "Who can become a PSF member?",
-        a: "Any registered business operating in Rwanda — from sole proprietors to large companies. Membership categories (Golden Circle, Indashyikirwa, Ordinary, Junior Giants) determine fees and benefits.",
+        a: "Businesses join through their sector's professional organisation (association, chamber, cooperative or industry chain) as Ordinary members. Leading companies can join the Golden Circle, and district business champions Indashyikirwa. See the Membership page for fees and benefits.",
       },
       {
-        q: "What is a 'cluster'?",
-        a: "PSF members are organized into 5 sectoral clusters: Agriculture & Livestock, Industry, Service, Trade, and Specialized (youth, women, persons with disabilities). Each cluster has its own leadership and member associations.",
+        q: "What is a cluster?",
+        a: "PSF members are organised into five clusters: Agriculture and Livestock, Industry, Services, Trade, and the Specialized cluster for women, youth and persons with disabilities. Each cluster has its own leadership and member associations.",
       },
       {
-        q: "How do I join a member association?",
-        a: "Each association manages its own membership. From the cluster page, you can request the list of associations under that cluster — the cluster lead will respond with contact details.",
-      },
-      {
-        q: "How can I become a member?",
-        a: "Visit the Members Portal at members.psf.org.rw, complete the membership application, and choose your category. Once approved, you'll have full access to PSF services.",
+        q: "How do I apply for membership?",
+        a: "Identify your sector, fill in the application form, attach your certificate of registration, pay the fee for your sector and submit the form with the bank slip at the nearest PSF office. The Membership page lists the six steps.",
       },
       {
         q: "How do I attend PSF events?",
-        a: "Most PSF events are open to members and the public. The Events section lists upcoming exhibitions, RITF Expo, GBF, and other forums — click 'Register' on any event card to RSVP.",
+        a: "The Events section lists upcoming exhibitions, the Rwanda International Trade Fair, forums and trade missions, with registration details on each event.",
       },
       {
-        q: "How can I provide feedback?",
-        a: "Use the floating 'Share feedback' button (visible on every page), the Contact form, or email secretariat@psf.org.rw directly.",
+        q: "How do I meet another business through PSF?",
+        a: "Use Business Connect: find a company or institution, send a meeting request, and PSF arranges the meeting once both sides agree.",
+      },
+      {
+        q: "How can I give feedback?",
+        a: "Use the feedback button on every page, the Contact page, or email secretariat@psf.org.rw.",
       },
     ],
   },

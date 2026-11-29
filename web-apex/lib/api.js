@@ -1,11 +1,11 @@
-import { SITE } from "@/config/site";
+import { apiUrl } from "@/lib/api-url";
 
 /** Base fetch wrapper for /api/v1/public/*. Handles JSON, retries, timeouts. */
 async function apiFetch(
   path,
-  { method = "GET", body, timeout = 12000, revalidate, tags } = {},
+  { method = "GET", body, timeout = 12000, revalidate, tags, cache } = {},
 ) {
-  const url = `${SITE.apiBase}${path}`;
+  const url = apiUrl(path);
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeout);
 
@@ -19,6 +19,7 @@ async function apiFetch(
       body: body ? JSON.stringify(body) : undefined,
       signal: ctrl.signal,
       // Next.js cache hints
+      cache,
       next: revalidate !== undefined ? { revalidate, tags } : undefined,
     });
     if (!res.ok) {
@@ -69,7 +70,7 @@ export const api = {
   cluster: (slug) =>
     apiFetch(`/api/v1/public/clusters/${slug}`, {
       revalidate: 300,
-      tags: [`cluster-${slug}`],
+      tags: ["clusters", `cluster-${slug}`],
     }),
 
   // Posts / news
@@ -86,21 +87,8 @@ export const api = {
   post: (slug) =>
     apiFetch(`/api/v1/public/posts/${slug}`, {
       revalidate: 120,
-      tags: [`post-${slug}`],
+      tags: ["posts", `post-${slug}`],
     }),
-
-  // Events
-  events: ({ status = "upcoming", limit = 20, eventType, series } = {}) => {
-    const qs = new URLSearchParams({ status, limit: String(limit) });
-    if (eventType) qs.set("event_type", eventType);
-    if (series) qs.set("series", series);
-    return apiFetch(`/api/v1/public/events?${qs.toString()}`, {
-      revalidate: 300,
-      tags: ["events"],
-    });
-  },
-  event: (slug) =>
-    apiFetch(`/api/v1/public/events/${slug}`, { revalidate: 300 }),
 
   // Partners
   partners: (placement = "homepage") =>
@@ -115,6 +103,20 @@ export const api = {
       revalidate: 600,
       tags: ["testimonials"],
     }),
+
+  stories: (limit = 24, testimonials = 12) =>
+    apiFetch(`/api/v1/public/stories?limit=${limit}&testimonials=${testimonials}`, { revalidate: 600, tags: ["stories", "testimonials"] }),
+
+  story: (slug) =>
+    apiFetch(`/api/v1/public/stories/${encodeURIComponent(slug)}`, { revalidate: 600, tags: ["stories", `story-${slug}`] }),
+
+  poster: (slug) => apiFetch(`/api/v1/public/posters/${encodeURIComponent(slug)}`, { revalidate: 300, tags: ["posters", `poster-${slug}`] }),
+
+  signature: (token) => apiFetch(`/api/v1/public/signatures/${encodeURIComponent(token)}`, { cache: "no-store" }),
+
+  staffCard: (slug) => apiFetch(`/api/v1/public/staff-cards/${encodeURIComponent(slug)}`, { cache: "no-store" }),
+
+  verifyCard: (token) => apiFetch(`/api/v1/public/verify/${encodeURIComponent(token)}`, { cache: "no-store" }),
 
   // Newsletter
   subscribeNewsletter: (payload) =>
@@ -143,13 +145,17 @@ export const api = {
   tradeMission: (slug) =>
     apiFetch(`/api/v1/public/trade-missions/${slug}`, {
       revalidate: 300,
-      tags: [`trade-mission-${slug}`],
+      tags: ["trade-missions", `trade-mission-${slug}`],
     }),
-  registerTradeMissionInterest: (slug, payload) =>
-    apiFetch(`/api/v1/public/trade-missions/${slug}/register-interest`, {
-      method: "POST",
-      body: payload,
-    }),
+  tradeMissionInvite: (token) =>
+    apiFetch(`/api/v1/public/trade-missions/invite/${encodeURIComponent(token)}`, { cache: "no-store" }),
+  registerTradeMissionInterest: ({ slug, token }, payload) =>
+    apiFetch(
+      token
+        ? `/api/v1/public/trade-missions/invite/${encodeURIComponent(token)}/register-interest`
+        : `/api/v1/public/trade-missions/${slug}/register-interest`,
+      { method: "POST", body: payload },
+    ),
 
   // Inbox (contact / feedback submit) — single definition
   submitInbox: (payload) =>
@@ -174,32 +180,34 @@ export const api = {
   newsletter: (slug) =>
     apiFetch(`/api/v1/public/newsletters/${slug}`, {
       revalidate: 600,
-      tags: [`newsletter-${slug}`],
+      tags: ["newsletters", `newsletter-${slug}`],
     }),
 
   submitAiInquiry: (payload) =>
     apiFetch("/api/v1/public/ai/inquiry", { method: "POST", body: payload }),
 
-  events: ({
-    status = "upcoming",
-    eventType,
-    series,
-    featured,
-    limit = 50,
-  } = {}) => {
-    const qs = new URLSearchParams({ status, limit: String(limit) });
+  // Events: status upcoming | ongoing | future | past | all; kind exhibition | forum; page starts at 1.
+  events: ({ status = "upcoming", eventType, series, kind, featured, limit = 50, page = 1 } = {}) => {
+    const qs = new URLSearchParams({ status, limit: String(limit), page: String(page) });
     if (eventType) qs.set("event_type", eventType);
     if (series) qs.set("series", series);
+    if (kind) qs.set("kind", kind);
     if (featured) qs.set("featured", "true");
     return apiFetch(`/api/v1/public/events?${qs.toString()}`, {
       revalidate: 120,
       tags: ["events"],
     });
   },
+  eventPosters: (eventId) =>
+    apiFetch(`/api/v1/public/posters?event_id=${Number(eventId)}`, { revalidate: 120, tags: ["posters", "events"] }),
+  eventSeries: (kind) =>
+    apiFetch(`/api/v1/public/event-series${kind ? `?kind=${kind}` : ""}`, { revalidate: 300, tags: ["events"] }),
+  eventSeriesPage: (key, page = 1) =>
+    apiFetch(`/api/v1/public/event-series/${encodeURIComponent(key)}?page=${page}&size=6`, { revalidate: 120, tags: ["events"] }),
   event: (slug) =>
     apiFetch(`/api/v1/public/events/${slug}`, {
       revalidate: 120,
-      tags: [`event-${slug}`],
+      tags: ["events", `event-${slug}`],
     }),
 
   // Galleries
@@ -215,7 +223,7 @@ export const api = {
   gallery: (slug) =>
     apiFetch(`/api/v1/public/galleries/${slug}`, {
       revalidate: 300,
-      tags: [`gallery-${slug}`],
+      tags: ["galleries", `gallery-${slug}`],
     }),
 
   leadership: () =>
@@ -226,7 +234,7 @@ export const api = {
   leader: (username) =>
     apiFetch(`/api/v1/public/leadership/${username}`, {
       revalidate: 300,
-      tags: [`leader-${username}`],
+      tags: ["leadership", `leader-${username}`],
     }),
 
   // ---- Business Connect (public reads) ----
@@ -272,7 +280,7 @@ export const api = {
   connectProfile: (slug) =>
     apiFetch(`/api/v1/public/connect/profiles/${slug}`, {
       revalidate: 120,
-      tags: [`connect-profile-${slug}`],
+      tags: ["connect-profiles", `connect-profile-${slug}`],
     }),
 
   connectVenues: () =>

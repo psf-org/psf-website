@@ -1,0 +1,5 @@
+{
+  "Description": "Domain ownership verification file for Microsoft 365 - place in the website root",
+  "Domain": "psf.org.rw",
+  "Id": "087b5633-bb7a-40c5-b720-8a2a276e9149"
+}

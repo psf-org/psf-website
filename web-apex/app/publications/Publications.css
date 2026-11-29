@@ -76,7 +76,7 @@
 .pub-card__media-fallback {
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, var(--psf-green-100, #d1fae5), var(--psf-green-50, #ecfdf5));
+  background: var(--psf-green-50);
 }
 
 .pub-card__body {
@@ -176,7 +176,7 @@
 }
 .art__cover-scrim {
   position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(0,0,0,0.28) 100%);
+  background: rgba(22, 29, 25, 0.12);
 }
 @media (max-width: 768px) {
   .art__cover { aspect-ratio: 16 / 10; max-height: 240px; }
@@ -309,7 +309,7 @@
 .art__more-card-media { position: relative; aspect-ratio: 16 / 10; background: var(--psf-ink-100, #f1f5f9); }
 .art__more-card-fallback {
   position: absolute; inset: 0;
-  background: linear-gradient(135deg, var(--psf-green-100, #d1fae5), var(--psf-green-50, #ecfdf5));
+  background: var(--psf-green-50);
 }
 .art__more-card-body { padding: 14px 16px 16px; }
 .art__more-card-title {

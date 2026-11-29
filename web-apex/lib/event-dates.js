@@ -1,0 +1,63 @@
+// Event dates as people read them, always in Kigali time.
+//   date_tbc            → "July 2027 · dates to be confirmed" (or "June – July 2026")
+//   one day, no time    → "Friday 4 December 2026"          (00:00 start = no time was given)
+//   one day with time   → "Friday 4 December 2026 · 09:00"
+//   several days        → "29 July – 17 August 2025"
+const TZ = "Africa/Kigali";
+const fmt = (opts) => new Intl.DateTimeFormat("en-GB", { timeZone: TZ, ...opts });
+const parts = (d) => Object.fromEntries(fmt({ year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })
+  .formatToParts(d).map((p) => [p.type, p.value]));
+
+export const startOf = (ev) => ev?.starts_at || ev?.start_at || null;
+export const endOf = (ev) => ev?.ends_at || ev?.end_at || null;
+
+function sameDay(a, b) {
+  const x = parts(a), y = parts(b);
+  return x.year === y.year && x.month === y.month && x.day === y.day;
+}
+const hasTime = (d) => { const p = parts(d); return !(p.hour === "00" && p.minute === "00") && !(p.hour === "24"); };
+
+export function eventWhen(ev) {
+  const s = startOf(ev) ? new Date(startOf(ev)) : null;
+  const e = endOf(ev) ? new Date(endOf(ev)) : null;
+  if (!s) return "Date to be announced";
+  if (ev.date_tbc) {
+    const m1 = fmt({ month: "long", year: "numeric" }).format(s);
+    if (e && fmt({ month: "long" }).format(e) !== fmt({ month: "long" }).format(s)) {
+      return `${fmt({ month: "long" }).format(s)} – ${fmt({ month: "long", year: "numeric" }).format(e)} · dates to be confirmed`;
+    }
+    return `${m1} · dates to be confirmed`;
+  }
+  if (!e || sameDay(s, e)) {
+    const day = fmt({ weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(s);
+    return hasTime(s) ? `${day} · ${fmt({ hour: "2-digit", minute: "2-digit", hour12: false }).format(s)}` : day;
+  }
+  const sameYear = parts(s).year === parts(e).year;
+  const a = fmt(sameYear ? { day: "numeric", month: "long" } : { day: "numeric", month: "long", year: "numeric" }).format(s);
+  return `${a} – ${fmt({ day: "numeric", month: "long", year: "numeric" }).format(e)}`;
+}
+
+/** Badge on the card: { top: "04", bottom: "DEC" } or { top: "JUL", bottom: "2027" } when dates are not fixed. */
+export function eventBadge(ev) {
+  const s = startOf(ev) ? new Date(startOf(ev)) : null;
+  if (!s) return { top: "--", bottom: "TBA" };
+  if (ev.date_tbc) return { top: fmt({ month: "short" }).format(s).toUpperCase(), bottom: String(parts(s).year) };
+  return { top: parts(s).day, bottom: fmt({ month: "short" }).format(s).toUpperCase() };
+}
+
+/** "ongoing" | "upcoming" | "past" (an event without an end date lasts its whole day). */
+export function eventPhase(ev, now = new Date()) {
+  const s = startOf(ev) ? new Date(startOf(ev)) : null;
+  if (!s) return "upcoming";
+  const e = endOf(ev) ? new Date(endOf(ev)) : new Date(s.getTime() + 24 * 3600 * 1000);
+  if (now < s) return "upcoming";
+  if (now > e) return "past";
+  return "ongoing";
+}
+
+export function monthKey(ev) {
+  const s = startOf(ev) ? new Date(startOf(ev)) : null;
+  if (!s) return null;
+  const p = parts(s);
+  return { key: `${p.year}-${p.month}`, label: fmt({ month: "long", year: "numeric" }).format(s) };
+}

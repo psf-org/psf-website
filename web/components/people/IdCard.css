@@ -1,0 +1,59 @@
+.idc {
+  width: 53.98mm; height: 85.6mm; border-radius: 3.2mm; overflow: hidden; position: relative; flex-shrink: 0;
+  background: #fff; color: #10251a; font-family: var(--font); display: flex; flex-direction: column;
+  box-shadow: 0 0.6mm 2.4mm rgba(0, 0, 0, 0.18); -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.idc__top { background: var(--band); color: #fff; display: flex; align-items: center; gap: 2mm; padding: 2.6mm 3mm 2.2mm; }
+.idc__logo { width: 7mm; height: 7mm; background: #fff; border-radius: 1.4mm; padding: 0.6mm; object-fit: contain; }
+.idc__org { line-height: 1.1; }
+.idc__org b { display: block; font-size: 2.55mm; letter-spacing: 0.02mm; }
+.idc__org span { font-size: 1.9mm; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.25mm; }
+.idc__stripe { height: 1.1mm; background: linear-gradient(90deg, var(--hl) 0 62%, var(--accent) 62% 100%); }
+.idc__photo { margin: 3.4mm auto 0; overflow: hidden; background: #e9efe9; display: grid; place-items: center; border: 0.6mm solid #fff; box-shadow: 0 0 0 0.35mm var(--accent); }
+.idc__photo img { width: 100%; height: 100%; object-fit: cover; }
+.idc__photo span { font-size: 8mm; font-weight: 800; color: var(--accent); }
+.idc__who { text-align: center; padding: 2.4mm 3mm 0; flex: 1; }
+.idc__name { font-size: 3.5mm; font-weight: 800; line-height: 1.15; letter-spacing: -0.02mm; }
+.idc__pos { font-size: 2.45mm; color: var(--accent); font-weight: 700; margin-top: 0.9mm; line-height: 1.2; }
+.idc__dept { font-size: 2.1mm; color: #4d5f55; margin-top: 0.6mm; }
+.idc__bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 2mm; padding: 2mm 3mm 3mm; border-top: 0.3mm solid #e3e8e5; }
+.idc__meta { display: flex; flex-direction: column; gap: 1mm; }
+.idc__meta span { display: block; font-size: 1.7mm; text-transform: uppercase; letter-spacing: 0.2mm; color: #6a7b71; }
+.idc__meta b { font-size: 2.4mm; font-family: var(--mono); }
+.idc__qr svg { width: 14.5mm; height: 14.5mm; }
+
+.idc__band-sm { height: 4mm; background: var(--band); position: relative; }
+.idc__band-sm::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1mm; height: 1mm; background: var(--hl); }
+.idc__band-sm--bottom { margin-top: auto; }
+.idc__band-sm--bottom::after { top: -1mm; bottom: auto; }
+.idc__back-body { padding: 3.6mm 3.4mm 2.2mm; display: flex; flex-direction: column; gap: 1.8mm; flex: 1; min-height: 0; }
+.idc__back-title { font-size: 2.6mm; font-weight: 800; color: var(--band); text-transform: uppercase; letter-spacing: 0.25mm; }
+.idc__facts { display: grid; gap: 1.1mm; }
+.idc__facts { margin: 0; }
+.idc__facts div { display: grid; grid-template-columns: 14mm 1fr; gap: 1mm; font-size: 2.1mm; line-height: 1.25; }
+.idc__facts dd { margin: 0; overflow-wrap: anywhere; }
+.idc__facts dt { color: #6a7b71; }
+.idc__facts dd { font-weight: 700; }
+.idc__note { font-size: 1.85mm; line-height: 1.32; color: #3d4e44; margin: 0; }
+.idc__facts-wide { align-items: start; }
+.idc__sign { margin-top: auto; }
+.idc__sign-ink { display: flex; align-items: flex-end; height: 8.5mm; width: 32mm; border-bottom: 0.3mm solid #10251a; }
+.idc__sign-ink img { max-height: 8mm; max-width: 32mm; object-fit: contain; object-position: left bottom; margin-bottom: -0.6mm; }
+.idc__sign small { display: block; margin-top: 0.6mm; font-size: 1.75mm; color: #4d5f55; line-height: 1.25; }
+.idc__sign small b { color: #10251a; }
+.idc__verify { display: grid; gap: 0.2mm; padding: 1.3mm 1.6mm; border-radius: 1.2mm; background: #f1f5f2; font-size: 1.65mm; color: #4d5f55; line-height: 1.25; }
+.idc__verify b { font-size: 1.9mm; color: #10251a; }
+.idc__verify code { font-family: var(--mono); font-size: 1.6mm; color: #10251a; overflow-wrap: anywhere; }
+
+.idc-preview { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; padding: 18px; background: repeating-linear-gradient(45deg, var(--surface-2) 0 10px, var(--bg) 10px 20px); border-radius: var(--r-lg); }
+.idc-scale { zoom: 1.45; }
+@supports not (zoom: 1) { .idc-scale { transform: scale(1.45); transform-origin: top center; } }
+
+/* Card design form: signature box */
+.idc-signbox { border: 1px solid var(--border, #dfe4e1); border-radius: 12px; padding: 10px 12px 12px; display: grid; gap: 8px; }
+.idc-signbox legend { font-weight: 700; padding: 0 4px; }
+.idc-signbox__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.idc-signbox__preview { display: grid; place-items: center; width: 150px; height: 54px; border-radius: 8px; border: 1px dashed var(--border-strong, #c4ccc7);
+  background: repeating-conic-gradient(#f2f4f3 0 25%, #fff 0 50%) 0 0 / 12px 12px; }
+.idc-signbox__preview img { max-width: 140px; max-height: 48px; object-fit: contain; }
+.idc-signbox__preview em { font-size: 12px; color: var(--muted, #6a7b71); }

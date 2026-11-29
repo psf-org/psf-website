@@ -1,0 +1,113 @@
+"""Built-in PSF knowledge for the public assistant. Facts only from published PSF pages; anything that changes
+(fees, dates) points to the page that holds it. Keywords cover English, French and Kinyarwanda."""
+
+from dataclasses import dataclass, field
+
+
+@dataclass(frozen=True)
+class Entry:
+    key: str
+    keywords: tuple[str, ...]
+    answer: dict[str, str]
+    links: tuple[tuple[str, str], ...] = field(default_factory=tuple)
+
+
+CONTACT = (("Contact PSF", "/contact"),)
+
+ENTRIES: tuple[Entry, ...] = (
+    Entry("greeting", ("hello", "hi", "hey", "good morning", "good afternoon", "bonjour", "salut", "muraho", "mwaramutse", "mwiriwe", "amakuru"),
+          {"en": "Hello! I'm the PSF assistant. Ask me about membership, clusters, events, trade missions, trainings or how to reach the right PSF team.",
+           "fr": "Bonjour ! Je suis l'assistant de la PSF. Posez-moi vos questions sur l'adhésion, les clusters, les événements, les missions commerciales ou les formations.",
+           "rw": "Muraho! Ndi umufasha wa PSF. Mumbaze ibijyanye no kuba umunyamuryango, clusters, ibirori, ingendo z'ubucuruzi cyangwa amahugurwa."}),
+    Entry("membership", ("member", "membership", "join", "register", "registration", "adhesion", "adherer", "membre", "inscription", "kwiyandikisha", "umunyamuryango", "abanyamuryango", "kuba umunyamuryango", "subscription", "fee", "fees", "cotisation", "umusanzu"),
+          {"en": "PSF membership is open to businesses, associations and individual entrepreneurs (Indashyikirwa). Members get a voice in policy dialogue, access to trainings, trade missions, B2B meetings and PSF events. Categories, benefits and current fees are on the Membership page, where you can also apply.",
+           "fr": "L'adhésion à la PSF est ouverte aux entreprises, associations et entrepreneurs individuels (Indashyikirwa). Les membres participent au dialogue public-privé et accèdent aux formations, missions commerciales, rencontres B2B et événements. Les catégories, avantages et cotisations sont sur la page Adhésion.",
+           "rw": "Kuba umunyamuryango wa PSF bifunguye ku bigo, amashyirahamwe n'abikorera ku giti cyabo (Indashyikirwa). Ibyiciro, inyungu n'umusanzu biri ku rupapuro rwa Membership."},
+          (("Membership", "/membership"),)),
+    Entry("clusters", ("cluster", "clusters", "sector", "sectors", "agriculture", "livestock", "trade", "industry", "service", "services sector", "specialized", "secteur", "ubuhinzi", "ubworozi", "inganda", "ubucuruzi", "association", "associations", "chamber"),
+          {"en": "PSF groups its members into 5 sectoral clusters: Agriculture & Livestock, Trade, Industry, Service and Specialized. Each cluster has an elected leader and member associations. The Clusters page shows each one with its leadership and description.",
+           "fr": "La PSF regroupe ses membres en 5 clusters : Agriculture et Élevage, Commerce, Industrie, Services et Spécialisé. Chaque cluster a un dirigeant élu et des associations membres.",
+           "rw": "PSF ifite clusters 5: Ubuhinzi n'Ubworozi, Ubucuruzi, Inganda, Serivisi n'Izihariye. Buri cluster ifite umuyobozi watowe n'amashyirahamwe."},
+          (("Our clusters", "/clusters"),)),
+    Entry("contact", ("contact", "phone", "call", "telephone", "email", "mail", "address", "location", "where", "office", "hours", "open", "toll", "toll-free", "2233", "joindre", "adresse", "bureau", "telefone", "aho muherereye", "nomero", "terefone"),
+          {"en": "PSF head office: KK 34 Ave, Gikondo, Kigali (PO Box 319). Phone +250 788 123 300, toll-free 2233, email secretariat@psf.org.rw. Open Monday to Friday, 7:00–17:00.",
+           "fr": "Siège de la PSF : KK 34 Ave, Gikondo, Kigali (BP 319). Téléphone +250 788 123 300, numéro gratuit 2233, e-mail secretariat@psf.org.rw. Ouvert du lundi au vendredi, 7h–17h.",
+           "rw": "Icyicaro cya PSF: KK 34 Ave, Gikondo, Kigali. Terefone +250 788 123 300, umurongo w'ubuntu 2233, email secretariat@psf.org.rw. Dukora kuwa mbere kugeza kuwa gatanu, 7:00–17:00."},
+          CONTACT),
+    Entry("events", ("event", "events", "expo", "exhibition", "fair", "ritf", "trade fair", "gikondo", "forum", "gbf", "conference", "evenement", "foire", "salon", "imurikagurisha", "ibirori", "beach expo", "rubavu"),
+          {"en": "PSF organises trade fairs and forums through the year, including the Rwanda International Trade Fair (RITF) at Gikondo Expo Ground and regional expos. Upcoming dates, venues and registration are on the Events page.",
+           "fr": "La PSF organise des foires et forums toute l'année, dont la Foire internationale du Rwanda (RITF) à Gikondo. Dates et inscriptions sur la page Événements.",
+           "rw": "PSF itegura imurikagurisha n'inama mu mwaka wose, harimo imurikagurisha mpuzamahanga (RITF) i Gikondo. Amatariki n'iyandikisha biri ku rupapuro rw'ibirori."},
+          (("Events", "/events"),)),
+    Entry("stand", ("stand", "booth", "book a stand", "exhibitor", "exhibit", "space", "kiosque", "exposant", "stand booking", "gukodesha"),
+          {"en": "Exhibition stands for PSF expos are booked online through the PSF booking portal.",
+           "fr": "Les stands des expositions de la PSF se réservent en ligne sur le portail de réservation.",
+           "rw": "Ibibanza by'imurikagurisha bikodeshwa kuri interineti binyuze ku rubuga rwa booking."},
+          (("Book a stand", "https://booking.psf.org.rw"),)),
+    Entry("missions", ("trade mission", "mission", "missions", "travel", "abroad", "export", "exports", "buyers", "market access", "delegation", "mission commerciale", "urugendo", "kohereza ibicuruzwa", "isoko"),
+          {"en": "PSF leads trade missions that connect Rwandan businesses with buyers and partners abroad. Open missions and how to register are on the Trade Missions page.",
+           "fr": "La PSF conduit des missions commerciales pour connecter les entreprises rwandaises aux acheteurs étrangers. Voir la page Missions commerciales.",
+           "rw": "PSF itegura ingendo z'ubucuruzi zihuza abacuruzi bo mu Rwanda n'abaguzi bo hanze. Reba urupapuro rwa Trade Missions."},
+          (("Trade missions", "/trade-missions"),)),
+    Entry("connect", ("b2b", "business connect", "meeting", "meetings", "partner", "partners", "networking", "matchmaking", "rendez-vous", "partenaire", "guhura", "abafatanyabikorwa"),
+          {"en": "Business Connect lets you create a business profile, find other businesses and request B2B meetings at PSF offices or during expos.",
+           "fr": "Business Connect permet de créer un profil, trouver des entreprises et demander des rencontres B2B.",
+           "rw": "Business Connect igufasha gukora umwirondoro w'ikigo, gushaka abandi bacuruzi no gusaba guhura nabo."},
+          (("Business Connect", "/connect"),)),
+    Entry("training", ("training", "trainings", "course", "courses", "ibi", "imanzi", "capacity", "learn", "skills", "mentorship", "formation", "cours", "amahugurwa", "kwiga"),
+          {"en": "Trainings are delivered by the Imanzi Business Institute (IBI), created by PSF: leadership, financial management, digital transformation, export readiness and sector tracks. Members get priority access and discounted rates.",
+           "fr": "Les formations sont assurées par l'Imanzi Business Institute (IBI), créé par la PSF. Les membres bénéficient de tarifs réduits.",
+           "rw": "Amahugurwa atangwa na Imanzi Business Institute (IBI) yashinzwe na PSF. Abanyamuryango bahabwa ibiciro byoroheje."},
+          (("Trainings with IBI", "/services/trainings"), ("IBI website", "https://www.ibi.org.rw/"))),
+    Entry("financing", ("finance", "financing", "loan", "loans", "credit", "funding", "capital", "grant", "bank", "financement", "pret", "inguzanyo", "amafaranga"),
+          {"en": "The PSF Financing Gateway connects members to financing opportunities from banks, funds and programmes.",
+           "fr": "Le Financing Gateway de la PSF met les membres en relation avec des opportunités de financement.",
+           "rw": "Financing Gateway ya PSF ihuza abanyamuryango n'amahirwe yo kubona inguzanyo n'inkunga."},
+          (("Financing Gateway", "https://financing.psf.org.rw"),)),
+    Entry("advocacy", ("advocacy", "policy", "tax", "taxes", "rra", "regulation", "law", "problem", "issue", "barrier", "complaint about government", "plaidoyer", "politique", "impôt", "ubuvugizi", "imisoro", "ikibazo"),
+          {"en": "PSF advocates for the private sector in public-private dialogue. If something blocks your business (tax, permits, regulation), report it through the feedback page or your cluster; PSF raises recurring issues with government.",
+           "fr": "La PSF défend le secteur privé dans le dialogue public-privé. Signalez tout obstacle via la page Avis ou votre cluster.",
+           "rw": "PSF ivuganira na Leta mu izina ry'abikorera. Niba hari ikibazo kibangamiye ubucuruzi bwawe, kitumenyeshe ku rupapuro rwa feedback."},
+          (("Raise an issue", "/feedback"), ("Advocacy", "/services/advocacy"))),
+    Entry("recommendation", ("recommendation", "letter", "endorsement", "visa", "certificate", "attestation", "lettre", "recommandation", "ibaruwa", "icyemezo"),
+          {"en": "PSF issues recommendation and endorsement letters to members for permits, compliance and travel. Requirements and how to request one are on the Recommendations service page.",
+           "fr": "La PSF délivre des lettres de recommandation aux membres. Les conditions sont sur la page Recommandations.",
+           "rw": "PSF itanga amabaruwa yo gushyigikira abanyamuryango. Ibisabwa biri ku rupapuro rwa Recommendations."},
+          (("Recommendations", "/services/recommendation"),)),
+    Entry("health", ("health", "medical", "insurance", "scheme", "hospital", "sante", "assurance", "ubuzima", "ubwishingizi"),
+          {"en": "The PSF medical scheme offers affordable healthcare cover for members, their employees and families. Details are on the Services page.",
+           "fr": "Le régime médical de la PSF offre une couverture santé abordable aux membres et à leurs employés.",
+           "rw": "Gahunda y'ubuvuzi ya PSF iha abanyamuryango n'abakozi babo ubwishingizi buhendutse."},
+          (("Services", "/services"),)),
+    Entry("news", ("news", "publication", "publications", "newsletter", "press", "report", "reports", "article", "actualites", "communique", "amakuru mashya", "inkuru"),
+          {"en": "PSF news, press releases and newsletters are on the Publications page. You can also subscribe to the newsletter at the bottom of any page.",
+           "fr": "Les actualités, communiqués et lettres d'information sont sur la page Publications.",
+           "rw": "Amakuru, amatangazo n'ibinyamakuru bya PSF biri ku rupapuro rwa Publications."},
+          (("Publications", "/publications"),)),
+    Entry("leadership", ("ceo", "chairperson", "chairman", "board", "leadership", "management", "director", "staff", "who leads", "president", "directeur", "conseil", "abayobozi", "umuyobozi"),
+          {"en": "PSF is governed by an elected Board and run by a management team led by the CEO. The Leadership pages list the Board, management and staff.",
+           "fr": "La PSF est dirigée par un Conseil élu et une équipe de direction conduite par le Directeur général.",
+           "rw": "PSF iyoborwa n'Inama y'Ubutegetsi yatowe n'itsinda ry'ubuyobozi riyobowe n'Umuyobozi Mukuru."},
+          (("Leadership", "/leadership"),)),
+    Entry("jobs", ("job", "jobs", "vacancy", "vacancies", "career", "internship", "tender", "tenders", "procurement", "emploi", "stage", "appel d'offres", "akazi", "isoko rya leta", "amasoko"),
+          {"en": "PSF job openings, internships and tenders are published in the Publications section and announced on PSF social media. For a specific opening, contact the Secretariat.",
+           "fr": "Les offres d'emploi, stages et appels d'offres de la PSF sont publiés dans la section Publications.",
+           "rw": "Imyanya y'akazi, amahugurwa ku kazi n'amasoko bya PSF bitangazwa mu gice cya Publications."},
+          (("Publications", "/publications"),) + CONTACT),
+    Entry("stories", ("success story", "stories", "testimonial", "testimonials", "experience", "temoignage", "ubuhamya"),
+          {"en": "Read how members grew with PSF, or share your own experience, on the Success stories page.",
+           "fr": "Découvrez les témoignages des membres sur la page Success stories.",
+           "rw": "Soma ubuhamya bw'abanyamuryango ku rupapuro rwa Success stories."},
+          (("Success stories", "/stories"), ("Share your experience", "/feedback"))),
+    Entry("verify", ("verify", "fake", "card", "staff id", "id card", "authentic", "badge", "verifier", "carte", "ikarita"),
+          {"en": "Every PSF staff card has a QR code. Scan it to check the card is real and still valid. If in doubt, call PSF on +250 788 123 300.",
+           "fr": "Chaque carte du personnel PSF possède un code QR à scanner pour vérifier sa validité.",
+           "rw": "Buri karita y'umukozi wa PSF ifite QR code. Yisuzume urebe niba ari iy'ukuri."},
+          CONTACT),
+)
+
+FALLBACK = {
+    "en": "I don't have a precise answer to that yet. Your question is saved and the PSF team will follow up if you left an email. Meanwhile, you can reach the Secretariat on +250 788 123 300, toll-free 2233 or secretariat@psf.org.rw.",
+    "fr": "Je n'ai pas encore de réponse précise. Votre question est enregistrée et l'équipe de la PSF vous répondra si vous avez laissé un e-mail. Contact : +250 788 123 300, 2233 ou secretariat@psf.org.rw.",
+    "rw": "Ntabwo mfite igisubizo cyuzuye kuri icyo kibazo. Ikibazo cyawe cyabitswe kandi itsinda rya PSF rizagusubiza niba wasize email. Wahamagara +250 788 123 300 cyangwa 2233.",
+}

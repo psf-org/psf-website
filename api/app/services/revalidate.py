@@ -1,20 +1,66 @@
+import asyncio
+
 import httpx
+
 from app.core.config import settings
+from app.core.logging import log
+
+WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+
+TAGS_BY_PREFIX: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("/api/v1/content/articles", ("posts",)),
+    ("/api/v1/content/events", ("events",)),
+    ("/api/v1/content/event-series", ("events",)),
+    ("/api/v1/content/banners", ("banners",)),
+    ("/api/v1/content/partners", ("partners",)),
+    ("/api/v1/content/galleries", ("galleries",)),
+    ("/api/v1/content/newsletters", ("newsletters",)),
+    ("/api/v1/content/announcements", ("announcement",)),
+    ("/api/v1/content/clusters", ("clusters",)),
+    ("/api/v1/content/trade-missions", ("trade-missions",)),
+    ("/api/v1/content/stories", ("stories",)),
+    ("/api/v1/content/posters", ("posters",)),
+    ("/api/v1/admin/inbox", ("testimonials", "stories")),
+    ("/api/v1/me/business-card", ("staff-cards",)),
+    ("/api/v1/admin/connect", ("connect-profiles", "connect-venues", "connect-sectors")),
+    ("/api/v1/staff", ("leadership",)),
+    ("/api/v1/profile", ("leadership",)),
+)
+
+_pending: set[asyncio.Task] = set()
 
 
-async def revalidate_public(paths: list[str]) -> None:
-    """Tell the public site (web-apex) to regenerate given paths now."""
-    secret = getattr(settings, "REVALIDATE_SECRET", None)
-    url = getattr(settings, "PUBLIC_REVALIDATE_URL", None)
-    if not secret or not url:
-        return  # not configured — pages still refresh on their timed interval
+def tags_for(method: str, path: str, status: int) -> tuple[str, ...]:
+    if method not in WRITE_METHODS or status >= 400:
+        return ()
+    for prefix, tags in TAGS_BY_PREFIX:
+        if path == prefix or path.startswith(prefix + "/"):
+            return tags
+    return ()
+
+
+async def revalidate_public(*, tags: tuple[str, ...] = (), paths: tuple[str, ...] = ()) -> bool:
+    if not settings.REVALIDATE_SECRET or not settings.PUBLIC_REVALIDATE_URL or not (tags or paths):
+        return False
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
-            await client.post(
-                url,
-                headers={"x-revalidate-secret": secret},
-                json={"paths": paths},
+            r = await client.post(
+                settings.PUBLIC_REVALIDATE_URL,
+                headers={"x-revalidate-secret": settings.REVALIDATE_SECRET},
+                json={"tags": list(tags), "paths": list(paths)},
             )
-    except Exception:
-        # Never let a revalidate failure break the content save
+        if r.status_code >= 400:
+            log.warning("revalidate.rejected", status=r.status_code, tags=tags)
+            return False
+        return True
+    except httpx.HTTPError as e:
+        log.warning("revalidate.failed", error=str(e), tags=tags)
+        return False
+
+
+def schedule_revalidate(tags: tuple[str, ...]) -> None:
+    if not tags:
         return
+    task = asyncio.create_task(revalidate_public(tags=tags))
+    _pending.add(task)
+    task.add_done_callback(_pending.discard)

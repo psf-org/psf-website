@@ -1,18 +1,35 @@
 .pg {
-  display: grid;
-  gap: 24px;
+  --pg-card: 300px;
+  --pg-gap: 24px;
+  display: flex;
+  flex-wrap: wrap;
   justify-content: center;
+  align-items: stretch;
+  gap: var(--pg-gap);
   margin: 0 auto;
+  width: 100%;
 }
-.pg--cols-3 { grid-template-columns: repeat(auto-fit, 300px); max-width: 972px; }
-.pg--cols-2 { grid-template-columns: repeat(auto-fit, 300px); max-width: 648px; }
-.pg--cols-1 { grid-template-columns: 300px; }
-
-@media (max-width: 992px) {
-  .pg--cols-3 { max-width: 648px; }
-}
+.pg > * { flex: 0 1 var(--pg-card); width: var(--pg-card); max-width: 100%; }
+.pg--cols-1 { max-width: var(--pg-card); }
+.pg--cols-2 { max-width: calc(2 * var(--pg-card) + var(--pg-gap)); }
+.pg--cols-3 { max-width: calc(3 * var(--pg-card) + 2 * var(--pg-gap)); }
+.pg--cols-4 { max-width: calc(4 * var(--pg-card) + 3 * var(--pg-gap)); }
 @media (max-width: 680px) {
-  .pg { gap: 18px; }
-  .pg--cols-3,
-  .pg--cols-2 { grid-template-columns: minmax(0, 340px); max-width: 340px; }
+  .pg { --pg-gap: 16px; }
+  .pg > * { flex-basis: 100%; width: 100%; max-width: 360px; }
 }
+.mgmt-tier { margin-bottom: clamp(40px, 6vw, 64px); }
+.mgmt-tier__head { text-align: center; margin-bottom: 24px; }
+.mgmt-empty { text-align: center; color: var(--psf-ink-500); }
+.mgmt-pair { display: flex; flex-wrap: wrap; justify-content: center; column-gap: var(--pg-gap, 24px); }
+.mgmt-pair > .mgmt-tier { flex: 0 1 auto; }
+.mgmt-pair:empty { display: none; }
+/* CEO and Deputy CEO: one row, dark orange frame */
+.mgmt-top .pg { --pg-card: 330px; }
+.pc--lead { position: relative; border: 2px solid #c2410c !important; box-shadow: 0 0 0 5px rgba(194, 65, 12, .1), 0 18px 36px rgba(124, 45, 18, .14) !important;
+  background: linear-gradient(180deg, #fff7ed 0, #fff 42%) !important; }
+.pc--lead .pc__ring { background: conic-gradient(from 210deg, #9a3412, #ea580c, #fdba74, #9a3412) !important; }
+.pc--lead .pc__position { color: #9a3412 !important; font-weight: 700; }
+.pc--lead::before { content: ""; position: absolute; inset: 6px; border: 1px dashed rgba(194, 65, 12, .35); border-radius: inherit; pointer-events: none; }
+.pc--lead .pc__ring { width: 150px; height: 150px; }
+.pc--lead .pc__name { font-size: 21px; }

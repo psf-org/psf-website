@@ -18,7 +18,7 @@
 }
 .news-card__media-fallback {
   width: 100%; height: 100%;
-  background: linear-gradient(135deg, var(--psf-green-100), var(--psf-green-50));
+  background: var(--psf-green-50);
 }
 .news-card__tag {
   position: absolute; top: 12px; left: 12px;
@@ -49,4 +49,3 @@
 .latest-news__view-all { text-align: center; margin-top: var(--s-7); }
 @media (max-width: 1024px) { .latest-news__grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 640px)  { .latest-news__grid { grid-template-columns: 1fr; } }
-

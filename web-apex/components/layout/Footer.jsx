@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n-context";
 import { SITE } from "@/config/site";
-import { FOOTER } from "@/config/navigation";
+import { FOOTER, visibleItems } from "@/config/navigation";
 import Icon from "@/components/common/Icon";
 import NewsletterSubscribe from "@/components/common/NewsletterSubscribe";
 import "./Footer.css";
@@ -60,7 +60,7 @@ export default function Footer() {
           <div className="ftr__col ftr__col--links">
             <h3 className="ftr__col-title">{FOOTER.psfLinks.title}</h3>
             <ul className="ftr__list">
-              {FOOTER.psfLinks.items.map((it) => (
+              {visibleItems(FOOTER.psfLinks.items).map((it) => (
                 <li key={it.href}>
                   {it.external ? (
                     <a href={it.href} target="_blank" rel="noopener noreferrer">
@@ -121,10 +121,11 @@ export default function Footer() {
       {/* Bottom strip */}
       <div className="ftr__bottom">
         <div className="ftr__bottom-inner">
-          <div>{t("footer.copyright").replace("{year}", year)}</div>
+          <div>{t("footer.copyright", undefined, { year })}. {t("copyright.short")}</div>
           <div className="ftr__bottom-links">
             <Link href="/privacy">{t("footer.privacy")}</Link>
             <Link href="/terms">{t("footer.terms")}</Link>
+            <Link href="/copyright">Copyright</Link>
             <Link href="/sitemap.xml">Sitemap</Link>
           </div>
         </div>

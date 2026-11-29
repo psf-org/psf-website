@@ -11,5 +11,6 @@ class Role(Base):
     role_name: Mapped[str] = mapped_column(String(100), nullable=False)
     hierarchy_level: Mapped[int] = mapped_column(Integer, default=5)
     is_system_role: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

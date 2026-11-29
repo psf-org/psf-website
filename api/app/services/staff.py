@@ -7,6 +7,7 @@ from sqlalchemy import select, func, update as sql_update, or_, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, status
 
+from app.models.people import AccessChange
 from app.models import (
     Account,
     EmploymentTimeline,
@@ -281,6 +282,10 @@ async def update_staff(
                 created_at=_now(),
             )
         )
+
+    if role_changed:
+        db.add(AccessChange(user_id=account.user_id, actor_user_id=actor_id, action="role_changed",
+                            old_value=account.role_code, new_value=updates["role_code"], reason="Staff record updated"))
 
     for k, v in updates.items():
         setattr(account, k, v)

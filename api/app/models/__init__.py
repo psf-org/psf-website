@@ -6,13 +6,14 @@ from app.models.accounts_info import AccountsInfo
 from app.models.employment_timeline import EmploymentTimeline
 from app.models.session import Session
 from app.models.login_attempt import LoginAttempt
+from app.models.otp_code import OtpCode
 from app.models.audit_log import AuditLog
 from app.models.privilege import Privilege, RolePrivilege
 from app.models.article_category import ArticleCategory
 from app.models.article import Article
 from app.models.banner import Banner
 from app.models.newsletter import Newsletter
-from app.models.event import Event
+from app.models.event import Event, EventSeries
 from app.models.gallery import Gallery, GalleryItem
 from app.models.partner import Partner
 from app.models.sms import SmsCampaign, SmsCampaignRecipient
@@ -43,6 +44,7 @@ __all__ = [
     "EmploymentTimeline",
     "Session",
     "LoginAttempt",
+    "OtpCode",
     "AuditLog",
     "Privilege",
     "RolePrivilege",
@@ -51,6 +53,7 @@ __all__ = [
     "Newsletter",
     "Banner",
     "Event",
+    "EventSeries",
     "Gallery",
     "GalleryItem",
     "Partner",

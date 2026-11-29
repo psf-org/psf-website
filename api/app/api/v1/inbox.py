@@ -4,12 +4,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.apex_session import get_apex_db
 from app.api.deps import get_current_user, require_privilege, get_client_ip
 from app.models import Account
+from app.schemas.inbox import PublicTestimonial, PublicTestimonialsResponse
 from app.schemas import (
     PublicContactSubmission,
     PublicSuggestionSubmission,
     PublicTestimonialSubmission,
-    PublicTestimonial,
-    PublicTestimonialsResponse,
     InboxListItem,
     InboxListResponse,
     InboxDetail,

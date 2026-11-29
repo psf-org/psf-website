@@ -9,24 +9,19 @@ import Icon from "@/components/common/Icon";
 export const metadata = {
   title: "About PSF",
   description:
-    "Rwanda's apex private-sector body since 1999. 5 sectoral clusters, 3,500+ members.",
+    "The Private Sector Federation represents and advocates for Rwanda's business community. Founded in 1999, it groups five clusters.",
 };
 
 const SUBPAGES = [
   {
     href: "/about/background",
     label: "Background",
-    blurb: "How PSF was founded and evolved over 25+ years.",
-  },
-  {
-    href: "/about/psf-25",
-    label: "PSF @ 25",
-    blurb: "25-year milestones and achievements.",
+    blurb: "Who we are, our history since 1999 and our objectives.",
   },
   {
     href: "/about/strategies",
     label: "Strategies",
-    blurb: "Our 2024–2029 strategic plan.",
+    blurb: "How PSF and its clusters plan their work.",
   },
   {
     href: "/about/mission-values",
@@ -40,8 +35,8 @@ const SUBPAGES = [
   },
   {
     href: "/about/subsidiary-sites",
-    label: "Subsidiary Sites",
-    blurb: "PSF's specialized digital platforms.",
+    label: "PSF websites",
+    blurb: "Sites of PSF's institutes, centres and programmes.",
   },
   { href: "/about/faq", label: "FAQ", blurb: "Answers to common questions." },
 ];
@@ -52,7 +47,7 @@ export default function AboutIndex() {
       <PageHero
         title="About PSF"
         kicker="Who we are"
-        subtitle="The Private Sector Federation is Rwanda's apex business body — representing 3,500+ organizations across 5 sectoral clusters."
+        subtitle="The Private Sector Federation promotes and represents the interests of Rwanda's business community. Founded in 1999, it groups five clusters."
         breadcrumb={[{ label: "About" }]}
       />
 

@@ -13,7 +13,7 @@
 .glb-thumb__caption {
   position: absolute; bottom: 0; left: 0; right: 0;
   padding: 8px 10px; font-size: 11px; color: #fff; text-align: left;
-  background: linear-gradient(180deg, transparent, rgba(0,0,0,.6));
+  background: rgba(22, 29, 25, .6);
   opacity: 0; transition: opacity .15s;
 }
 .glb-thumb:hover .glb-thumb__caption { opacity: 1; }

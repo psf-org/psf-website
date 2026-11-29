@@ -26,6 +26,7 @@ export function AuthProvider({ children }) {
         const data = await authApi.refresh();
         setAccessToken(data.access_token);
         scheduleRefresh(data.expires_in);
+        authApi.getMe(data.access_token).then(setUser).catch(() => {});
       } catch {
         if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
         setUser(null);
@@ -77,6 +78,24 @@ export function AuthProvider({ children }) {
     window.location.replace("/login");
   }, []);
 
+  const renewToken = useCallback(async () => {
+    try {
+      const data = await authApi.refresh();
+      setAccessToken(data.access_token);
+      scheduleRefresh(data.expires_in);
+      return data.access_token;
+    } catch {
+      return null;
+    }
+  }, [scheduleRefresh]);
+
+  const reloadUser = useCallback(async () => {
+    if (!accessToken) return null;
+    const u = await authApi.getMe(accessToken);
+    setUser(u);
+    return u;
+  }, [accessToken]);
+
   const changePassword = useCallback(
     async (currentPwd, newPwd) => {
       if (!accessToken) throw new Error("Not authenticated");
@@ -88,7 +107,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, accessToken, isLoading, login, logout, changePassword }}
+      value={{ user, accessToken, isLoading, login, logout, changePassword, renewToken, reloadUser }}
     >
       {children}
     </AuthContext.Provider>

@@ -29,6 +29,7 @@ from app.services.events import (
     list_public_events,
     get_public_event_by_slug,
 )
+from app.schemas.events import EventSeriesIn
 from app.services.images import process_image, ImageException, ALLOWED_MIME
 from app.services.rbac import get_user_privileges
 
@@ -60,6 +61,26 @@ async def list_view(
         size=size,
         pages=(total + size - 1) // size if total else 0,
     )
+
+
+@router.get("/event-series")
+async def series_admin_list(apex_db: AsyncSession = Depends(get_apex_db), actor: Account = Depends(get_current_user)):
+    from app.services.event_series import list_series
+    return {"items": await list_series(apex_db, public_only=False)}
+
+
+@router.post("/event-series", status_code=201)
+async def series_create(payload: EventSeriesIn, apex_db: AsyncSession = Depends(get_apex_db),
+                        actor: Account = Depends(require_privilege("post_create"))):
+    from app.services.event_series import save_series, series_dict
+    return series_dict(await save_series(apex_db, payload.model_dump()))
+
+
+@router.put("/event-series/{key}")
+async def series_update(key: str, payload: EventSeriesIn, apex_db: AsyncSession = Depends(get_apex_db),
+                        actor: Account = Depends(require_privilege("post_edit"))):
+    from app.services.event_series import save_series, series_dict
+    return series_dict(await save_series(apex_db, payload.model_dump(), key=key))
 
 
 @router.get("/events/{event_id}", response_model=EventDetail)
@@ -181,42 +202,3 @@ async def delete(
         user_agent=request.headers.get("user-agent"),
     )
     return None
-
-
-# ==========================================================
-# Public router — new /public/events endpoints
-# ==========================================================
-
-public_router = APIRouter(prefix="/public/events", tags=["events-public"])
-
-
-@public_router.get("", response_model=PublicEventsResponse)
-async def public_list(
-    status: str = Query("all", pattern="^(all|upcoming|past|featured)$"),
-    event_type: str | None = Query(None),
-    series: str | None = Query(None),
-    featured: bool = Query(False),
-    limit: int = Query(50, ge=1, le=200),
-    apex_db: AsyncSession = Depends(get_apex_db),
-):
-    items = await list_public_events(
-        apex_db,
-        status=status,
-        event_type=event_type,
-        series=series,
-        featured_only=featured,
-        limit=limit,
-    )
-    return PublicEventsResponse(
-        items=[PublicEventSummary.model_validate(e) for e in items],
-        total=len(items),
-    )
-
-
-@public_router.get("/{slug}", response_model=PublicEventDetail)
-async def public_detail(
-    slug: str,
-    apex_db: AsyncSession = Depends(get_apex_db),
-):
-    e = await get_public_event_by_slug(apex_db, slug)
-    return PublicEventDetail.model_validate(e)

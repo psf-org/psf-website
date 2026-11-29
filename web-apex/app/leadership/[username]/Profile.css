@@ -8,7 +8,7 @@
 .prof__aside { align-self: start; position: sticky; top: 100px; }
 .prof__photo-wrap {
   border-radius: 20px; padding: 6px;
-  background: linear-gradient(135deg, #10b981, #f97316);
+  background: var(--psf-green);
 }
 .prof__photo {
   width: 100%; height: auto; aspect-ratio: 1/1;

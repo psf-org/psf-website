@@ -3,53 +3,38 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
-function getOrCreateSessionId() {
-  if (typeof window === "undefined") return "";
+const ENDPOINT = "/api/v1/public/views";
+
+function send(payload) {
+  const body = JSON.stringify(payload);
   try {
-    let id = sessionStorage.getItem("psf_anon_sid");
-    if (!id) {
-      id =
-        crypto.randomUUID?.() ||
-        `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      sessionStorage.setItem("psf_anon_sid", id);
-    }
-    return id;
-  } catch {
-    // sessionStorage may be blocked (privacy mode) — fall back to ephemeral ID
-    return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  }
+    if (navigator.sendBeacon?.(ENDPOINT, new Blob([body], { type: "application/json" }))) return;
+  } catch {}
+  fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
 }
 
 export default function TrackPageView() {
   const pathname = usePathname();
-  const lastSent = useRef("");
+  const last = useRef("");
 
   useEffect(() => {
-    if (!pathname) return;
-    if (lastSent.current === pathname) return;
-    lastSent.current = pathname;
-
-    const sid = getOrCreateSessionId();
-    const referrer = typeof document !== "undefined" ? document.referrer : null;
-    const lang =
-      (typeof document !== "undefined" && document.documentElement.lang) ||
-      null;
-    const base = process.env.NEXT_PUBLIC_API_BASE || "";
-
-    // Fire-and-forget beacon — no await, no error UI, no user impact
-    fetch(`${base}/api/v1/public/views`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        path: pathname,
-        session_id: sid,
-        referrer: referrer || null,
-        language: lang,
-      }),
-      keepalive: true,
-    }).catch(() => {
-      /* silently ignore */
-    });
+    if (!pathname || last.current === pathname) return;
+    last.current = pathname;
+    const fire = () => {
+      if (document.visibilityState === "prerender") return;
+      send({ path: pathname, referrer: document.referrer || null, language: document.documentElement.lang || null });
+    };
+    if (document.visibilityState === "visible") fire();
+    else {
+      const onVisible = () => {
+        if (document.visibilityState === "visible") {
+          document.removeEventListener("visibilitychange", onVisible);
+          fire();
+        }
+      };
+      document.addEventListener("visibilitychange", onVisible);
+      return () => document.removeEventListener("visibilitychange", onVisible);
+    }
   }, [pathname]);
 
   return null;

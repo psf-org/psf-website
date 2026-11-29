@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { shareMeta } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import { api } from "@/lib/api";
@@ -33,15 +34,13 @@ export async function generateMetadata({ params }) {
   try {
     const p = await api.post(slug);
     const cover = resolveMediaUrl(p.featured_image_path);
-    return {
+    return shareMeta({
       title: p.title_en,
-      description: p.excerpt_en || undefined,
-      openGraph: {
-        title: p.title_en,
-        description: p.excerpt_en || undefined,
-        images: isUsablePath(cover) ? [cover] : undefined,
-      },
-    };
+      description: p.excerpt_en,
+      image: isUsablePath(cover) ? cover : null,
+      path: `/publications/${slug}`,
+      type: "article",
+    });
   } catch {
     return { title: "Article" };
   }
@@ -69,6 +68,7 @@ export default async function PublicationDetail({ params }) {
   const shareUrl = `${SITE.url}/publications/${post.slug}`;
   const related = Array.isArray(post.related) ? post.related : [];
   const tags = Array.isArray(post.tags) ? post.tags : [];
+  const minutes = Math.max(1, Math.round((body.replace(/[#*_>`\[\]()!-]/g, " ").split(/\s+/).filter(Boolean).length) / 220));
 
   const shareLinks = [
     {
@@ -134,6 +134,11 @@ export default async function PublicationDetail({ params }) {
                 <span className="art__meta-item">
                   <Icon name="calendar" size={15} />{" "}
                   {formatDate(post.published_at)}
+                </span>
+              )}
+              {body && (
+                <span className="art__meta-item">
+                  <Icon name="clock" size={15} /> {minutes} min read
                 </span>
               )}
             </div>

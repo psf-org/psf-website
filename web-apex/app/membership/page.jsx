@@ -6,12 +6,12 @@ import Eyebrow from "@/components/common/Eyebrow";
 import Button from "@/components/common/Button";
 import Icon from "@/components/common/Icon";
 import { SITE } from "@/config/site";
-import { MEMBERSHIP_CATEGORIES } from "@/config/membership";
+import { HOW_TO_APPLY, MEMBERSHIP_NOTE, publishedCategories } from "@/config/membership";
 
 export const metadata = {
   title: "Membership",
   description:
-    "Join PSF — four membership categories serving every kind of Rwandan business.",
+    "PSF membership categories — Golden Circle, Indashyikirwa and Ordinary — what each offers and how to apply.",
 };
 
 export default function MembershipIndex() {
@@ -20,7 +20,7 @@ export default function MembershipIndex() {
       <PageHero
         title="Membership"
         kicker="Join PSF"
-        subtitle="Four membership categories — from emerging entrepreneurs to Rwanda's largest enterprises. Find the tier that fits your business."
+        subtitle="Join the federation that represents Rwanda's business community: through your sector, as a district champion, or in the Golden Circle."
         breadcrumb={[{ label: "Membership" }]}
       />
 
@@ -34,7 +34,7 @@ export default function MembershipIndex() {
               marginBottom: "var(--s-7)",
             }}
           >
-            {Object.entries(MEMBERSHIP_CATEGORIES).map(([slug, m]) => (
+            {publishedCategories().map(([slug, m]) => (
               <Link
                 key={slug}
                 href={`/membership/${slug}`}
@@ -78,6 +78,7 @@ export default function MembershipIndex() {
                 >
                   {m.forWho}
                 </p>
+                <p style={{ fontSize: 14, fontWeight: 700, color: "var(--psf-ink-800)", marginBottom: "var(--s-3)" }}>{m.fee}</p>
                 <div
                   style={{
                     display: "inline-flex",
@@ -94,35 +95,22 @@ export default function MembershipIndex() {
             ))}
           </div>
 
-          <div
-            style={{
-              background: "var(--psf-green-50)",
-              borderRadius: "var(--radius-xl)",
-              padding: "var(--s-7)",
-              textAlign: "center",
-              maxWidth: 760,
-              margin: "0 auto",
-            }}
-          >
-            <h2>Ready to apply?</h2>
-            <p
-              style={{
-                color: "var(--psf-ink-700)",
-                margin: "var(--s-3) 0 var(--s-5)",
-              }}
-            >
-              Submit your membership application through the PSF Members Portal
-              — typically processed within 5–7 business days.
+          <div id="how-to-apply" style={{ maxWidth: 760, margin: "0 auto", scrollMarginTop: 96 }}>
+            <h2>How to apply</h2>
+            <ol style={{ margin: "var(--s-4) 0", paddingLeft: "1.3em", display: "grid", gap: 10, color: "var(--psf-ink-700)", lineHeight: 1.6 }}>
+              {HOW_TO_APPLY.map((step) => <li key={step}>{step}</li>)}
+            </ol>
+            <p style={{ color: "var(--psf-ink-600)", fontSize: 14, borderLeft: "4px solid var(--psf-orange)", padding: "8px 14px", background: "var(--psf-orange-50, #fff7ed)" }}>
+              {MEMBERSHIP_NOTE}
             </p>
-            <Button
-              href={SITE.membersUrl}
-              external
-              variant="orange"
-              size="lg"
-              iconRight={<Icon name="arrowUpRight" size={18} />}
-            >
-              Apply for membership
-            </Button>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: "var(--s-5)" }}>
+              {SITE.apply.external && (
+                <Button href={SITE.apply.href} external variant="orange" size="lg" iconRight={<Icon name="arrowUpRight" size={18} />}>
+                  Apply online
+                </Button>
+              )}
+              <Button href="/contact" variant="outline" size="lg">Contact the membership office</Button>
+            </div>
           </div>
         </Container>
       </Section>

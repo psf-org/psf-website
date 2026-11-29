@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 
 const PROTECTED_PREFIXES = ["/dashboard"];
-const REFRESH_COOKIE = "psf_refresh";
+const SESSION_COOKIE = "psf_session";
 
 export function middleware(request) {
   const { pathname, searchParams } = request.nextUrl;
 
-  const cookie = request.cookies.get(REFRESH_COOKIE);
+  const cookie = request.cookies.get(SESSION_COOKIE);
   // An empty-valued cookie is a cleared cookie — treat it as absent.
   const hasRefresh = Boolean(cookie && cookie.value);
 

@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 @import '../styles/reset.css';
 @import '../styles/tokens.css';
 
@@ -13,7 +12,7 @@ html {
    (fractional zoom like 110%, long URLs, wide media). */
 html, body {
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
@@ -22,7 +21,7 @@ body {
   font-weight: var(--fw-regular);
   line-height: var(--lh-relaxed);
   color: var(--psf-ink-800);
-  background: var(--psf-white);
+  background: var(--surface);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -70,8 +69,12 @@ a:hover { color: var(--psf-green-800); }
 }
 
 /* Headings */
+h1, h2, h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+h4, h5, h6 { font-family: var(--font-sans); }
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-sans);
   color: var(--psf-ink-900);
   font-weight: var(--fw-bold);
 }
@@ -105,3 +108,11 @@ p + p { margin-top: var(--s-3); }
   z-index: var(--z-toast);
 }
 .skip-link:focus { left: 8px; }
+
+/* Imigongo band: add class "imigongo-edge" to any positioned block to finish it with the band. */
+.imigongo-edge { position: relative; padding-bottom: calc(var(--band-h) + var(--s-2)); }
+.imigongo-edge::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: var(--band-h);
+  background: var(--imigongo-band) repeat-x left bottom / calc(var(--band-h) * 2) var(--band-h);
+  pointer-events: none;
+}

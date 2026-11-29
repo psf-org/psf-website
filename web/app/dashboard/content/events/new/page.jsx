@@ -1,83 +1,59 @@
 "use client";
-
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/context";
-import { createEvent } from "@/lib/events/api";
+import { createEvent, uploadEventCover } from "@/lib/events/api";
 import MultilangInput from "@/components/forms/MultilangInput";
+import CoverPicker from "@/components/forms/CoverPicker";
+import EventSetup from "@/components/events/EventSetup";
 
 function slugify(s) {
-  return (s || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 200);
+  return (s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 200);
 }
+
+const START = {
+  slug: "", event_type: "exhibition", series: "", subtitle_en: "", subtitle_fr: "", subtitle_rw: "", organisers: "",
+  date_tbc: false, starts_at: "", ends_at: "", location_name: "", location_address: "", contact_email: "",
+  registration_url: "", is_featured: false, is_publicly_visible: true,
+};
 
 export default function NewEventPage() {
   const router = useRouter();
   const { accessToken } = useAuth();
-
+  const [form, setForm] = useState(START);
   const [title, setTitle] = useState({ en: "", rw: "", fr: "" });
-  const [slug, setSlug] = useState("");
-  const [slugTouched, setSlugTouched] = useState(false);
   const [description, setDescription] = useState({ en: "", rw: "", fr: "" });
-  const [locationName, setLocationName] = useState("");
-  const [locationAddress, setLocationAddress] = useState("");
-  const [startsAt, setStartsAt] = useState("");
-  const [endsAt, setEndsAt] = useState("");
-  const [isAllDay, setIsAllDay] = useState(false);
-  const [registrationRequired, setRegistrationRequired] = useState(false);
-  const [registrationUrl, setRegistrationUrl] = useState("");
-  const [capacity, setCapacity] = useState("");
-  const [isFeatured, setIsFeatured] = useState(false);
-  const [aiIndexable, setAiIndexable] = useState(true);
-  const [isPublicVisible, setIsPublicVisible] = useState(true);
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [cover, setCover] = useState(null);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState(null);
-  const [eventType, setEventType] = useState("exhibition");
-  const [series, setSeries] = useState("");
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   useEffect(() => {
-    if (!slugTouched) setSlug(slugify(title.en));
+    if (!slugTouched) set("slug", slugify(title.en));
   }, [title.en, slugTouched]);
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!startsAt) {
-      setError("Start date/time is required.");
-      return;
-    }
     setError(null);
+    if (!form.starts_at) { setError("Give the start date (any day of the month if the exact dates are not fixed yet)."); return; }
+    if (form.ends_at && new Date(form.ends_at) < new Date(form.starts_at)) { setError("The end is before the start."); return; }
     setCreating(true);
     try {
-      const created = await createEvent(accessToken, {
-        slug,
-        title_en: title.en,
-        title_rw: title.rw || null,
-        title_fr: title.fr || null,
-        event_type: eventType,
-        series: series || null,
-        description_en: description.en || null,
-        description_rw: description.rw || null,
-        description_fr: description.fr || null,
-        location_name: locationName || null,
-        location_address: locationAddress || null,
-        starts_at: new Date(startsAt).toISOString(),
-        ends_at: endsAt ? new Date(endsAt).toISOString() : null,
-        is_all_day: isAllDay,
-        registration_required: registrationRequired,
-        registration_url: registrationUrl || null,
-        attendee_capacity: capacity ? parseInt(capacity) : null,
-        is_featured: isFeatured,
-        ai_indexable: aiIndexable,
-        is_public_visible: isPublicVisible,
-      });
-
+      const payload = { ...form, title_en: title.en, title_rw: title.rw || null, title_fr: title.fr || null,
+        description_en: description.en || null, description_rw: description.rw || null, description_fr: description.fr || null };
+      Object.keys(payload).forEach((k) => { if (payload[k] === "") payload[k] = null; });
+      payload.slug = form.slug;
+      payload.starts_at = new Date(form.starts_at).toISOString();
+      payload.ends_at = form.ends_at ? new Date(form.ends_at).toISOString() : null;
+      const created = await createEvent(accessToken, payload);
+      if (cover) {
+        try { await uploadEventCover(accessToken, created.event_id, cover); } catch { /* shown on the edit page: no cover yet */ }
+      }
       router.push(`/dashboard/content/events/${created.event_id}`);
-    } catch (e) {
-      setError(e.body?.detail || e.message);
+    } catch (err) {
+      setError(err.body?.detail || err.message);
     } finally {
       setCreating(false);
     }
@@ -87,274 +63,82 @@ export default function NewEventPage() {
     <div className="psf-page">
       <div className="psf-page__header">
         <h1 className="psf-page__title">New event</h1>
-        <p className="psf-page__lead">
-          Save as draft. Cover image and publishing happen on the edit page.
-        </p>
+        <p className="psf-page__lead">Saved as a draft. Check it on the next page, then Publish.</p>
       </div>
-
-      {error && (
-        <div className="psf-auth__alert psf-auth__alert--error">{error}</div>
-      )}
-
+      {error && <div className="psf-auth__alert psf-auth__alert--error">{error}</div>}
       <form onSubmit={handleSubmit}>
         <section className="psf-profile__section">
-          <h2 className="psf-profile__section-title">Title & slug</h2>
-          <MultilangInput
-            label="Title"
-            values={title}
-            onChange={setTitle}
-            required
-          />
-          <div
-            className="psf-profile__field"
-            style={{ marginTop: "var(--fabric-space-3)" }}
-          >
-            <label className="fabric-label">Slug *</label>
-            <input
-              className="fabric-input"
-              value={slug}
-              onChange={(e) => {
-                setSlugTouched(true);
-                setSlug(e.target.value);
-              }}
-              required
-            />
+          <h2 className="psf-profile__section-title">Name</h2>
+          <MultilangInput label="Title" values={title} onChange={setTitle} required />
+          <div className="psf-profile__field" style={{ marginTop: "var(--fabric-space-3)" }}>
+            <label className="fabric-label" htmlFor="ev-slug">Web address *</label>
+            <input id="ev-slug" className="fabric-input" value={form.slug} required pattern="[a-z0-9-]+"
+              onChange={(e) => { setSlugTouched(true); set("slug", e.target.value); }} />
+            <div className="psf-page__note">psf.org.rw/events/{form.slug || "…"} · lowercase letters, digits and hyphens</div>
           </div>
         </section>
 
         <section className="psf-profile__section">
-          <h2 className="psf-profile__section-title">Type & series</h2>
+          <h2 className="psf-profile__section-title">Type, theme and where it appears</h2>
+          <EventSetup form={form} set={set} token={accessToken} />
+        </section>
+
+        <section className="psf-profile__section">
+          <h2 className="psf-profile__section-title">When and where</h2>
           <div className="psf-profile__grid">
             <div className="psf-profile__field">
-              <label className="fabric-label">Event type *</label>
-              <select
-                className="fabric-input"
-                value={eventType}
-                onChange={(e) => setEventType(e.target.value)}
-              >
-                <option value="exhibition">Exhibition</option>
-                <option value="ritf_expo">RITF Expo</option>
-                <option value="gbf">GBF</option>
-                <option value="conference">Conference</option>
-                <option value="workshop">Workshop</option>
-                <option value="webinar">Webinar</option>
-                <option value="trade_mission">Trade Mission</option>
-                <option value="ceremony">Ceremony</option>
-                <option value="other">Other</option>
-              </select>
+              <label className="fabric-label" htmlFor="ev-start">Starts *</label>
+              <input id="ev-start" type="datetime-local" className="fabric-input" value={form.starts_at} onChange={(e) => set("starts_at", e.target.value)} required />
+              <div className="psf-page__note">Leave the time at 00:00 if no time is announced: the site then shows the date only.</div>
             </div>
             <div className="psf-profile__field">
-              <label className="fabric-label">Series (optional)</label>
-              <input
-                className="fabric-input"
-                value={series}
-                onChange={(e) => setSeries(e.target.value)}
-                placeholder="e.g. ritf-2026 (free text, groups related editions)"
-              />
+              <label className="fabric-label" htmlFor="ev-end">Ends</label>
+              <input id="ev-end" type="datetime-local" className="fabric-input" value={form.ends_at} min={form.starts_at || undefined} onChange={(e) => set("ends_at", e.target.value)} />
+              <div className="psf-page__note">For an expo, the last day. Empty = one day.</div>
+            </div>
+            <div className="psf-profile__field">
+              <label className="fabric-label" htmlFor="ev-venue">Venue</label>
+              <input id="ev-venue" className="fabric-input" value={form.location_name} placeholder="e.g. Kigali Serena Hotel" onChange={(e) => set("location_name", e.target.value)} />
+            </div>
+            <div className="psf-profile__field">
+              <label className="fabric-label" htmlFor="ev-addr">Town / address</label>
+              <input id="ev-addr" className="fabric-input" value={form.location_address} placeholder="e.g. Kigali" onChange={(e) => set("location_address", e.target.value)} />
             </div>
           </div>
         </section>
 
         <section className="psf-profile__section">
-          <h2 className="psf-profile__section-title">When *</h2>
+          <h2 className="psf-profile__section-title">Picture</h2>
+          <CoverPicker file={cover} onChange={setCover} hint="Shown on event cards, at the top of the event page and when the link is shared. Landscape, at least 1200 × 630." />
+        </section>
+
+        <section className="psf-profile__section">
+          <h2 className="psf-profile__section-title">Short description</h2>
+          <MultilangInput label="Description" type="textarea" rows={4} values={description} onChange={setDescription} />
+          <div className="psf-page__note">The full programme (with pictures and links) is written on the next page, in “Body”.</div>
+        </section>
+
+        <section className="psf-profile__section">
+          <h2 className="psf-profile__section-title">Registration and contact</h2>
           <div className="psf-profile__grid">
             <div className="psf-profile__field">
-              <label className="fabric-label">Starts at *</label>
-              <input
-                type="datetime-local"
-                className="fabric-input"
-                value={startsAt}
-                onChange={(e) => setStartsAt(e.target.value)}
-                required
-              />
+              <label className="fabric-label" htmlFor="ev-reg">Registration link</label>
+              <input id="ev-reg" type="url" className="fabric-input" value={form.registration_url} placeholder="https://…" onChange={(e) => set("registration_url", e.target.value)} />
             </div>
             <div className="psf-profile__field">
-              <label className="fabric-label">Ends at</label>
-              <input
-                type="datetime-local"
-                className="fabric-input"
-                value={endsAt}
-                onChange={(e) => setEndsAt(e.target.value)}
-              />
-            </div>
-            <div
-              className="psf-profile__field"
-              style={{ gridColumn: "1 / -1" }}
-            >
-              <label
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "var(--fabric-space-2)",
-                  cursor: "pointer",
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={isAllDay}
-                  onChange={(e) => setIsAllDay(e.target.checked)}
-                />{" "}
-                All-day event
-              </label>
+              <label className="fabric-label" htmlFor="ev-mail">Contact e-mail</label>
+              <input id="ev-mail" type="email" className="fabric-input" value={form.contact_email} placeholder="events@psf.org.rw" onChange={(e) => set("contact_email", e.target.value)} />
             </div>
           </div>
-        </section>
-
-        <section className="psf-profile__section">
-          <h2 className="psf-profile__section-title">Where</h2>
-          <div className="psf-profile__grid">
-            <div
-              className="psf-profile__field"
-              style={{ gridColumn: "1 / -1" }}
-            >
-              <label className="fabric-label">Venue / location name</label>
-              <input
-                className="fabric-input"
-                value={locationName}
-                onChange={(e) => setLocationName(e.target.value)}
-                placeholder="e.g. Kigali Convention Centre"
-              />
-            </div>
-            <div
-              className="psf-profile__field"
-              style={{ gridColumn: "1 / -1" }}
-            >
-              <label className="fabric-label">Address</label>
-              <input
-                className="fabric-input"
-                value={locationAddress}
-                onChange={(e) => setLocationAddress(e.target.value)}
-                placeholder="Optional — full street address"
-              />
-            </div>
-          </div>
-        </section>
-
-        <section className="psf-profile__section">
-          <h2 className="psf-profile__section-title">Description</h2>
-          <MultilangInput
-            label="Description"
-            type="textarea"
-            rows={5}
-            values={description}
-            onChange={setDescription}
-          />
-        </section>
-
-        <section className="psf-profile__section">
-          <h2 className="psf-profile__section-title">Registration</h2>
-          <label
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "var(--fabric-space-2)",
-              cursor: "pointer",
-              marginBottom: "var(--fabric-space-3)",
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={registrationRequired}
-              onChange={(e) => setRegistrationRequired(e.target.checked)}
-            />{" "}
-            Registration required
-          </label>
-          {registrationRequired && (
-            <div className="psf-profile__grid">
-              <div className="psf-profile__field">
-                <label className="fabric-label">Registration URL</label>
-                <input
-                  type="url"
-                  className="fabric-input"
-                  value={registrationUrl}
-                  onChange={(e) => setRegistrationUrl(e.target.value)}
-                  placeholder="https://forms.example.com/..."
-                />
-              </div>
-              <div className="psf-profile__field">
-                <label className="fabric-label">Attendee capacity</label>
-                <input
-                  type="number"
-                  min="1"
-                  className="fabric-input"
-                  value={capacity}
-                  onChange={(e) => setCapacity(e.target.value)}
-                />
-              </div>
-            </div>
-          )}
-        </section>
-
-        <section className="psf-profile__section">
-          <h2 className="psf-profile__section-title">Settings</h2>
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "var(--fabric-space-3)",
-            }}
-          >
-            <label
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "var(--fabric-space-2)",
-                cursor: "pointer",
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={isFeatured}
-                onChange={(e) => setIsFeatured(e.target.checked)}
-              />{" "}
-              Featured event
-            </label>
-            <label
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "var(--fabric-space-2)",
-                cursor: "pointer",
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={aiIndexable}
-                onChange={(e) => setAiIndexable(e.target.checked)}
-              />{" "}
-              AI/search engine indexable
-            </label>
-            <label
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "var(--fabric-space-2)",
-                cursor: "pointer",
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={isPublicVisible}
-                onChange={(e) => setIsPublicVisible(e.target.checked)}
-              />{" "}
-              Visible to the public when published
-            </label>
+          <div style={{ display: "grid", gap: 10, marginTop: "var(--fabric-space-3)" }}>
+            <label className="psf-check"><input type="checkbox" checked={form.is_featured} onChange={(e) => set("is_featured", e.target.checked)} /><span>Featured (shown first on the Events page)</span></label>
+            <label className="psf-check"><input type="checkbox" checked={form.is_publicly_visible} onChange={(e) => set("is_publicly_visible", e.target.checked)} /><span>Visible to the public when published</span></label>
           </div>
         </section>
 
         <div className="psf-profile__actions">
-          <Link
-            href="/dashboard/content/events"
-            className="fabric-button fabric-button--ghost"
-          >
-            Cancel
-          </Link>
-          <button
-            type="submit"
-            className="psf-auth__submit"
-            disabled={creating}
-            style={{ maxWidth: "200px" }}
-          >
+          <Link href="/dashboard/content/events" className="fabric-button fabric-button--ghost">Cancel</Link>
+          <button type="submit" className="psf-auth__submit" disabled={creating} style={{ maxWidth: 220 }}>
             {creating ? "Creating…" : "Create as draft"}
           </button>
         </div>

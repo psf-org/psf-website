@@ -1,5 +1,9 @@
 from datetime import datetime
+from typing import Literal
+
 from pydantic import BaseModel, Field, field_validator
+
+LeadershipTier = Literal["ceo", "deputy", "executive", "director", "senior"]
 
 
 class DepartmentPublic(BaseModel):
@@ -42,6 +46,8 @@ class PositionPublic(BaseModel):
     position_status: str
     hierarchy_level: int
     display_order: int
+    leadership_tier: LeadershipTier | None = None
+    leadership_order: int = 0
     created_at: datetime
     updated_at: datetime
 
@@ -69,3 +75,6 @@ class PositionUpdate(BaseModel):
     position_acronym: str | None = Field(None, max_length=10)
     hierarchy_level: int | None = Field(None, ge=1, le=10)
     display_order: int | None = Field(None, ge=0)
+    # "none" removes the position from the leadership pages
+    leadership_tier: LeadershipTier | Literal["none"] | None = None
+    leadership_order: int | None = Field(None, ge=0, le=99)

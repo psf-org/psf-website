@@ -13,7 +13,7 @@ const DEFAULT_SLIDES = [
   {
     title: "Rwanda's voice for business.",
     subtitle:
-      "5 sectoral clusters · 3,500+ member organizations · since 1999. A unified platform for advocacy, growth, and connection.",
+      "Representing and advocating for Rwanda's business community since 1999, through five clusters.",
     eyebrow: "PRIVATE SECTOR FEDERATION",
     cta_primary_label: "Discover our clusters",
     cta_primary_url: "/clusters",

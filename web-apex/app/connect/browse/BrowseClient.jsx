@@ -1,11 +1,10 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { SITE } from "@/config/site";
 import Icon from "@/components/common/Icon";
 import ProfileCard from "@/components/connect/ProfileCard";
 
-const API = `${(SITE.apiBase || "").replace(/\/$/, "")}/api/v1/public/connect/profiles`;
+const API = "/api/v1/public/connect/profiles";
 
 const PURPOSE_FILTERS = [
   { value: "", label: "Any interest" },

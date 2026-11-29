@@ -1,49 +1,56 @@
-"""
-Reset a user's password without forcing a password change on next login.
+"""Set a user's password from the command line (first login, lost access, local testing).
 
-Usage:
-  python scripts/reset_password.py <email> <new_password> [--force-change]
+Usage (from the api folder):
+  .venv/bin/python scripts/reset_password.py <email>                  # asks for the password twice
+  .venv/bin/python scripts/reset_password.py <email> --force-change   # user must change it at next login
 
-Without --force-change, must_change_password is set to FALSE so the user can
-log in directly with the new password.
+The account is also unlocked and activated. The password is never echoed or stored in shell history.
 """
 
 import asyncio
+import getpass
 import sys
-from sqlalchemy import select
-from app.db.session import AsyncSessionLocal
-from app.models import Account
-from app.services.password import hash_password
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from sqlalchemy import func, select  # noqa: E402
+
+from app.core.config import settings  # noqa: E402
+from app.db.session import AsyncSessionLocal  # noqa: E402
+from app.models import Account  # noqa: E402
+from app.services.password import hash_password  # noqa: E402
 
 
-async def reset(email: str, new_password: str, force_change: bool = False):
+async def reset(email: str, new_password: str, force_change: bool) -> bool:
     async with AsyncSessionLocal() as db:
-        account = (
-            await db.execute(select(Account).where(Account.email == email))
-        ).scalar_one_or_none()
+        account = (await db.execute(select(Account).where(func.lower(Account.email) == email.lower()))).scalar_one_or_none()
         if not account:
-            print(f"ERROR: No account with email {email}")
+            print(f"ERROR: no account with email {email}")
             return False
-
         account.password_hash = hash_password(new_password)
         account.must_change_password = force_change
         account.failed_login_count = 0
         account.locked_until = None
+        account.status = "active"
         await db.commit()
-
-        flag = (
-            "must_change_password=TRUE" if force_change else "ready to login directly"
-        )
-        print(f"OK: {email} — {flag}")
+        print(f"OK: {account.email} ({account.role_code}) — " + ("must change password at next login" if force_change else "can log in now"))
         return True
 
 
-if __name__ == "__main__":
-    if len(sys.argv) < 3:
+def main() -> None:
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if len(args) != 1:
         print(__doc__)
         sys.exit(1)
-    email = sys.argv[1]
-    pwd = sys.argv[2]
-    force_change = "--force-change" in sys.argv
-    ok = asyncio.run(reset(email, pwd, force_change=force_change))
-    sys.exit(0 if ok else 1)
+    minimum = getattr(settings, "PASSWORD_MIN_LENGTH", 12)
+    pwd = getpass.getpass("New password: ")
+    if len(pwd) < minimum:
+        sys.exit(f"ERROR: at least {minimum} characters")
+    if pwd != getpass.getpass("Repeat it: "):
+        sys.exit("ERROR: the two passwords differ")
+    sys.exit(0 if asyncio.run(reset(args[0], pwd, "--force-change" in sys.argv)) else 1)
+
+
+if __name__ == "__main__":
+    main()

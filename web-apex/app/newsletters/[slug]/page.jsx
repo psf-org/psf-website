@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { shareMeta } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { api } from "@/lib/api";
 import Section from "@/components/common/Section";
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   try {
     const n = await api.newsletter(slug);
-    return { title: n.title_en, description: n.description_en || undefined };
+    return shareMeta({ title: n.title_en, description: n.description_en, image: n.thumbnail_path, path: `/newsletters/${slug}`, type: "article" });
   } catch {
     return { title: "Newsletter" };
   }

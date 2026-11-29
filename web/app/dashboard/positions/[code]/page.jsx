@@ -10,6 +10,15 @@ import {
   togglePosition,
 } from "@/lib/reference/api";
 
+const TIERS = [
+  ["none", "Not shown on the leadership pages"],
+  ["ceo", "Chief Executive Officer"],
+  ["deputy", "Deputy Chief Executive Officer"],
+  ["executive", "Executive Office"],
+  ["director", "Directors"],
+  ["senior", "Senior Management"],
+];
+
 export default function PositionEditPage() {
   const { code } = useParams();
   const { accessToken } = useAuth();
@@ -29,6 +38,8 @@ export default function PositionEditPage() {
         position_acronym: data.position_acronym,
         hierarchy_level: data.hierarchy_level,
         display_order: data.display_order,
+        leadership_tier: data.leadership_tier || "none",
+        leadership_order: data.leadership_order || 0,
       });
     } catch (e) {
       setError(e.body?.detail || e.message);
@@ -49,6 +60,7 @@ export default function PositionEditPage() {
         ...form,
         hierarchy_level: parseInt(form.hierarchy_level) || 5,
         display_order: parseInt(form.display_order) || 0,
+        leadership_order: parseInt(form.leadership_order) || 0,
       });
       setPos(updated);
       setSavedAt(new Date());
@@ -78,7 +90,7 @@ export default function PositionEditPage() {
   if (!pos || !form)
     return (
       <div className="psf-page">
-        <p>Loading position…</p>
+        {error ? <div className="psf-auth__alert psf-auth__alert--error">{error}</div> : <p>Loading position…</p>}
       </div>
     );
 
@@ -162,6 +174,40 @@ export default function PositionEditPage() {
                 onChange={(e) =>
                   setForm({ ...form, display_order: e.target.value })
                 }
+              />
+            </div>
+          </div>
+        </section>
+
+        <section className="psf-profile__section">
+          <h2 className="psf-profile__section-title">Public leadership page</h2>
+          <p className="psf-page__lead" style={{ marginBottom: 12 }}>
+            Whoever holds this position appears in the chosen section of psf.org.rw/leadership/psf-management.
+            An acting holder keeps the seat; set their public title (for example “Acting Director of Finance”) on the staff record.
+          </p>
+          <div className="psf-profile__grid">
+            <div className="psf-profile__field">
+              <label className="fabric-label">Section</label>
+              <select
+                className="fabric-input"
+                value={form.leadership_tier}
+                onChange={(e) => setForm({ ...form, leadership_tier: e.target.value })}
+              >
+                {TIERS.map(([k, l]) => (
+                  <option key={k} value={k}>{l}</option>
+                ))}
+              </select>
+            </div>
+            <div className="psf-profile__field">
+              <label className="fabric-label">Order inside the section</label>
+              <input
+                type="number"
+                min="0"
+                max="99"
+                className="fabric-input"
+                disabled={form.leadership_tier === "none"}
+                value={form.leadership_order}
+                onChange={(e) => setForm({ ...form, leadership_order: e.target.value })}
               />
             </div>
           </div>

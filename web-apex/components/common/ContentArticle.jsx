@@ -1,16 +1,13 @@
-import ReactMarkdown from "react-markdown";
 import Container from "./Container";
-import "@/components/clusters/ClusterContent.css";
+import Markdown from "./Markdown";
 
-/**
- * Renders a markdown article body with PSF typography.
- * Used by About / Services / Membership / Publications content pages.
- */
-export default function ContentArticle({ markdown, children, maxWidth = 880 }) {
+// maxWidth="100%" is used inside page layouts that already have a column (topic pages, missions).
+export default function ContentArticle({ markdown, children, maxWidth = 760 }) {
+  const inColumn = maxWidth === "100%";
   return (
     <Container>
-      <div className="cluster-content" style={{ maxWidth, margin: "0 auto" }}>
-        {markdown && <ReactMarkdown>{markdown}</ReactMarkdown>}
+      <div style={{ maxWidth, margin: "0 auto" }}>
+        <Markdown style={{ maxWidth: inColumn ? "72ch" : "none" }}>{markdown}</Markdown>
         {children}
       </div>
     </Container>

@@ -1,0 +1,52 @@
+.tm-detail { display: grid; gap: var(--s-7); grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
+.tm-detail__cover { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius-lg); overflow: hidden; margin-bottom: var(--s-6); background: var(--psf-ink-100); }
+.tm-detail__tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--s-3); }
+.tm-detail__tag { background: var(--psf-green-50); color: var(--psf-green-800); padding: 6px 14px; border-radius: var(--radius-full); font-weight: 600; font-size: 13px; }
+.tm-detail__aside { position: sticky; top: 100px; display: flex; flex-direction: column; gap: var(--s-4); }
+.tm-private { display: flex; gap: 10px; align-items: flex-start; background: var(--psf-orange-100); color: var(--psf-orange-700); border-radius: var(--radius-lg); padding: 14px 16px; font-size: 14px; line-height: 1.45; }
+.tm-private strong { display: block; color: var(--psf-ink-900); }
+
+.tm-facts { background: #fff; border: 1px solid var(--psf-ink-200); border-radius: var(--radius-lg); padding: var(--s-5); }
+.tm-facts h3 { font-size: 17px; margin: 0 0 var(--s-4); }
+.tm-facts dl { margin: 0; display: grid; gap: 14px; }
+.tm-facts dt { font-size: 13px; font-weight: 600; color: var(--psf-ink-500); }
+.tm-facts dd { margin: 2px 0 0; display: flex; align-items: center; gap: 8px; color: var(--psf-ink-900); }
+.tm-facts dd.is-urgent { color: var(--psf-orange-700); font-weight: 600; }
+.tm-seats { height: 6px; border-radius: 99px; background: var(--psf-ink-100); overflow: hidden; margin-top: 6px; }
+.tm-seats span { display: block; height: 100%; background: var(--psf-green); }
+.tm-badge { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: var(--radius-full); background: var(--psf-ink-100); color: var(--psf-ink-700); text-transform: capitalize; }
+.tm-badge--open { background: var(--psf-green-100); color: var(--psf-green-800); }
+
+.tm-form { background: #fff; border: 1px solid var(--psf-ink-200); border-radius: var(--radius-lg); padding: var(--s-5); display: flex; flex-direction: column; gap: 14px; }
+.tm-form h3 { font-size: 18px; margin: 0; }
+.tm-form__lead { margin: -6px 0 0; color: var(--psf-ink-600); font-size: 14px; }
+.tm-form__row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tm-form label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; color: var(--psf-ink-700); }
+.tm-form label span { font-weight: 400; color: var(--psf-ink-500); }
+.tm-form input, .tm-form textarea { font: inherit; font-weight: 400; color: var(--psf-ink-900); width: 100%; padding: 10px 12px; border: 1px solid var(--psf-ink-300); border-radius: var(--radius); background: #fff; }
+.tm-form textarea { min-height: 96px; resize: vertical; }
+.tm-form input:focus, .tm-form textarea:focus { outline: none; border-color: var(--psf-green); box-shadow: 0 0 0 3px var(--psf-green-100); }
+.tm-form .tm-check { flex-direction: row; align-items: center; gap: 8px; font-weight: 400; }
+.tm-form .tm-check input { width: 18px; height: 18px; }
+.tm-form__msg { margin: 0; padding: 10px 12px; border-radius: var(--radius); font-size: 14px; }
+.tm-form__msg--ok { background: var(--psf-green-50); color: var(--psf-green-800); }
+.tm-form__msg--err { background: #fee2e2; color: #991b1b; }
+.tm-cta { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; padding: 12px 20px; border: 0; border-radius: var(--radius); background: var(--psf-orange); color: #fff; font: 700 16px/1.2 inherit; cursor: pointer; text-decoration: none; }
+.tm-cta:hover { background: var(--psf-orange-hover); }
+.tm-cta[disabled] { opacity: .65; cursor: progress; }
+.tm-closed { background: var(--psf-ink-50); border: 1px dashed var(--psf-ink-300); border-radius: var(--radius-lg); padding: var(--s-4); color: var(--psf-ink-600); font-size: 14px; }
+
+@media (max-width: 1024px) {
+  .tm-detail { grid-template-columns: 1fr; }
+  .tm-detail__aside { position: static; }
+}
+@media (max-width: 520px) {
+  .tm-form__row { grid-template-columns: 1fr; }
+}
+
+/* Shared link to one mission: compact picture, and on phones the details + form come first. */
+.tm-detail__cover { aspect-ratio: 21 / 9; max-height: 340px; }
+.tm-facts dl { gap: 10px; }
+@media (max-width: 1024px) {
+  .tm-detail__aside { order: -1; }
+}

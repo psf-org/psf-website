@@ -79,7 +79,7 @@ export default function PersonCard({
       <h3 className="pc__name">{person.name}</h3>
       <p className="pc__position">
         {title}
-        {person.is_acting && <span className="pc__acting">Acting</span>}
+        {person.is_acting && !/\b(acting|ag\.)/i.test(person.title || "") && <span className="pc__acting">Acting</span>}
       </p>
       {person.department && <p className="pc__dept">{person.department}</p>}
 

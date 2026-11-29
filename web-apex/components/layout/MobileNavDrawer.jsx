@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useI18n } from "@/lib/i18n-context";
-import { TOP_NAV } from "@/config/navigation";
+import { visibleNav } from "@/config/navigation";
+
+const TOP_NAV = visibleNav();
 import { SITE } from "@/config/site";
 import Icon from "@/components/common/Icon";
 import LangSwitcher from "@/components/common/LangSwitcher";
@@ -107,13 +109,13 @@ export default function MobileNavDrawer({ open, onClose }) {
 
         <div className="mnd__foot">
           <a
-            href={SITE.membersUrl}
+            href={SITE.apply.href}
             className="mnd__cta"
-            target="_blank"
-            rel="noopener noreferrer"
+            target={SITE.apply.external ? "_blank" : undefined}
+            rel={SITE.apply.external ? "noopener noreferrer" : undefined}
           >
             {t("nav.members")}
-            <Icon name="arrowUpRight" size={14} />
+            {SITE.apply.external && <Icon name="arrowUpRight" size={14} />}
           </a>
           <LangSwitcher inline />
         </div>

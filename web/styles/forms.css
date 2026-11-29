@@ -81,23 +81,23 @@
 .fabric-input {
   width: 100%;
   padding: var(--fabric-space-3) var(--fabric-space-4);
-  border: 1px solid var(--fabric-gray-300);
+  border: 1px solid var(--border-strong);
   border-radius: var(--fabric-radius);
-  background: white;
-  color: var(--fabric-gray-800);
+  background: var(--surface);
+  color: var(--text);
   font-size: var(--fabric-text-sm);
   line-height: 1.5;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
-.fabric-input::placeholder { color: var(--fabric-gray-400); }
+.fabric-input::placeholder { color: var(--text-3); }
 .fabric-input:focus {
   outline: none;
   border-color: var(--fabric-green-500);
   box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
 }
 .fabric-input:disabled {
-  background: var(--fabric-gray-50);
-  color: var(--fabric-gray-500);
+  background: var(--surface-2);
+  color: var(--text-3);
   cursor: not-allowed;
 }
 .fabric-input--error {
@@ -124,3 +124,16 @@
   font-size: var(--fabric-text-sm);
   margin-top: var(--fabric-space-1);
 }
+
+/* Kinyarwanda fields: hidden unless the top-bar switch is on (components/forms/RwFields.jsx) */
+html:not([data-show-rw="true"]) [data-lang="rw"] { display: none !important; }
+.psf-rw-toggle { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid var(--fabric-border, #d9dee5); background: var(--fabric-surface, #fff); color: var(--fabric-text-2, #4a5565);
+  font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.psf-rw-toggle:hover { border-color: #0b7a4b; color: #0b7a4b; }
+.psf-rw-toggle__dot { width: 8px; height: 8px; border-radius: 50%; background: #c3c9d2; }
+.psf-rw-toggle.is-on .psf-rw-toggle__dot { background: #0b7a4b; box-shadow: 0 0 0 3px rgba(11, 122, 75, .18); }
+.psf-rw-notice { position: sticky; top: 8px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: #fff8e6; border: 1px solid #f3d48b; color: #6b4e00; font-size: 13px; }
+.psf-rw-notice__btn { border: 0; background: #6b4e00; color: #fff; border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+@media (max-width: 640px) { .psf-rw-toggle { padding: 0 8px; } }

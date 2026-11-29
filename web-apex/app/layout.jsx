@@ -2,6 +2,7 @@ import { I18nProvider } from "@/lib/i18n-context";
 import SiteFrame from "@/components/layout/SiteFrame";
 import { SITE } from "@/config/site";
 import "./globals.css";
+import { display, inter } from "./fonts";
 
 export const metadata = {
   metadataBase: new URL(SITE?.url || "https://psf.org.rw"),
@@ -21,9 +22,9 @@ export const metadata = {
   openGraph: {
     type: "website",
     siteName: SITE?.name || "PSF Rwanda",
-    url: SITE?.url || "https://psf.org.rw",
-    images: ["/logo/logo-icon.png"],
+    images: [{ url: "/og-default", width: 1200, height: 630, alt: SITE?.name || "PSF Rwanda" }],
   },
+  twitter: { card: "summary_large_image", images: ["/og-default"] },
 };
 
 export const viewport = {
@@ -34,7 +35,7 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${inter.variable} ${display.variable}`}>
       <body>
         <I18nProvider>
           <a href="#main-content" className="skip-link">

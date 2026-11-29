@@ -253,23 +253,35 @@ async def add_leader(
     user_agent: str | None,
 ) -> ClusterLeader:
     """Adds a new leader. If a current leader exists, closes their term to (new.term_start - 1 day)."""
-    await get_cluster(db, cluster_id)  # 404 if cluster missing
+    from datetime import timedelta
 
-    # Verify staff exists in psf_accounts
-    snap = await _fetch_staff_snapshot(payload.staff_user_id)
-
-    # Close out existing current leader (if any)
+    await get_cluster(db, cluster_id)
+    if payload.staff_user_id:
+        snap = await _fetch_staff_snapshot(payload.staff_user_id)
+    else:
+        snap = {"staff_name": payload.leader_name, "staff_email": None, "staff_position": payload.title, "staff_photo": None}
+    name = payload.leader_name or snap["staff_name"]
+    historical = payload.term_end is not None
     current = await get_current_leader(db, cluster_id)
-    if current is not None:
+    if historical:
+        overlap = (
+            await db.execute(
+                select(ClusterLeader.leader_id).where(
+                    ClusterLeader.cluster_id == cluster_id,
+                    ClusterLeader.term_start <= payload.term_end,
+                    func.coalesce(ClusterLeader.term_end, date.max) >= payload.term_start,
+                )
+            )
+        ).first()
+        if overlap:
+            raise HTTPException(status_code=409, detail="This term overlaps another leader's term")
+    elif current is not None:
         if current.term_start >= payload.term_start:
             raise HTTPException(
                 status_code=400,
                 detail=f"New leader's term_start ({payload.term_start}) must be after current "
                 f"leader's term_start ({current.term_start})",
             )
-        # term_end = day before new term_start
-        from datetime import timedelta
-
         current.term_end = payload.term_start - timedelta(days=1)
         current.is_current = False
         current.updated_at = _now()
@@ -278,10 +290,11 @@ async def add_leader(
     leader = ClusterLeader(
         cluster_id=cluster_id,
         staff_user_id=payload.staff_user_id,
-        staff_name_cached=snap["staff_name"],
+        staff_name_cached=name,
         staff_email_cached=snap["staff_email"],
         staff_position_cached=snap["staff_position"],
-        staff_photo_path=snap["staff_photo"],
+        staff_photo_path=payload.photo_path or snap["staff_photo"],
+        organization=payload.organization,
         title=payload.title,
         bio_en=payload.bio_en,
         bio_rw=payload.bio_rw,
@@ -290,8 +303,8 @@ async def add_leader(
         achievements_rw=payload.achievements_rw,
         achievements_fr=payload.achievements_fr,
         term_start=payload.term_start,
-        term_end=None,
-        is_current=True,
+        term_end=payload.term_end,
+        is_current=not historical,
         extra_metadata={},
         created_at=now_ts,
         updated_at=now_ts,
@@ -308,10 +321,10 @@ async def add_leader(
         after_state={
             "cluster_id": cluster_id,
             "staff_user_id": payload.staff_user_id,
-            "staff_name": snap["staff_name"],
+            "staff_name": name,
             "title": payload.title,
             "term_start": str(payload.term_start),
-            "replaced_leader_id": current.leader_id if current else None,
+            "replaced_leader_id": current.leader_id if current and not historical else None,
         },
         ip_address=ip,
         user_agent=user_agent,
@@ -337,6 +350,10 @@ async def update_leader(
         raise HTTPException(status_code=404, detail="Leader not found")
 
     updates = payload.model_dump(exclude_unset=True)
+    if "leader_name" in updates:
+        updates["staff_name_cached"] = updates.pop("leader_name")
+    if "photo_path" in updates:
+        updates["staff_photo_path"] = updates.pop("photo_path")
     if not updates:
         return leader
 

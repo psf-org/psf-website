@@ -2,8 +2,6 @@ from datetime import datetime, timezone
 from sqlalchemy import select, func, or_, and_, update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, status
-from app.models.article import Article  # Just to adjust to the model path
-
 from app.models import Article, ArticleCategory
 from app.services.audit import write_audit
 

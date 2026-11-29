@@ -1,16 +1,10 @@
 .sect { width: 100%; }
-.sect--pad-default { padding: var(--section-py) 0; }
-.sect--pad-loose   { padding: var(--section-py-lg) 0; }
-.sect--pad-tight   { padding: var(--s-7) 0; }
+.sect--pad-default { padding-block: var(--section-py); }
+.sect--pad-loose   { padding-block: var(--section-py-lg); }
+.sect--pad-tight   { padding-block: clamp(28px, 5vw, 44px); }
 .sect--pad-none    { padding: 0; }
-
 .sect--default { background: var(--psf-white); }
 .sect--tinted  { background: var(--psf-green-50); }
 .sect--cream   { background: var(--psf-cream); }
 .sect--deep    { background: var(--psf-green-deep); color: rgba(255,255,255,0.92); }
 .sect--deep h1, .sect--deep h2, .sect--deep h3, .sect--deep h4 { color: white; }
-
-@media (max-width: 768px) {
-  .sect--pad-default { padding: var(--s-7) 0; }
-  .sect--pad-loose   { padding: var(--s-8) 0; }
-}

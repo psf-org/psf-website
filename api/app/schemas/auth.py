@@ -21,7 +21,9 @@ class AccountPublic(BaseModel):
     profile_photo_path: str | None
     preferred_locale: str
     is_public_visible: bool
+    staff_code: str | None = None
     privileges: list[str] = []
+    temporary_roles: list[str] = []
 
     model_config = {"from_attributes": True}
 

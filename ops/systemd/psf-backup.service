@@ -1,0 +1,9 @@
+[Unit]
+Description=PSF daily backup (databases and uploads)
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/apps/psf-site/ops/backup/psf-backup.sh daily
+Nice=10
+IOSchedulingClass=idle
