@@ -36,7 +36,8 @@ step_system(){
   apt-get update -q
   apt-get -y -q upgrade
   apt-get install -y -q git nginx postgresql postgresql-contrib python3.12 python3.12-venv python3-pip build-essential \
-    curl ca-certificates certbot ufw jq libpq-dev
+    curl ca-certificates certbot ufw jq libpq-dev \
+    libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui   # "Convert to PDF" for staff
   if ! command -v node >/dev/null || [ "$(node -v | sed 's/v\([0-9]*\).*/\1/')" -lt 20 ]; then
     curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt-get install -y -q nodejs
   fi
@@ -224,30 +225,25 @@ step_web(){
 
 step_certs(){
   say "certificates: Let's Encrypt (free) for the three names"
-  local pub d ip bad=0
+  # Behind AOS's NAT the server's outgoing address (what ipify shows) differs from the public one in DNS, so the DNS
+  # check only warns; Let's Encrypt itself proves the names reach this server (port 80) or refuses safely.
+  local pub d ip
   pub=$(curl -s -m 8 https://api.ipify.org || true)
   for d in "${DOMAINS[@]}"; do
     ip=$(getent ahostsv4 "$d" | awk 'NR==1{print $1}')
-    printf '  %-22s DNS %-16s this server %s\n' "$d" "${ip:-none}" "${pub:-?}"
-    [ -n "$ip" ] && { [ "$ip" = "$pub" ] || [ "$(hostname -I | tr ' ' '\n' | grep -cx "$ip")" -gt 0 ]; } || bad=1
+    printf '  %-22s DNS %-16s (this server goes out as %s)\n' "$d" "${ip:-none}" "${pub:-?}"
   done
-  [ "$bad" = 0 ] || [ -n "${FORCE:-}" ] || die "DNS does not point here yet. Wait for AOS, or FORCE=1 sudo bash $0 certs if you know it does (behind NAT)."
-  certbot certonly --webroot -w /var/www/letsencrypt -d psf.org.rw -d www.psf.org.rw --agree-tos -m "$EMAIL" -n --keep-until-expiring
-  certbot certonly --webroot -w /var/www/letsencrypt -d accounts.psf.org.rw --agree-tos -m "$EMAIL" -n --keep-until-expiring
-  for d in psf.org.rw www.psf.org.rw; do rm -rf "/etc/ssl/managed/live/$d"; ln -s /etc/letsencrypt/live/psf.org.rw "/etc/ssl/managed/live/$d"; done
-  rm -rf /etc/ssl/managed/live/accounts.psf.org.rw; ln -s /etc/letsencrypt/live/accounts.psf.org.rw /etc/ssl/managed/live/accounts.psf.org.rw
-  grep -q '^deploy-hook' /etc/letsencrypt/cli.ini 2>/dev/null || echo 'deploy-hook = systemctl reload nginx' >> /etc/letsencrypt/cli.ini
-  nginx -t && systemctl reload nginx
-  (cd "$APP_DIR" && bash ops/ssl/aos-cert.sh status)
-  echo "Free certificates renew by themselves (certbot.timer). The paid AOS wildcard later: ops/ssl/aos-cert.sh (guide §SSL)."
+  [ -f "$APP_DIR/ops/ssl/free-ssl.sh" ] || die "run step code first (ops/ssl/free-ssl.sh comes with the repository)"
+  CERT_EMAIL="$EMAIL" bash "$APP_DIR/ops/ssl/free-ssl.sh" fix
+  echo "Free certificates renew by themselves (certbot.timer). The paid AOS wildcard later: ops/ssl/aos-cert.sh."
 }
 
 step_timers(){
-  say "timers: nightly backup, auto-deploy of main every 3 minutes"
-  cp "$APP_DIR"/ops/systemd/psf-backup.* "$APP_DIR"/ops/systemd/psf-autodeploy.* /etc/systemd/system/
+  say "timers: nightly backup, AI memory refresh, auto-deploy of main every 3 minutes"
+  cp "$APP_DIR"/ops/systemd/psf-backup.* "$APP_DIR"/ops/systemd/psf-autodeploy.* "$APP_DIR"/ops/systemd/psf-ai-refresh.* /etc/systemd/system/
   [ -f /etc/psf-backup.env ] || install -m 600 "$APP_DIR/ops/backup/psf-backup.env.example" /etc/psf-backup.env
   systemctl daemon-reload
-  systemctl enable --now psf-backup.timer psf-autodeploy.timer >/dev/null
+  systemctl enable --now psf-backup.timer psf-autodeploy.timer psf-ai-refresh.timer >/dev/null
   systemctl list-timers 'psf-*' --no-pager
 }
 

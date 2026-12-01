@@ -14,6 +14,12 @@ const SUGGEST = {
   rw: ["Nigute naba umunyamuryango?", "Imurikagurisha rizaba ryari?", "Nakodesha nte ikibanza?", "PSF ikorera he?"],
 };
 
+// **bold** in answers (titles of PSF articles/events the assistant points to); everything else stays plain text
+function Rich({ text }) {
+  return String(text || "").split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+    part.startsWith("**") && part.endsWith("**") ? <b key={i}>{part.slice(2, -2)}</b> : <span key={i}>{part}</span>);
+}
+
 export default function AskAiModal({ open, onClose }) {
   const { t, lang } = useI18n();
   const path = usePathname();
@@ -22,6 +28,7 @@ export default function AskAiModal({ open, onClose }) {
   const [trap, setTrap] = useState("");
   const [chat, setChat] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [hints, setHints] = useState([]);
   const box = useRef(null);
   const end = useRef(null);
 
@@ -39,6 +46,17 @@ export default function AskAiModal({ open, onClose }) {
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end", behavior: "smooth" });
   }, [chat, busy]);
+  // questions PSF already answers, offered while typing (after 3 letters, 250 ms after the last key)
+  useEffect(() => {
+    const text = q.trim();
+    if (!open || text.length < 3) { setHints([]); return undefined; }
+    let alive = true;
+    const timer = setTimeout(() => {
+      api.aiSuggest(text).then((r) => alive && setHints((r.items || []).filter((x) => x.toLowerCase() !== text.toLowerCase()).slice(0, 5)))
+        .catch(() => alive && setHints([]));
+    }, 250);
+    return () => { alive = false; clearTimeout(timer); };
+  }, [q, open]);
 
   if (!open) return null;
 
@@ -46,6 +64,7 @@ export default function AskAiModal({ open, onClose }) {
     const question = (text ?? q).trim();
     if (question.length < 3 || busy) return;
     setQ("");
+    setHints([]);
     setChat((c) => [...c, { who: "me", text: question }]);
     setBusy(true);
     try {
@@ -81,7 +100,7 @@ export default function AskAiModal({ open, onClose }) {
           )}
           {chat.map((m, i) => (
             <div key={i} className={`askai__msg askai__msg--${m.who}`}>
-              <p>{m.text}</p>
+              <p><Rich text={m.text} /></p>
               {m.links?.length > 0 && (
                 <div className="askai__links">
                   {m.links.map((l) => (l.href.startsWith("http")
@@ -98,6 +117,11 @@ export default function AskAiModal({ open, onClose }) {
 
         <form className="askai__form" onSubmit={(e) => { e.preventDefault(); ask(); }}>
           <input type="text" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} tabIndex={-1} autoComplete="off" className="askai__trap" aria-hidden="true" />
+          {hints.length > 0 && (
+            <div className="askai__hints" role="listbox" aria-label={t("assistant.suggestions")}>
+              {hints.map((h) => <button key={h} type="button" role="option" aria-selected="false" onClick={() => ask(h)}>{h}</button>)}
+            </div>
+          )}
           <div className="askai__row">
             <input ref={box} value={q} onChange={(e) => setQ(e.target.value)} maxLength={2000} placeholder={t("assistant.placeholder")} aria-label={t("assistant.placeholder")} />
             <button type="submit" disabled={busy || q.trim().length < 3} aria-label={t("assistant.send")}><Icon name="send" size={18} color="#fff" /></button>

@@ -1,22 +1,81 @@
-"""Answer engine: built-in knowledge + answers PSF staff approved for reuse, scored by keyword and token overlap.
-A remote provider (ai.psf.org.rw) can replace it later by setting AI_PROVIDER=remote and AI_ENGINE_URL."""
+"""Answer engine, in this order:
+  1. remote engine (AI_PROVIDER=remote + AI_ENGINE_URL), when configured;
+  2. answers PSF staff approved for reuse (visitor questions answered in the dashboard);
+  3. staff answers in the assistant's memory (Dashboard → AI assistant: per cluster or for all);
+  4. built-in PSF facts (knowledge.py);
+  5. a small AI model running on PSF's own server (AI_PROVIDER=ollama), which may only use 2-4 and site content;
+  6. site content in memory (articles, events, clusters, newsletters) with links;
+  7. the contact fallback.
+Questions are normalised before matching: accents removed, common misspellings corrected against the assistant's
+vocabulary (difflib, standard library), and synonyms added ("HQ", "headquarters", "located" → office/address), so
+"Where is PSF HQ?", "Where is PSF located" and "main office of PSF" all reach the same answer. Nothing leaves the
+server unless AI_PROVIDER=remote is chosen."""
 
+import difflib
 import re
 import unicodedata
 from dataclasses import dataclass
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.models import AiInquiry
+from app.modules.assistant import memory
 from app.modules.assistant.knowledge import ENTRIES, FALLBACK
 
 STOP = set("""a an the is are was be to of for in on at and or how what where when who which can do does i my me we you your our
 it this that with from about please tell want need get le la les de des du un une et ou est sont pour comment quoi ou quand qui
 je mon ma vous votre nous avec sur dans par ese ni na mu ku kuri ya za wa cya ibi iki ndashaka nshaka gute he ryari""".split())
 _transport: httpx.AsyncBaseTransport | None = None
+# words that appear in almost every question about PSF: they never decide which answer fits
+LOWINFO = {"psf", "rwanda", "rwandan", "federation", "private", "sector", "kigali", "please", "know", "like", "would", "could", "anyone"}
+# synonyms (normalised words) → words the knowledge uses. Keep short; add a line when a real question was missed.
+SYNONYMS = {
+    "hq": ("office", "address", "location", "contact"), "headquarter": ("office", "address", "location", "contact"),
+    "headquarters": ("office", "address", "location", "contact"), "located": ("location", "address", "office"),
+    "situated": ("location", "address", "office"), "find": ("location", "address"), "reach": ("contact", "phone"),
+    "siege": ("office", "address"), "icyicaro": ("office", "address"), "number": ("phone", "contact"),
+    "whatsapp": ("phone", "contact"), "mobile": ("phone",), "cost": ("fee",), "price": ("fee",), "pay": ("fee",),
+    "apply": ("join", "membership"), "become": ("join", "membership"), "subscribe": ("membership", "newsletter"),
+    "exhibit": ("stand", "expo"), "booth": ("stand",), "fair": ("expo", "event"), "show": ("expo", "event"),
+    "loan": ("financing",), "money": ("financing",), "tax": ("advocacy",), "complain": ("advocacy",),
+    "boss": ("ceo",), "head": ("ceo", "leadership"), "chief": ("ceo",), "work": ("job",), "hiring": ("job", "vacancy"),
+}
+
+
+def _vocabulary() -> set[str]:
+    v = set(SYNONYMS)
+    for e in ENTRIES:
+        for k in e.keywords:
+            v.update(norm(k).split())
+    for words in SYNONYMS.values():
+        v.update(words)
+    return {w for w in v if len(w) >= 3}
+
+
+_VOCAB: set[str] | None = None
+
+
+def understand(question: str) -> set[str]:
+    """Tokens of the question, spelling-corrected, plus synonyms."""
+    global _VOCAB
+    if _VOCAB is None:
+        _VOCAB = _vocabulary()
+    out = set()
+    for w in tokens(question):
+        if len(w) >= 4 and w not in _VOCAB and not w.isdigit():
+            # a typo keeps the first letter and about the same length ("memberhsip", "membr"); a different word
+            # ("importe" vs "impot") does not, so it is not "corrected"
+            near = [c for c in difflib.get_close_matches(w, _VOCAB, n=3, cutoff=0.8)
+                    if c[0] == w[0] and abs(len(c) - len(w)) <= (1 if len(w) < 8 else 2)]
+            if near:
+                out.add(near[0])
+        out.add(w)
+    for w in list(out):
+        out.update(SYNONYMS.get(w, ()))
+    return out
 
 
 def norm(text: str) -> str:
@@ -44,7 +103,8 @@ class Answer:
 
 
 def _builtin(question: str, lang: str) -> Answer | None:
-    q, qt = f" {norm(question)} ", tokens(question)
+    qt = understand(question)
+    q = f" {norm(question)} {' '.join(sorted(qt))} "
     best, best_score = None, 0.0
     for e in ENTRIES:
         score = 0.0
@@ -102,9 +162,83 @@ async def _remote(question: str, lang: str) -> Answer | None:
         return None
 
 
+def _overlap(qt: set[str], text_: str) -> float:
+    useful = {w for w in qt if w not in LOWINFO}
+    if not useful:
+        return 0.0
+    tt = tokens(text_)
+    tt |= {w[:5] for w in tt if len(w) > 5}
+    hit = sum(1 for w in useful if w in tt or (len(w) > 5 and w[:5] in tt))
+    return hit / len(useful)
+
+
+async def _memory_answer(db: AsyncSession, question: str) -> Answer | None:
+    qt = understand(question)
+    hits = await memory.search(db, sorted(w for w in qt if w not in LOWINFO), limit=5, kinds=("answer",))
+    for h in hits:
+        row = (await db.execute(text("SELECT questions FROM ai_knowledge WHERE knowledge_id = :i"),
+                                {"i": h.knowledge_id})).scalar_one_or_none() or ""
+        score = _overlap(qt, f"{h.title} {row}")
+        if score >= 0.5:
+            links = [{"label": "Read more", "href": h.url}] if h.url else []
+            return Answer(h.body, links, round(min(1.0, 0.5 + score / 2), 2), "memory", h.title)
+    return None
+
+
+async def _content(db: AsyncSession, question: str) -> tuple[Answer | None, list[memory.Hit]]:
+    qt = understand(question)
+    hits = await memory.search(db, sorted(w for w in qt if w not in LOWINFO), limit=4,
+                               kinds=("article", "event", "cluster", "newsletter", "page"))
+    good = [h for h in hits if _overlap(qt, f"{h.title} {h.body[:1500]}") >= 0.5]
+    if not good:
+        return None, hits
+    top = good[0]
+    snippet = top.body[:280].rsplit(" ", 1)[0] + ("…" if len(top.body) > 280 else "")
+    kind = {"article": "news", "event": "events", "cluster": "clusters", "newsletter": "newsletters"}.get(top.kind, "site")
+    text_ = f"From PSF {kind}: **{top.title}**. {snippet}"
+    links = [{"label": h.title[:60], "href": h.url} for h in good[:3] if h.url]
+    return Answer(text_, links, 0.55, "content", top.kind), hits
+
+
+async def _local_llm(question: str, lang: str, context: list[str]) -> Answer | None:
+    """A small model on PSF's own server (Ollama). Only used when AI_PROVIDER=ollama; answers only from context."""
+    if settings.AI_PROVIDER != "ollama" or not context:
+        return None
+    base = (settings.AI_ENGINE_URL or "http://127.0.0.1:11434").rstrip("/")
+    language = {"en": "English", "fr": "French", "rw": "Kinyarwanda"}[lang]
+    system = ("You are the website assistant of the Private Sector Federation (PSF) Rwanda. Answer in " + language +
+              ", in at most 4 short sentences, ONLY with facts from the context below. If the context does not contain"
+              " the answer, say you are not sure and suggest contacting PSF (toll-free 2233). Never invent dates, fees,"
+              " names or links.\n\nContext:\n" + "\n---\n".join(context)[:6000])
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(25.0), transport=_transport) as c:
+            r = await c.post(f"{base}/api/chat", json={
+                "model": settings.AI_MODEL, "stream": False, "options": {"temperature": 0.2, "num_predict": 220},
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": question}]})
+        if r.status_code != 200:
+            return None
+        txt = ((r.json().get("message") or {}).get("content") or "").strip()
+        return Answer(txt[:2000], [], 0.6, "local-ai") if txt else None
+    except (httpx.HTTPError, ValueError):
+        return None
+
+
 async def answer(db: AsyncSession, question: str, lang: str = "en") -> Answer:
     lang = lang if lang in ("en", "fr", "rw") else "en"
-    for found in (await _remote(question, lang), await _learned(db, question), _builtin(question, lang)):
+    for found in (await _remote(question, lang), await _learned(db, question), await _memory_answer(db, question)):
+        if found:
+            return found
+    built = _builtin(question, lang)
+    if built and built.confidence >= 0.8:
+        return built
+    content, hits = await _content(db, question)
+    if settings.AI_PROVIDER == "ollama":
+        ctx = ([built.text] if built else []) + [f"{h.title}: {h.body[:900]}" for h in hits[:3]]
+        llm = await _local_llm(question, lang, ctx)
+        if llm:
+            llm.links = (built.links if built else []) + (content.links if content else [])
+            return llm
+    for found in (built, content):
         if found:
             return found
     return Answer(FALLBACK[lang], [{"label": "Contact PSF", "href": "/contact"}], 0.0, "fallback")

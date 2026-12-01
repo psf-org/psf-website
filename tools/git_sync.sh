@@ -70,6 +70,13 @@ CHANGED=$(git diff --cached --name-only --diff-filter=M "$BASE" | wc -l)
 DELETED_LIST=$(git diff --cached --name-only --diff-filter=D "$BASE" -- . "${JUNK[@]/#:(glob)/:(exclude,glob)}" || true)
 JUNK_GONE=$(git diff --cached --name-only --diff-filter=D "$BASE" | wc -l)
 echo "new files: $ADDED   changed: $CHANGED   removed: $JUNK_GONE (of which generated files GitHub was tracking: $((JUNK_GONE - $(printf '%s' "$DELETED_LIST" | grep -c . || true))))"
+# files retired on purpose (tools/retired-files.txt) are deleted without asking
+if [ -n "$DELETED_LIST" ] && [ -f tools/retired-files.txt ]; then
+  RETIRED=$(grep -vE '^\s*(#|$)' tools/retired-files.txt || true)
+  GONE=$(printf '%s\n' "$DELETED_LIST" | grep -xF -f <(printf '%s\n' "$RETIRED") || true)
+  [ -n "$GONE" ] && { echo "Retired on purpose (tools/retired-files.txt), removed from GitHub:"; printf '%s\n' "$GONE" | sed 's/^/   - /'; }
+  DELETED_LIST=$(printf '%s\n' "$DELETED_LIST" | grep -vxF -f <(printf '%s\n' "$RETIRED") || true)
+fi
 if [ -n "$DELETED_LIST" ]; then
   echo "Source files on GitHub ($BASE) that are NOT in your folder and would be deleted:"
   printf '%s\n' "$DELETED_LIST" | sed 's/^/   - /' | head -60

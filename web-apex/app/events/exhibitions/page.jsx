@@ -20,12 +20,28 @@ export default async function ExhibitionsPage({ searchParams }) {
   const page = Math.max(1, parseInt(sp.page, 10) || 1);
   const none = { items: [], total: 0, pages: 0 };
   const safe = (p) => p.catch(() => none);
-  const [now, next, done, series] = await Promise.all([
+  const year = new Date().getFullYear();
+  const [now, next, done, series, all] = await Promise.all([
     safe(api.events({ kind: "exhibition", status: "ongoing", limit: 6 })),
     safe(api.events({ kind: "exhibition", status: "future", limit: PER_PAGE })),
     safe(api.events({ kind: "exhibition", status: "past", limit: PER_PAGE, page })),
     safe(api.eventSeries("exhibition")),
+    safe(api.events({ kind: "exhibition", status: "all", limit: 50 })),
   ]);
+  // This year's exhibitions, date by date (completed, happening, coming, date to be confirmed)
+  const thisYear = (all.items || [])
+    .filter((e) => e.start_at && new Date(e.start_at).getFullYear() === year)
+    .sort((a, b) => new Date(a.start_at) - new Date(b.start_at));
+  const today = Date.now();
+  const phase = (e) => {
+    const s = new Date(e.start_at).getTime(), end = e.end_at ? new Date(e.end_at).getTime() : s + 86400000;
+    if (e.date_tbc) return ["tbc", "Date to be confirmed"];
+    if (end < today) return ["done", "Completed"];
+    if (s <= today) return ["now", "Happening now"];
+    return ["next", "Coming up"];
+  };
+  const day = (e) => new Date(e.start_at).toLocaleDateString("en-GB", e.date_tbc
+    ? { month: "long", timeZone: "Africa/Kigali" } : { day: "numeric", month: "short", timeZone: "Africa/Kigali" });
   const nothing = !now.items.length && !next.items.length && !done.items.length;
   return (
     <>
@@ -35,6 +51,27 @@ export default async function ExhibitionsPage({ searchParams }) {
         subtitle="The Rwanda International Trade Fair, the provincial expos and regional shows: buyers, sellers and partners under one roof."
         breadcrumb={[{ label: "Events", href: "/events" }, { label: "Exhibitions" }]}
       />
+
+      {page === 1 && thisYear.length > 0 && (
+        <Section padding="tight">
+          <Container>
+            <div className="evsec__head"><h2>{year}, date by date</h2></div>
+            <ol className="ev-year">
+              {thisYear.map((e) => {
+                const [k, label] = phase(e);
+                return (
+                  <li key={e.slug} className={`ev-year__item ev-year__item--${k}`}>
+                    <span className="ev-year__date">{day(e)}</span>
+                    <Link href={`/events/${e.slug}`} className="ev-year__title">{e.title_en || e.title}</Link>
+                    <span className="ev-year__where">{e.venue || e.location_summary || e.location_name || ""}</span>
+                    <span className={`ev-year__pill ev-year__pill--${k}`}>{label}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          </Container>
+        </Section>
+      )}
 
       {page === 1 && now.items.length > 0 && (
         <Section padding="default">

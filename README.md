@@ -111,6 +111,17 @@ Free certificates: `bootstrap.sh certs` (Let's Encrypt, renew themselves). Paid 
 (`csr` → AOS → `check` → `install`; `rollback`, `status`, `expiry`). Network problems: run `bash ops/ssl/site-check.sh`
 on a laptop on the office Wi-Fi and on a phone hotspot; it names the cause (internal DNS, NAT hairpin, IPv6, chain, SSL inspection).
 
+## Step 12 tools
+
+| Task | Command |
+|---|---|
+| Free certificate check/repair (any server) | `sudo bash ops/ssl/free-ssl.sh status` · `fix` · `renew` |
+| Staff set their own password by SMS link | `api/.venv/bin/python tools/send_setup_links.py --email x@psf.org.rw --apply` (server) |
+| Move an article to its real date / author | `psql … -v slug=… -v "date=YYYY-MM-DD HH:MM" [-v author_id=… -v "author_name=…"] -f tools/set_publish_meta.sql` |
+| 2026 exhibitions + NBF 10 Dec | `psql … -v author_id=… -v "author_name=…" -f tools/expos_2026.sql` |
+| Empty test SMS / mails / feedback / news / views | `bash tools/clear_data.sh [sms mails feedback news views] [--apply]` (backup first) |
+| Assistant memory from site content | `api/.venv/bin/python tools/ai_refresh.py` (nightly timer `psf-ai-refresh`) |
+
 ## Staff passwords
 
 Imported staff have no usable password (there is no shared default). `api/.venv/bin/python tools/issue_passwords.py`

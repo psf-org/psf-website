@@ -93,8 +93,8 @@
 .ui-bars { display: flex; flex-direction: column; gap: 9px; }
 .ui-bar { display: grid; grid-template-columns: minmax(90px, 34%) 1fr 40px; gap: 10px; align-items: center; font-size: var(--fs-sm); }
 .ui-bar__label { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: capitalize; }
-.ui-bar__track { height: 10px; border-radius: 99px; background: var(--surface-2); overflow: hidden; border: 1px solid var(--border); }
-.ui-bar__fill { height: 100%; border-radius: 99px; background: var(--brand); }
+.ui-bar__track { display: block; height: 10px; border-radius: 99px; background: var(--surface-2); overflow: hidden; border: 1px solid var(--border); }
+.ui-bar__fill { display: block; height: 100%; border-radius: 99px; background: var(--brand); }
 .ui-bar__val { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ui-meter { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; border: 1px solid var(--border); }
 .ui-meter > span { display: block; height: 100%; background: var(--brand); }

@@ -11,6 +11,7 @@ import {
   deactivateStaff,
   reactivateStaff,
   resetStaffPassword,
+  sendSetupLink,
 } from "@/lib/staff/api";
 import { useLookups } from "@/lib/lookups/useLookups";
 import "../staff-list.css";
@@ -154,6 +155,28 @@ export default function StaffEditPage() {
     }
   }
 
+  async function doSetupLink(sendSms) {
+    if (!confirm(`Send ${staff.full_name} a one-time link to set a new password?\n\n` +
+      `It works once, for 3 days, and cancels any older link. Their open sessions end when they use it.`)) return;
+    setActing(true);
+    setError(null);
+    setActionResult(null);
+    try {
+      const it = await sendSetupLink(accessToken, user_id, sendSms);
+      if (!it) throw new Error("This account cannot receive a link (inactive?)");
+      setActionResult({ type: "setup_link", value: it });
+    } catch (e) {
+      setError(e.body?.detail || e.message);
+    } finally {
+      setActing(false);
+    }
+  }
+
+  // the result box is at the top of a long page: bring it into view
+  useEffect(() => {
+    if (actionResult) window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [actionResult]);
+
   if (!staff || !form)
     return (
       <div className="psf-page">
@@ -259,6 +282,24 @@ export default function StaffEditPage() {
           >
             ⚠ This password is shown only once. Share it with {staff.full_name}{" "}
             via a secure channel. They must change it on next login.
+          </div>
+        </div>
+      )}
+
+      {actionResult?.type === "setup_link" && (
+        <div className="psf-auth__alert psf-auth__alert--info staff-setup-link" role="status" style={{ marginBottom: "var(--fabric-space-4)" }}>
+          <b>Set-password link for {staff.full_name}</b>
+          <span>
+            {actionResult.value.sms === "sent" ? `SMS sent to ${actionResult.value.phone}.`
+              : (actionResult.value.sms || "").startsWith("not sent") ? "Not sent by SMS: copy it or send it by WhatsApp."
+              : `SMS failed (${actionResult.value.sms}): copy it or send it by WhatsApp.`}{" "}
+            Valid until {new Date(actionResult.value.expires_at).toLocaleString()}, works once.
+          </span>
+          <div className="staff-setup-link__row">
+            <button type="button" className="fabric-button fabric-button--ghost" onClick={() => navigator.clipboard?.writeText(actionResult.value.url)}>Copy link</button>
+            {actionResult.value.whatsapp_url && (
+              <a className="fabric-button fabric-button--ghost" href={actionResult.value.whatsapp_url} target="_blank" rel="noopener noreferrer">Send by WhatsApp</a>
+            )}
           </div>
         </div>
       )}
@@ -441,8 +482,9 @@ export default function StaffEditPage() {
               className="psf-page__note"
               style={{ marginBottom: "var(--fabric-space-3)" }}
             >
-              Destructive actions take effect immediately. Reset password and
-              deactivate revoke all of the user's active sessions.
+              Forgot their password? Send a set-password link: they choose a new one on
+              their phone. Reset password and deactivate take effect immediately and
+              revoke all of the user's active sessions.
             </p>
             <div
               style={{
@@ -478,6 +520,17 @@ export default function StaffEditPage() {
               >
                 Reset password
               </button>
+              {staff.status === "active" && (
+                <>
+                  <button type="button" className="fabric-button fabric-button--primary" disabled={acting} onClick={() => doSetupLink(true)}
+                    title="Best when they forgot it: they choose their own password from their phone">
+                    Send set-password link (SMS)
+                  </button>
+                  <button type="button" className="fabric-button fabric-button--ghost" disabled={acting} onClick={() => doSetupLink(false)}>
+                    Make link only (WhatsApp)
+                  </button>
+                </>
+              )}
             </div>
           </section>
         )}

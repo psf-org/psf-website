@@ -57,6 +57,9 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
 
     PASSWORD_MIN_LENGTH: int = Field(12, ge=8)
+    # Passwords set before this date must be changed at the next sign-in on/after it (GUIDE-022: first passwords and
+    # browser-saved passwords stop working in February 2027). Empty = no deadline.
+    PASSWORD_RENEW_FROM: str = "2027-02-01"
     PASSWORD_LOCKOUT_THRESHOLD: int = Field(5, ge=1)
     PASSWORD_LOCKOUT_MINUTES: int = Field(30, ge=1)
     LOGIN_ATTEMPT_WINDOW_MINUTES: int = 15
@@ -109,7 +112,10 @@ class Settings(BaseSettings):
     M365_SENDER: str = ""
     M365_TEAMS_WEBHOOK_URL: str = ""
 
-    AI_PROVIDER: str = Field("builtin", pattern="^(builtin|remote)$")
+    # builtin: PSF facts + staff answers + site content (no external service). ollama: same, plus a small model on
+    # this server writing the reply from them (privacy kept). remote: a separate AI service (AI_ENGINE_URL).
+    AI_PROVIDER: str = Field("builtin", pattern="^(builtin|remote|ollama)$")
+    AI_MODEL: str = "qwen2.5:1.5b"
     AI_ENGINE_URL: str = ""
     AI_ENGINE_KEY: SecretStr | None = None
 

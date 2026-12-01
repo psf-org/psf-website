@@ -37,6 +37,8 @@ REGISTRY: tuple[Group, ...] = (
         Item("work.reports", "My reports", "/dashboard/work/reports"),
         Item("work.review", "Team reports", "/dashboard/work/review", ("report_review",)),
         Item("work.templates", "Report templates", "/dashboard/work/templates", ("report_review", "report_template_manage")),
+        Item("work.convert", "Convert to PDF", "/dashboard/tools/convert"),
+        Item("work.guide", "Staff guide", "/dashboard/help"),
     )),
     Group("content", "Website content", "file", (
         Item("content.articles", "News & articles", "/dashboard/content/articles", CONTENT),
@@ -60,6 +62,7 @@ REGISTRY: tuple[Group, ...] = (
     Group("engage", "Messages", "message", (
         Item("engage.inbox", "Inbox & feedback", "/dashboard/inbox", ("inbox_manage",)),
         Item("engage.feedback", "Assistant questions", "/dashboard/ai-inquiries", ("inbox_manage",)),
+        Item("engage.ai_memory", "AI assistant memory", "/dashboard/ai-memory", ("ai_knowledge_manage", "inbox_manage")),
         Item("engage.sms", "SMS campaigns", "/dashboard/sms", ("sms_send",)),
     )),
     Group("people", "People & HR", "users", (

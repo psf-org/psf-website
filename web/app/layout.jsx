@@ -8,6 +8,7 @@ import "@/styles/tables.css";
 import "@/styles/content.css";
 import "@/styles/ui.css";
 import "@/styles/responsive.css";
+import "@/styles/forms-polish.css";
 
 import { AuthProvider } from "@/lib/auth/context";
 import { inter } from "./fonts";

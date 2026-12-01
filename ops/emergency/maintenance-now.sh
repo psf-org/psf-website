@@ -19,13 +19,20 @@ NGX=/etc/nginx; WWW=/var/www/psf-maintenance; SITE=$NGX/sites-available/00-psf-m
 DOMAINS="psf.org.rw www.psf.org.rw accounts.psf.org.rw"
 STATE=/root/.psf-maintenance-backup
 
-cert_for(){ # first certificate found for a domain → "fullchain key"
-  local d=$1
-  for dir in /etc/letsencrypt/live/$d /etc/ssl/managed/live/$d /etc/letsencrypt/live/psf.org.rw /etc/ssl/managed/live/psf.org.rw; do
-    [ -f "$dir/fullchain.pem" ] && [ -f "$dir/privkey.pem" ] && { echo "$dir/fullchain.pem $dir/privkey.pem"; return; }
+cert_for(){ # valid certificate covering the domain with the most days left → "fullchain key" (any Let's Encrypt
+  # lineage, the managed links, or whatever nginx uses today). An expired file is never chosen.
+  local d=$1 c best="" bestend=0 end
+  for c in /etc/ssl/managed/live/$d/fullchain.pem /etc/letsencrypt/live/*/fullchain.pem \
+           $(nginx -T 2>/dev/null | grep -oE 'ssl_certificate[[:space:]]+[^;]+' | awk '{print $2}' | sort -u); do
+    [ -f "$c" ] || continue
+    openssl x509 -in "$c" -noout -ext subjectAltName 2>/dev/null | tr ',' '\n' | sed 's/^ *DNS://' | grep -qxF "$d" || continue
+    end=$(date -d "$(openssl x509 -in "$c" -noout -enddate | cut -d= -f2)" +%s 2>/dev/null) || continue
+    [ "$end" -gt "$(date +%s)" ] && [ "$end" -gt "$bestend" ] || continue
+    local k=${c%fullchain.pem}privkey.pem
+    [ -f "$k" ] || k=$(nginx -T 2>/dev/null | grep -A1 -F "ssl_certificate $c" | grep -oE 'ssl_certificate_key[[:space:]]+[^;]+' | awk '{print $2}' | head -1)
+    [ -n "$k" ] && [ -f "$k" ] && { best="$c $k"; bestend=$end; }
   done
-  # last resort: whatever nginx uses today for that name
-  nginx -T 2>/dev/null | awk -v d="$d" '/server_name/ && $0 ~ d {f=1} f && /ssl_certificate /{c=$2} f && /ssl_certificate_key/{k=$2; gsub(";","",c); gsub(";","",k); print c, k; exit}'
+  [ -n "$best" ] && echo "$best"
 }
 
 CMD=${1:-status}; shift || true

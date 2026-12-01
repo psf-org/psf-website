@@ -1,0 +1,110 @@
+/* ============================================================
+   FORMS POLISH (GUIDE-022): one consistent look for every dashboard form
+   (Website content: articles, events, banners, announcements, partners, clusters, galleries, newsletters,
+   stories, posters; plus profile and staff forms). Loaded last, so it refines the older styles without
+   changing any markup. Light and dark theme aware.
+   ============================================================ */
+
+/* --- Page header ------------------------------------------- */
+.psf-page { max-width: 1120px; }
+.psf-page__header { margin-bottom: 20px; }
+.psf-page__title { font-size: 24px; letter-spacing: -.01em; }
+.psf-page__lead { color: var(--text-2); font-size: 14px; line-height: 1.55; max-width: 70ch; }
+.psf-page__note { color: var(--text-3); font-size: 12.5px; line-height: 1.5; }
+
+/* --- Section cards ----------------------------------------- */
+.psf-profile__section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 22px;
+  margin-bottom: 18px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.psf-profile__section:focus-within { border-color: color-mix(in srgb, var(--brand) 45%, var(--border)); box-shadow: 0 6px 22px rgba(15, 23, 42, .06); }
+.psf-profile__section-title { color: var(--text); font-size: 15px; border-bottom-color: var(--border); margin-bottom: 16px; }
+.psf-profile__section-title::before { height: 18px; }
+.psf-profile__grid { gap: 14px 18px; }
+
+/* --- Labels and inputs ------------------------------------- */
+.fabric-label, .psf-field__label, .psf-profile__field-label {
+  font-size: 12.5px; font-weight: 650; color: var(--text-2); letter-spacing: .01em; margin-bottom: 6px;
+}
+.fabric-input, .psf-field__input, .psf-profile__section input[type="text"], .psf-profile__section input[type="url"],
+.psf-profile__section input[type="email"], .psf-profile__section input[type="number"], .psf-profile__section input[type="date"],
+.psf-profile__section input[type="datetime-local"], .psf-profile__section input[type="time"], .psf-profile__section select,
+.psf-profile__section textarea:not(.w-md-editor-text-input) {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.45;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.psf-profile__section textarea:not(.w-md-editor-text-input), textarea.fabric-input { min-height: 96px; resize: vertical; }
+.fabric-input:hover, .psf-field__input:hover, .psf-profile__section input:hover, .psf-profile__section select:hover,
+.psf-profile__section textarea:not(.w-md-editor-text-input):hover { border-color: color-mix(in srgb, var(--brand) 35%, var(--border-strong)); }
+.fabric-input:focus, .psf-field__input:focus, .psf-profile__section input:focus, .psf-profile__section select:focus,
+.psf-profile__section textarea:not(.w-md-editor-text-input):focus {
+  outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent);
+}
+.psf-profile__section input::placeholder, .psf-profile__section textarea::placeholder, .fabric-input::placeholder { color: var(--text-3); }
+.psf-profile__section input[type="checkbox"], .psf-profile__section input[type="radio"] { accent-color: var(--brand); width: 16px; height: 16px; }
+.psf-profile__section select { appearance: none; padding-right: 34px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-3) 50%), linear-gradient(135deg, var(--text-3) 50%, transparent 50%);
+  background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+.psf-field { display: grid; gap: 6px; }
+
+/* --- Buttons ----------------------------------------------- */
+.fabric-button { border-radius: 10px; min-height: 38px; font-weight: 650; }
+.psf-auth__submit { border-radius: 10px; min-height: 40px; box-shadow: 0 4px 14px color-mix(in srgb, var(--fabric-orange-500, #ee7f24) 28%, transparent); }
+
+/* --- Save bar: always reachable at the bottom of long forms --- */
+.psf-profile__actions {
+  position: sticky; bottom: 0; z-index: 5;
+  display: flex; justify-content: flex-end; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin: 8px -4px 0; padding: 12px 14px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 -6px 20px rgba(15, 23, 42, .06);
+}
+
+/* --- Image pickers ----------------------------------------- */
+.psf-cover__preview, .psf-cover__placeholder { border-radius: 14px; overflow: hidden; }
+.psf-cover__placeholder { border: 2px dashed var(--border-strong); background: var(--surface-2); color: var(--text-3); }
+.psf-coverpick__drop { border-color: var(--border-strong); background: var(--surface-2); }
+
+/* --- Alerts ------------------------------------------------ */
+.psf-auth__alert { border-radius: 12px; }
+
+/* --- Markdown editor: always dark text on white while typing (it was white on white in the dark theme,
+       because the editor's colour variables were never defined) --- */
+.w-md-editor {
+  --color-fg-default: #1f2328; --color-fg-muted: #57606a; --color-canvas-default: #ffffff; --color-canvas-subtle: #f6f8fa;
+  --color-border-default: #d0d7de; --color-border-muted: #e5e7eb; --color-neutral-muted: rgba(175, 184, 193, .2);
+  --color-accent-fg: #0969da; --md-editor-background-color: #ffffff;
+  color: #1f2328 !important; background-color: #ffffff !important; color-scheme: light;
+  border-radius: 12px !important; overflow: hidden; box-shadow: 0 0 0 1px var(--border-strong) !important;
+}
+.w-md-editor:focus-within { box-shadow: 0 0 0 1px var(--brand), 0 0 0 4px color-mix(in srgb, var(--brand) 16%, transparent) !important; }
+.w-md-editor-text-input { caret-color: #111111; }
+.w-md-editor-text-pre, .w-md-editor-text-pre > code { color: #1f2328; }
+.w-md-editor-toolbar { background: #f6f8fa !important; border-bottom-color: #e5e7eb !important; }
+.w-md-editor-toolbar li > button { color: #57606a !important; }
+.w-md-editor-preview { background: #ffffff; }
+
+@media (max-width: 640px) {
+  .psf-profile__section { padding: 16px; border-radius: 14px; }
+  .psf-profile__actions { justify-content: stretch; }
+  .psf-profile__actions > * { flex: 1; }
+}
+
+/* --- Dark theme: older components that had light-only colours --- */
+.fabric-button--ghost { background: var(--surface); color: var(--text-2); border-color: var(--border-strong); }
+.fabric-button--ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+:root[data-theme="dark"] .psf-md-editor__tab--active { background: var(--brand-soft); color: var(--text); border-color: var(--brand); }

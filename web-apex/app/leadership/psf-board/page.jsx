@@ -42,7 +42,7 @@ breadcrumb={[
 <div style={{ textAlign: "center", marginBottom: 24 }}>
 <Eyebrow>Vice Chairpersons</Eyebrow>
 </div>
-<PersonGrid people={vice} cols={2} variant="board" />
+<PersonGrid people={vice} cols={2} />
 </div>
 )}
 {clusters.length > 0 && (
@@ -50,7 +50,7 @@ breadcrumb={[
 <div style={{ textAlign: "center", marginBottom: 24 }}>
 <Eyebrow>Cluster Chairpersons</Eyebrow>
 </div>
-<PersonGrid people={clusters} cols={3} variant="board" />
+<PersonGrid people={clusters} cols={3} />
 </div>
 )}
 {members.length > 0 && (
@@ -58,7 +58,7 @@ breadcrumb={[
 <div style={{ textAlign: "center", marginBottom: 24 }}>
 <Eyebrow>Board Members &amp; Experts</Eyebrow>
 </div>
-<PersonGrid people={members} cols={3} variant="board" />
+<PersonGrid people={members} cols={3} />
 </div>
 )}
 </Container>

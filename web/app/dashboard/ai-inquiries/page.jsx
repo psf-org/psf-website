@@ -5,7 +5,7 @@ import { fmtDateTime, useApi } from "@/lib/api";
 import { Alert, Bars, Loading, Modal, useLoad } from "@/components/ui/kit";
 import Icon from "@/components/ui/Icon";
 
-const SOURCE = { builtin: ["Answered automatically", "green"], learned: ["Answered from staff answers", "blue"], remote: ["Answered by PSF AI", "blue"], fallback: ["No answer yet", "orange"] };
+const SOURCE = { builtin: ["Answered automatically", "green"], learned: ["Answered from staff answers", "blue"], memory: ["Answered from AI memory", "blue"], content: ["Pointed to site content", "green"], "local-ai": ["Written by PSF AI (on our server)", "blue"], remote: ["Answered by PSF AI", "blue"], fallback: ["No answer yet", "orange"] };
 const FILTERS = [["", "All"], ["new", "Needs an answer"], ["auto_answered", "Answered automatically"], ["answered", "Answered by staff"], ["closed", "Closed"]];
 
 function AnswerBox({ q, onDone }) {
@@ -60,7 +60,7 @@ export default function AssistantQuestions() {
       </header>
       {s && (
         <div className="ui-grid ui-grid--4">
-          <div className="ui-stat ui-stat--good"><span className="ui-stat__label">Answered automatically</span><span className="ui-stat__value">{(s.by_source.builtin || 0) + (s.by_source.learned || 0) + (s.by_source.remote || 0)}</span></div>
+          <div className="ui-stat ui-stat--good"><span className="ui-stat__label">Answered automatically</span><span className="ui-stat__value">{Object.entries(s.by_source).filter(([k]) => k !== "fallback" && k !== "unanswered").reduce((n, [, v]) => n + v, 0)}</span></div>
           <div className="ui-stat ui-stat--warn"><span className="ui-stat__label">Without an answer</span><span className="ui-stat__value">{s.by_source.fallback || 0}</span></div>
           <div className="ui-stat"><span className="ui-stat__label">Reusable staff answers</span><span className="ui-stat__value">{s.reusable_answers}</span></div>
           <div className="ui-card"><div className="ui-stat__label" style={{ marginBottom: 8 }}>Top topics</div><Bars data={s.top_topics.slice(0, 5).map((t) => ({ label: t.topic, value: t.count }))} /></div>

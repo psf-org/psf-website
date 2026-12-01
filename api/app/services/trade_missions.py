@@ -156,10 +156,12 @@ async def register(
         return {"ok": True, "registration_id": existing.registration_id, "status": existing.status,
                 "message": "You are already registered for this mission. The organiser will contact you."}
 
-    seated = await _take_seat(db, mission.mission_id)
-    now = _now()
+    from app.modules.trade_forms import check_answers, fields_for
     data = payload.model_dump()
     data["registrant_email"] = email
+    data["answers"] = check_answers(fields_for(mission), data, data.get("answers") or {})
+    seated = await _take_seat(db, mission.mission_id)
+    now = _now()
     r = TradeMissionRegistration(
         mission_id=mission.mission_id, **data, status="interested" if seated else "waitlisted",
         source=source, ip_address=ip_address, user_agent=(user_agent or "")[:400] or None,
@@ -173,9 +175,16 @@ async def register(
         return {"ok": True, "registration_id": None, "status": "interested",
                 "message": "You are already registered for this mission. The organiser will contact you."}
     await db.refresh(r)
+    snap = {"registration_id": r.registration_id, "status": r.status, "registrant_name": r.registrant_name,
+            "registrant_email": r.registrant_email, "registrant_phone": r.registrant_phone, "company_name": r.company_name,
+            "answers": dict(r.answers or {})}
+    mission_snap = {"mission_id": mission.mission_id, "title_en": mission.title_en, "slug": mission.slug,
+                    "lead": mission.lead_organizer_user_id}
+    await _notify_organiser(db, mission_snap, snap)
+    seated = snap["status"] == "interested"
     message = ("Registration received. The organiser will contact you with the next steps."
                if seated else "The mission is full, so you are on the waiting list. We will contact you if a place opens.")
-    return {"ok": True, "registration_id": r.registration_id, "status": r.status, "message": message}
+    return {"ok": True, "registration_id": snap["registration_id"], "status": snap["status"], "message": message}
 
 
 async def list_registrations(db: AsyncSession, mission_id: int) -> list[TradeMissionRegistration]:
@@ -208,3 +217,40 @@ async def set_registration_status(db: AsyncSession, mission_id: int, registratio
     await db.commit()
     await db.refresh(r)
     return r
+
+
+async def _notify_organiser(db: AsyncSession, m: dict, r: dict) -> None:
+    """New application → an Inbox item (Messages → Inbox, "Trade mission") and an SMS to the lead organiser.
+    Never blocks the registration: errors are only logged."""
+    from app.core.logging import log
+    from app.models import InboxMessage
+    try:
+        extra = "; ".join(f"{k}: {', '.join(v) if isinstance(v, list) else v}" for k, v in r["answers"].items())
+        now = _now()
+        db.add(InboxMessage(
+            category="contact", service_category="trade_mission",
+            subject=f"Trade mission application: {m['title_en']}"[:300],
+            body=(f"{r['registrant_name']} ({r['company_name'] or 'no business name'}) applied for {m['title_en']}. "
+                  f"Status: {r['status']}. {extra}")[:5000],
+            submitter_name=r["registrant_name"], submitter_email=r["registrant_email"], submitter_phone=r["registrant_phone"],
+            submitter_organization=r["company_name"], status="new", source_url=f"/trade-missions/{m['slug']}",
+            extra_metadata={"mission_id": m["mission_id"], "registration_id": r["registration_id"]},
+            submitted_at=now, created_at=now, updated_at=now))
+        await db.commit()
+    except Exception as e:  # noqa: BLE001
+        await db.rollback()
+        log.warning("trade_mission.notify.inbox_failed", error=str(e)[:300])
+    if not m["lead"]:
+        return
+    try:
+        from app.db.engines import AccountsSession
+        from app.models import Account
+        from app.modules.notify import send_sms
+        async with AccountsSession() as adb:
+            lead = await adb.get(Account, m["lead"])
+            phone = lead.telephone if lead else None
+        if phone:
+            who = r["registrant_name"] + (f" ({r['company_name'][:40]})" if r["company_name"] else "")
+            await send_sms(phone, f"PSF: new application for {m['title_en'][:60]}: {who}. See accounts.psf.org.rw > Trade missions.")
+    except Exception as e:  # noqa: BLE001
+        log.warning("trade_mission.notify.sms_failed", error=str(e)[:300])

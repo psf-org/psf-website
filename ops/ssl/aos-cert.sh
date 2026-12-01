@@ -144,12 +144,22 @@ cmd_install(){
   say "Done. Check from the laptop: bash ops/ssl/aos-cert.sh status (on the server) and the browser padlock"
 }
 
+le_for(){ # valid Let's Encrypt lineage covering $1 with the most days left (the lineage may be named after another name)
+  local c best="" bestend=0 end
+  for c in "$LE_LIVE"/*/fullchain.pem; do
+    [ -f "$c" ] || continue
+    openssl x509 -in "$c" -noout -ext subjectAltName 2>/dev/null | tr ',' '\n' | sed 's/^ *DNS://' | grep -qxF "$1" || continue
+    end=$(date -d "$(openssl x509 -in "$c" -noout -enddate | cut -d= -f2)" +%s)
+    [ "$end" -gt "$(date +%s)" ] && [ "$end" -gt "$bestend" ] && { best=${c%/fullchain.pem}; bestend=$end; }
+  done
+  [ -n "$best" ] && echo "$best"
+}
+
 cmd_rollback(){
   local d target
   for d in $(domains); do
-    target="$LE_LIVE/$d"
-    case "$d" in www.psf.org.rw) [ -d "$target" ] || target="$LE_LIVE/psf.org.rw" ;; esac
-    [ -f "$target/fullchain.pem" ] || { echo "  $d: no Let's Encrypt certificate in $target, left as is"; continue; }
+    target=$(le_for "$d" || true)
+    [ -n "$target" ] || { echo "  $d: no valid Let's Encrypt certificate covers it, left as is (run ops/ssl/free-ssl.sh fix)"; continue; }
     ln -sfn "$target" "$LIVE/$d"
     echo "  $d -> $target"
   done

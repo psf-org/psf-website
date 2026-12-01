@@ -75,24 +75,6 @@
 .pc--featured .pc__name { font-size: 21px; }
 .pc--featured .pc__position { font-size: 15.5px; }
 
-/* Leaders: a bold green bar on the left instead of the thin top line.
-   lead = CEO / Deputy CEO, featured = Board Chairperson, board = other Board members. */
-.pc--lead, .pc--featured, .pc--board {
-  position: relative;
-  border-top: 1px solid var(--psf-ink-100, #eef2f6);
-  border-left: 6px solid var(--psf-green-700, #047857);
-  border-radius: 14px 18px 18px 14px;
-}
-.pc--lead:hover, .pc--featured:hover, .pc--board:hover {
-  border-top-color: var(--psf-green-200, #a7f3d0);
-  border-left-color: var(--psf-green-800, #065f46);
-}
-.pc--lead, .pc--featured { border-left-width: 8px; background: linear-gradient(180deg, var(--psf-green-50, #ecfdf5) 0, #fff 38%); }
-.pc--lead .pc__ring { width: 150px; height: 150px; background: var(--psf-green-700, #047857); }
-.pc--lead .pc__name { font-size: 21px; }
-.pc--lead .pc__position, .pc--featured .pc__position { font-weight: 750; color: var(--psf-green-800, #065f46); }
-.pc--board .pc__position { font-weight: 700; }
-
 /* Reserved (no current public holder) */
 .pc--reserved { border-top-color: var(--psf-ink-200, #e2e8f0); background: var(--surface-alt); }
 .pc--reserved:hover { transform: none; box-shadow: 0 8px 20px rgba(15,23,42,.05); }

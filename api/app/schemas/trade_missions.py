@@ -118,6 +118,7 @@ class AdminRegistration(BaseModel):
     is_psf_member: bool
     psf_member_id: str | None
     objectives: str | None
+    answers: dict = {}
     status: str
     source: str
     created_at: datetime
@@ -155,6 +156,7 @@ class PublicTradeMissionDetail(PublicTradeMissionSummary):
     registration_url: str | None
     accepts_registrations: bool = False
     is_private: bool = False
+    form_fields: list[dict] = []
 
 
 class RegisterInterestRequest(BaseModel):
@@ -168,6 +170,7 @@ class RegisterInterestRequest(BaseModel):
     psf_member_id: str | None = Field(None, max_length=100)
     cluster_code: str | None = Field(None, max_length=20)
     objectives: str | None = Field(None, max_length=3000)
+    answers: dict = Field(default_factory=dict)   # extra fields of this mission's form (key → text, list or bool)
 
     @field_validator("registrant_name", "company_name", "job_title", "industry", "registrant_phone", "objectives",
                      mode="before")

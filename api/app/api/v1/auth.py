@@ -110,8 +110,21 @@ async def _complete_login(db, response, account, ip, ua):
         access_token=access_token,
         expires_in=expires_in,
         user=user_data,
-        requires_password_change=account.must_change_password,
+        requires_password_change=account.must_change_password or _renewal_due(account),
     )
+
+
+def _renewal_due(account) -> bool:
+    """True on/after PASSWORD_RENEW_FROM for a password set before that date."""
+    from datetime import date, datetime, timezone
+    try:
+        due = date.fromisoformat(settings.PASSWORD_RENEW_FROM) if settings.PASSWORD_RENEW_FROM else None
+    except ValueError:
+        return False
+    if due is None or datetime.now(timezone.utc).date() < due:
+        return False
+    changed = account.password_changed_at
+    return changed is None or changed.date() < due
 
 
 @router.post("/login", response_model=LoginResponse)

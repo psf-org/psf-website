@@ -1,7 +1,7 @@
 .hero {
   position: relative;
   padding-bottom: var(--band-h);
-  min-height: 560px;
+  min-height: clamp(380px, 58vh, 500px);   /* no taller than needed: the rest of the home page shows sooner */
   display: flex; align-items: center;
   overflow: hidden;
   color: white;
@@ -56,7 +56,7 @@
   position: absolute; top: 50%;
   transform: translateY(-50%);
   display: none; align-items: center; justify-content: center;
-  width: 38px; height: 38px;
+  width: 32px; height: 32px;
   border-radius: 50%;
   background: rgba(0,0,0,0.25);
   border: none; cursor: pointer;
@@ -69,7 +69,7 @@
 @media (min-width: 1024px) { .hero__nav { display: flex; } }
 
 @media (max-width: 768px) {
-  .hero { min-height: 460px; }
+  .hero { min-height: 360px; }
   .hero__content { padding-top: var(--s-7); padding-bottom: var(--s-7); }
   .hero__ctas { flex-direction: column; align-items: stretch; }
   .hero__ctas .btn { width: 100%; justify-content: center; }

@@ -40,19 +40,36 @@ fallback: true,
 } catch {}
 return null;
 }
+const hasTitle = (a) => a && (a.title_en || a.title);
+
+// Up to two bars (GUIDE-022): when two are published at the same time (only a super admin can do that), both show,
+// each one shorter, so together they take about the height of one normal bar plus a little.
 export default async function AnnouncementBar() {
-let ann = null;
+let list = [];
 try {
-ann = await api.activeAnnouncement();
+list = ((await api.activeAnnouncements()) || []).filter(hasTitle).slice(0, 2);
 } catch {
-ann = null;
+try { const one = await api.activeAnnouncement(); if (hasTitle(one)) list = [one]; } catch { list = []; }
 }
-if (!ann || !(ann.title_en || ann.title)) ann = await fallbackAnnouncement();
-if (!ann || !(ann.title_en || ann.title)) return null;
+if (!list.length) {
+const fb = await fallbackAnnouncement();
+if (hasTitle(fb)) list = [fb];
+}
+if (!list.length) return null;
+const compact = list.length > 1;
+return (
+<div className="ann-stack" data-count={list.length}>
+{list.map((ann, i) => <Bar key={ann.announcement_id || `fb-${i}`} ann={ann} compact={compact} second={i > 0} />)}
+</div>
+);
+}
+
+function Bar({ ann, compact, second }) {
 const title = ann.title_en || ann.title;
 const subtitle = ann.subtitle_en || ann.subtitle || null;
 const tagline = ann.tagline_en || ann.tagline || null;
-const isKwibuka = ann.codename === "commemoration";
+const isKwibuka = ann.codename === "commemoration" || ann.announcement_type === "commemoration";
+const ctaLabel = ann.cta_label || ann.cta_label_en || null;
 // Admin-set colors (fall back to PSF brand). Support a few likely key names.
 const bg = ann.background_color || ann.bg_color || null;
 const fg = ann.text_color || ann.foreground_color || null;
@@ -74,6 +91,8 @@ return (
 className="ann-bar"
 data-kwibuka={isKwibuka ? "true" : "false"}
 data-fallback={ann.fallback ? "true" : "false"}
+data-compact={compact ? "true" : "false"}
+data-second={second ? "true" : "false"}
 style={barStyle}
 >
 <div className="ann-bar__inner">
@@ -84,14 +103,14 @@ style={barStyle}
 )}
 <div className="ann-bar__message">
 <span className="ann-bar__title">{title}</span>
-{subtitle && <span className="ann-bar__subtitle">{subtitle}</span>}
+{subtitle && !compact && <span className="ann-bar__subtitle">{subtitle}</span>}
 </div>
 {tagline && <span className="ann-bar__tagline">{tagline}</span>}
 {ann.countdown_target_at && (
 <Countdown targetIso={ann.countdown_target_at} />
 )}
 {/* Primary CTA — clickable, opens in new tab per admin flag */}
-{ann.cta_label && ann.cta_url && (
+{ctaLabel && ann.cta_url && (
 <a
 className="ann-bar__cta"
 href={ann.cta_url}
@@ -99,7 +118,7 @@ target={linkTarget}
 rel={linkRel}
 style={ctaStyle}
 >
-{ann.cta_label}
+{ctaLabel}
 <svg
 width="13"
 height="13"

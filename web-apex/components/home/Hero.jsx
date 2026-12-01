@@ -174,7 +174,7 @@ export default function Hero({ slides = [] }) {
             aria-label="Previous slide"
             onClick={prev}
           >
-            <Icon name="chevronLeft" size={18} color="#fff" />
+            <Icon name="chevronLeft" size={15} color="#fff" />
           </button>
           <button
             type="button"
@@ -182,7 +182,7 @@ export default function Hero({ slides = [] }) {
             aria-label="Next slide"
             onClick={next}
           >
-            <Icon name="chevronRight" size={18} color="#fff" />
+            <Icon name="chevronRight" size={15} color="#fff" />
           </button>
         </>
       )}

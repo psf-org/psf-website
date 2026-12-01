@@ -1,4 +1,6 @@
-"""First passwords for imported staff (GUIDE-021: "what password do imported users log in with?").
+"""(Replaced by tools/send_setup_links.py, which sends a one-time link instead of a password. Kept for offline use.)
+
+First passwords for imported staff (GUIDE-021: "what password do imported users log in with?").
 
 Imported accounts have NO usable password on purpose (no shared default that anyone could guess). This gives each
 person who has never signed in a temporary password that works once: at the first sign-in they must choose their own.
@@ -83,12 +85,19 @@ async def run(emails: list[str], apply: bool, sms: bool) -> int:
                 url = settings.ACCOUNTS_SITE_URL.rstrip("/")
                 r = await send_sms(phone, f"PSF staff account: sign in at {url} with {email} and the temporary "
                                           f"password {pw} . You will choose your own password right away.")
-                status = "sent" if r.ok else f"failed: {r.error}"
-                sent += r.ok
+                if settings.SMS_PROVIDER != "intouch":
+                    status = f"not sent (SMS_PROVIDER={settings.SMS_PROVIDER})"
+                else:
+                    status = "sent" if r.ok else f"failed: {r.error}"
+                    sent += r.ok
             w.writerow([name, email, phone, pw, status])
     print(f"\n{len(rows)} temporary password(s) set. Private list: {out}")
     if sms:
-        print(f"SMS sent to {sent} of {len(rows)} (see the 'sms' column; SMS_PROVIDER=log only writes them to the API log).")
+        from app.core.config import settings as cfg
+        if cfg.SMS_PROVIDER != "intouch":
+            print(f"No SMS left this machine: SMS_PROVIDER={cfg.SMS_PROVIDER} in api/.env (messages only went to the log).")
+        else:
+            print(f"SMS sent to {sent} of {len(rows)} (see the 'sms' column).")
     print(f"Give each person their password, then:  shred -u {out}")
     return 0
 

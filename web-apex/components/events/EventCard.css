@@ -31,7 +31,7 @@
   .evcard--row { flex-direction: column; }
   .evcard--row .evcard__media { width: 100%; aspect-ratio: 16/9; min-height: 0; }
 }
-.evcard--featured { border-width: 2px; border-color: #a7f3d0; }
+.evcard--featured { border-width: 2px; border-color: #a7f3d0; max-width: 980px; }
 @media (min-width: 900px) {
   .evcard--featured { flex-direction: row; }
   .evcard--featured .evcard__media { width: 55%; aspect-ratio: auto; min-height: 320px; flex: none; }
@@ -85,3 +85,24 @@
   .nextcard__media::after { background: linear-gradient(180deg, transparent 40%, rgba(6,78,59,.6)); }
   .nextcard__body { padding: 22px; }
 }
+
+/* Exhibitions of the year, date by date (GUIDE-022) */
+.ev-year { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-left: 2px solid var(--psf-green-200, #a7f3d0); }
+.ev-year__item { position: relative; display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 4px 14px; align-items: center;
+  padding: 10px 0 10px 18px; }
+.ev-year__item::before { content: ""; position: absolute; left: -7px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%;
+  background: #fff; border: 2px solid var(--psf-green-700, #047857); }
+.ev-year__item--done::before { background: var(--psf-green-700, #047857); }
+.ev-year__item--now::before { background: var(--psf-orange, #ee7f24); border-color: var(--psf-orange, #ee7f24); box-shadow: 0 0 0 4px rgba(238, 127, 36, .2); }
+.ev-year__item--tbc::before { border-style: dashed; border-color: var(--psf-ink-400, #94a3b8); }
+.ev-year__date { font-weight: 800; font-size: 14px; color: var(--psf-ink-900, #0f172a); }
+.ev-year__title { font-weight: 700; color: var(--psf-ink-900, #0f172a); }
+.ev-year__title:hover { color: var(--psf-green-700, #047857); }
+.ev-year__where { grid-column: 2; font-size: 13px; color: var(--psf-ink-500, #64748b); }
+.ev-year__where:empty { display: none; }
+.ev-year__pill { grid-column: 3; grid-row: 1; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap;
+  background: var(--psf-ink-100, #f1f5f9); color: var(--psf-ink-600, #475569); }
+.ev-year__pill--next { background: var(--psf-green-50, #ecfdf5); color: var(--psf-green-800, #065f46); }
+.ev-year__pill--now { background: #fff7ed; color: #b45a12; }
+.ev-year__item--done .ev-year__title { color: var(--psf-ink-600, #475569); }
+@media (max-width: 560px) { .ev-year__item { grid-template-columns: 70px minmax(0, 1fr); } .ev-year__pill { grid-column: 2; grid-row: auto; justify-self: start; } }
