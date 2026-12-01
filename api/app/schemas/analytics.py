@@ -62,6 +62,20 @@ class ReferrerBreakdown(BaseModel):
     views: int
 
 
+class TopArticle(BaseModel):
+    slug: str
+    title: str
+    views: int
+    readers: int
+    total_views: int
+    published_at: str | None = None
+
+
+class SectionViews(BaseModel):
+    section: str
+    views: int
+
+
 class AnalyticsReport(BaseModel):
     overview: AnalyticsOverview
     top_pages: list[TopPage] = Field(default_factory=list)
@@ -69,3 +83,5 @@ class AnalyticsReport(BaseModel):
     countries: list[CountryBreakdown] = Field(default_factory=list)
     devices: list[DeviceBreakdown] = Field(default_factory=list)
     referrers: list[ReferrerBreakdown] = Field(default_factory=list)
+    top_articles: list[TopArticle] = Field(default_factory=list)
+    sections: list[SectionViews] = Field(default_factory=list)

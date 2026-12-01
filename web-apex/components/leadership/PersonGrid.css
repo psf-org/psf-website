@@ -24,12 +24,5 @@
 .mgmt-pair { display: flex; flex-wrap: wrap; justify-content: center; column-gap: var(--pg-gap, 24px); }
 .mgmt-pair > .mgmt-tier { flex: 0 1 auto; }
 .mgmt-pair:empty { display: none; }
-/* CEO and Deputy CEO: one row, dark orange frame */
+/* CEO and Deputy CEO: one row (card style in PersonCard.css, .pc--lead) */
 .mgmt-top .pg { --pg-card: 330px; }
-.pc--lead { position: relative; border: 2px solid #c2410c !important; box-shadow: 0 0 0 5px rgba(194, 65, 12, .1), 0 18px 36px rgba(124, 45, 18, .14) !important;
-  background: linear-gradient(180deg, #fff7ed 0, #fff 42%) !important; }
-.pc--lead .pc__ring { background: conic-gradient(from 210deg, #9a3412, #ea580c, #fdba74, #9a3412) !important; }
-.pc--lead .pc__position { color: #9a3412 !important; font-weight: 700; }
-.pc--lead::before { content: ""; position: absolute; inset: 6px; border: 1px dashed rgba(194, 65, 12, .35); border-radius: inherit; pointer-events: none; }
-.pc--lead .pc__ring { width: 150px; height: 150px; }
-.pc--lead .pc__name { font-size: 21px; }

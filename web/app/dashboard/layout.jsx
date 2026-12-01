@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/context";
-import { MenuProvider } from "@/lib/dashboard/menu";
+import { MenuProvider, isPreviewPage, useMenu } from "@/lib/dashboard/menu";
 import Sidebar from "@/components/dashboard/Sidebar";
 import Topbar from "@/components/dashboard/Topbar";
 import { RwFieldsScope } from "@/components/forms/RwFields";
@@ -59,9 +59,23 @@ export default function DashboardLayout({ children }) {
         <Sidebar isOpen={drawer} onClose={() => setDrawer(false)} onExpand={() => rail && toggleRail()} />
         <div className="psf-shell__body">
           <Topbar onMenuClick={() => setDrawer(true)} onRailClick={toggleRail} />
-          <main className="psf-shell__main" id="main"><RwFieldsScope />{children}</main>
+          <main className="psf-shell__main" id="main"><RwFieldsScope /><PreviewGate pathname={pathname}>{children}</PreviewGate></main>
         </div>
       </div>
     </MenuProvider>
+  );
+}
+
+function PreviewGate({ pathname, children }) {
+  const { preview, loading } = useMenu();
+  if (loading) return children;
+  if (!isPreviewPage(preview, pathname)) return children;
+  return (
+    <div className="ui-page">
+      <section className="ui-card ui-empty" style={{ textAlign: "center", padding: 40 }}>
+        <h1 style={{ marginBottom: 8 }}>This page is not open yet</h1>
+        <p>It is being finished and will appear in your menu when it is ready.</p>
+      </section>
+    </div>
   );
 }

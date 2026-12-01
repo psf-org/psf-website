@@ -2,10 +2,13 @@
 # [VM-admin] Take psf.org.rw, www.psf.org.rw and accounts.psf.org.rw offline NOW behind a static maintenance page,
 # on ANY server (the old infected psf-prod included), without needing the repository there.
 #
-#   sudo bash maintenance-now.sh on  [index.html]   # maintenance page for every PSF domain (HTTP 503 + Retry-After)
+#   sudo bash maintenance-now.sh on  [index.html] [--for 2h | --until "2026-12-01 18:00"] [--message "…"]
+#                                                   # maintenance page for every PSF domain (HTTP 503 + Retry-After)
+#   sudo bash maintenance-now.sh update [--for 30m] [--until …] [--message "…"]   # change countdown/message only
 #   sudo bash maintenance-now.sh contain            # also: stop psfuser's apps and the attacker's jobs (old server only)
 #   sudo bash maintenance-now.sh off                # put the previous nginx configuration back
 #   sudo bash maintenance-now.sh status
+# The page shows the message, a live countdown to the Kigali time given, and reloads itself when the site is back.
 #
 # Copy it with the page:   scp ops/emergency/maintenance-now.sh ops/landing/index.html psf-new:~/
 # "on" keeps a full copy of /etc/nginx in /root/nginx-before-maintenance-<date> and only touches nginx: no app,
@@ -25,9 +28,46 @@ cert_for(){ # first certificate found for a domain → "fullchain key"
   nginx -T 2>/dev/null | awk -v d="$d" '/server_name/ && $0 ~ d {f=1} f && /ssl_certificate /{c=$2} f && /ssl_certificate_key/{k=$2; gsub(";","",c); gsub(";","",k); print c, k; exit}'
 }
 
-case "${1:-status}" in
+CMD=${1:-status}; shift || true
+PAGE=""; UNTIL=""; MSG=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --for) n=${2:?}; shift
+           case "$n" in *h) UNTIL=$(TZ=Africa/Kigali date -d "+${n%h} hours" --iso-8601=seconds) ;;
+                        *m) UNTIL=$(TZ=Africa/Kigali date -d "+${n%m} minutes" --iso-8601=seconds) ;;
+                        *) echo "--for takes 30m, 2h …"; exit 1 ;; esac ;;
+    --until) UNTIL=$(TZ=Africa/Kigali date -d "${2:?}" --iso-8601=seconds) || { echo "cannot read the time: $2"; exit 1; }; shift ;;
+    --message) MSG=${2:?}; shift ;;
+    *) PAGE=$1 ;;
+  esac
+  shift
+done
+
+write_state(){ # the page reads /_maint/state.json: {"active", "until", "message"}. "update" keeps what it is not given.
+  install -d -m 755 $WWW/_maint
+  python3 - "$WWW/_maint/state.json" "$UNTIL" "$MSG" "$CMD" <<'PY'
+import json, os, sys
+path, until, msg, cmd = sys.argv[1:5]
+old = {}
+if cmd == "update" and os.path.exists(path):
+    try:
+        old = json.load(open(path, encoding="utf-8"))
+    except ValueError:
+        old = {}
+tmp = path + ".tmp"
+with open(tmp, "w", encoding="utf-8") as f:
+    json.dump({"active": True, "until": until or old.get("until"), "message": msg or old.get("message")}, f)
+os.chmod(tmp, 0o644)
+os.replace(tmp, path)
+PY
+}
+
+case "$CMD" in
+update)
+  [ -f "$STATE" ] || { echo "Maintenance is not on. Use: on"; exit 1; }
+  write_state; echo "page updated${UNTIL:+: back at $UNTIL}${MSG:+, message: $MSG}"
+  ;;
 on)
-  PAGE=${2:-}
   [ -f "$STATE" ] && { echo "Maintenance is already on (backup: $(cat "$STATE")). Use: off"; exit 1; }
   BK=/root/nginx-before-maintenance-$(date +%Y%m%d-%H%M%S); cp -a $NGX "$BK"; echo "$BK" > "$STATE"
   install -d -m 755 $WWW
@@ -42,6 +82,7 @@ p{opacity:.9;line-height:1.6}a{color:#fdba74}</style></head><body><main><h1>We a
 <p>Questions: <a href="mailto:info@psf.org.rw">info@psf.org.rw</a> · Toll free 2233</p></main></body></html>
 HTML
   fi
+  write_state
   {
     echo "# Written by maintenance-now.sh on $(date -Is). Remove with: sudo bash maintenance-now.sh off"
     for d in $DOMAINS; do
@@ -65,6 +106,7 @@ server {
     add_header Cache-Control "no-store" always;
     location / { error_page 503 /index.html; return 503; }
     location = /index.html { internal; }
+    location ^~ /_maint/ { add_header Cache-Control "no-store" always; try_files \$uri =404; }
 }
 EOF
       else echo "# no certificate found for $d: only port 80 (redirect)"; fi
@@ -97,7 +139,8 @@ off)
   ;;
 status)
   [ -f "$STATE" ] && echo "maintenance ON (backup $(cat "$STATE"))" || echo "maintenance OFF"
-  for d in $DOMAINS; do printf '  %-22s ' "$d"; curl -sk -o /dev/null -w '%{http_code}\n' --resolve "$d:443:127.0.0.1" "https://$d/" || echo "no answer"; done
+  [ -f "$STATE" ] && [ -f $WWW/_maint/state.json ] && echo "  page: $(cat $WWW/_maint/state.json)"
+  for d in $DOMAINS; do printf '  %-22s ' "$d"; curl -sk --noproxy '*' -o /dev/null -w '%{http_code}\n' --resolve "$d:443:127.0.0.1" "https://$d/" || echo "no answer"; done
   ;;
-*) sed -n 2,12p "$0"; exit 1 ;;
+*) sed -n 2,15p "$0"; exit 1 ;;
 esac

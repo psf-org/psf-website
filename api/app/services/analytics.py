@@ -162,7 +162,31 @@ async def build_report(db: AsyncSession, *, days: int = 30, top_n: int = 20) -> 
         .group_by(PageView.referrer_host).order_by(count.desc()).limit(10)
     )).all()
 
+    # Articles: views and distinct readers in the period, plus the all-time counter kept on the article
+    slug = func.substring(PageView.path, r"^/publications/([a-z0-9-]+)$")
+    art_rows = (await db.execute(
+        select(slug.label("slug"), count.label("views"), func.count(func.distinct(PageView.session_id_hash)).label("readers"))
+        .where(base & PageView.path.like("/publications/%")).group_by("slug").order_by(count.desc()).limit(top_n)
+    )).all()
+    meta = {}
+    slugs = [r.slug for r in art_rows if r.slug]
+    if slugs:
+        meta = {a.slug: a for a in (await db.execute(
+            select(Article.slug, Article.title_en, Article.view_count, Article.published_at).where(Article.slug.in_(slugs))
+        )).all()}
+    top_articles = [{"slug": r.slug, "title": meta[r.slug].title_en, "views": int(r.views), "readers": int(r.readers),
+                     "total_views": int(meta[r.slug].view_count or 0),
+                     "published_at": meta[r.slug].published_at.isoformat() if meta[r.slug].published_at else None}
+                    for r in art_rows if r.slug in meta]
+    # Sections: first part of the path (/, publications, events, leadership …)
+    section = func.coalesce(func.nullif(func.split_part(PageView.path, "/", 2), ""), "home")
+    section_rows = (await db.execute(
+        select(section.label("s"), count).where(base).group_by("s").order_by(count.desc()).limit(12)
+    )).all()
+
     return {
+        "top_articles": top_articles,
+        "sections": [{"section": r[0], "views": int(r[1])} for r in section_rows],
         "overview": {
             "total_views": int(total or 0),
             "unique_sessions": int(uniq or 0),

@@ -70,7 +70,7 @@ class Settings(BaseSettings):
     TRUSTED_PROXIES: CsvList = ["127.0.0.1", "::1"]
 
     UPLOAD_ROOT: str = "./uploads"
-    UPLOAD_MAX_IMAGE_MB: int = Field(10, ge=1, le=50)
+    UPLOAD_MAX_IMAGE_MB: int = Field(20, ge=1, le=50)   # phone photos are accepted; every image is resized + WebP-compressed
     UPLOAD_MAX_PDF_MB: int = Field(25, ge=1, le=100)
 
     SMS_PROVIDER: Literal["intouch", "log", "disabled"] = "intouch"
@@ -116,10 +116,18 @@ class Settings(BaseSettings):
     SIGNING_PEPPER: SecretStr | None = None
     REPORT_SIGNATURE_REQUIRED: bool = False
 
+    # Dashboard pages still being finished: only PREVIEW_USERS (usernames) see them in the menu and can open them.
+    # Open a page to everyone who has the privilege by removing its key (keys: app/modules/access/menu.py).
+    PREVIEW_MENU_ITEMS: CsvList = [
+        "system.health", "people.hr", "content.posters", "content.announcements", "content.banners",
+        "engage.missions", "engage.connect", "engage.connect_profiles", "engage.connect_meetings", "engage.connect_venues",
+    ]
+    PREVIEW_USERS: CsvList = ["gad"]
+
     BACKUP_DIR: str = "/var/backups/psf"
     BACKUP_MAX_AGE_HOURS: int = Field(26, ge=1, le=24 * 31)
 
-    @field_validator("CORS_ORIGINS", "TRUSTED_PROXIES", "OTP_REQUIRED_ROLES", mode="before")
+    @field_validator("CORS_ORIGINS", "TRUSTED_PROXIES", "OTP_REQUIRED_ROLES", "PREVIEW_MENU_ITEMS", "PREVIEW_USERS", mode="before")
     @classmethod
     def _lists(cls, v):
         return _split_list(v)

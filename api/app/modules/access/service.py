@@ -6,7 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Account, Privilege, Role, RolePrivilege
 from app.models.people import AccessChange, RoleMenu, UserPrivilege, UserRoleGrant
-from app.modules.access.menu import ITEMS, build_menu
+from app.core.config import settings
+from app.modules.access.menu import ITEMS, build_menu, preview_blocked
 from app.modules.rbac.service import get_user_privileges, privilege_sources, resolve
 
 MAX_TEMP = timedelta(days=366)
@@ -202,10 +203,14 @@ async def hidden_menus(db: AsyncSession, role_code: str) -> set[str]:
     return set((await db.execute(q)).scalars().all())
 
 
+def blocked_for(account: Account) -> set[str]:
+    return preview_blocked(account.username, settings.PREVIEW_MENU_ITEMS, settings.PREVIEW_USERS)
+
+
 async def menu_for(db: AsyncSession, account: Account) -> list[dict]:
     effective, extra = resolve(await privilege_sources(db, account.user_id))
     return build_menu(privileges=effective, extra=extra, role_code=account.role_code,
-                      hidden=await hidden_menus(db, account.role_code))
+                      hidden=await hidden_menus(db, account.role_code), preview=blocked_for(account))
 
 
 async def role_menu_matrix(db: AsyncSession, role_code: str) -> list[dict]:

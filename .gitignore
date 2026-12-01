@@ -51,6 +51,9 @@ replacements.txt
 # local reports and step bundles
 server-inventory-*.txt
 .step*/
+
+# one-time password lists (tools/issue_passwords.py)
+first-passwords-*.csv
 *.pyc
 .env.local
 .env.*.local

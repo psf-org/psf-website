@@ -55,7 +55,9 @@ async def _audit(actor: Account, action: str, entity: str, entity_id, data: dict
 
 @me.get("/menu")
 async def my_menu(user: CurrentUser, db: AsyncSession = Depends(get_accounts_db)):
-    return {"groups": await svc.menu_for(db, user)}
+    # "preview": dashboard pages this user cannot open yet (the dashboard shows "not open yet" there)
+    return {"groups": await svc.menu_for(db, user),
+            "preview": sorted(svc.ITEMS[k].href for k in svc.blocked_for(user))}
 
 
 @admin.get("/users/{user_id}")

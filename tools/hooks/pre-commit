@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Refuses a commit that contains generated or secret files (node_modules, .next, __pycache__, .venv, .env files,
+# database dumps, uploads, step bundles, files over 5 MB). Installed by tools/git_sync.sh, or by hand:
+#   git config core.hooksPath tools/hooks
+# Emergency only (you know the file is safe):  git commit --no-verify
+set -uo pipefail
+bad=$(git diff --cached --name-only --diff-filter=ACMR | grep -E \
+  '(^|/)(node_modules|\.next|__pycache__|\.venv|\.pytest_cache|\.ruff_cache|uploads)/|(^|/)\.env($|\.local$|\.production$|\.[^/]*\.local$)|\.(dump|pyc|tgz|pem|key|pfx|crt)$|(^|/)\.step[0-9]+/|server-inventory-.*\.txt$|first-passwords-.*\.csv$' \
+  | grep -vE '(^|/)\.env(\.local)?\.example$' || true)
+big=$(git diff --cached --name-only --diff-filter=ACMR -z | xargs -0 -r -I{} sh -c 'f="{}"; [ -f "$f" ] && [ $(wc -c < "$f") -gt 5000000 ] && echo "$f"' || true)
+if [ -n "$bad$big" ]; then
+  printf '\033[1;31mCommit refused: these files must not go to GitHub\033[0m\n'
+  [ -n "$bad" ] && printf '%s\n' "$bad" | head -20 | sed 's/^/   /'
+  [ -n "$big" ] && printf '%s  (over 5 MB)\n' "$big" | sed 's/^/   /'
+  echo "Remove them from the commit:  git restore --staged <file>   (they stay on your disk)"
+  echo "Or let tools/git_sync.sh build a clean commit for you."
+  exit 1
+fi
+exit 0

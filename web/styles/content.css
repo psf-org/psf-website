@@ -529,3 +529,10 @@ transition: border-color 0.15s, background 0.15s;
 .psf-check input { margin-top: 3px; }
 .psf-evsetup__where { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: var(--fabric-gray-50, #f7f8fa); border: 1px solid var(--fabric-gray-200, #e5e8ec); font-size: 13px; }
 .psf-evsetup__where ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 3px; }
+
+/* Markdown editor: text typed and preview in black, like the public site (GUIDE-021) */
+.psf-md-field .w-md-editor-text-input,
+.psf-md-field .w-md-editor-text-pre > code,
+.psf-md-field .w-md-editor-text-pre,
+.psf-md-field .w-md-editor-preview,
+.psf-md-field .wmde-markdown { color: #111111 !important; }

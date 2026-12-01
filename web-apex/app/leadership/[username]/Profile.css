@@ -110,3 +110,13 @@
   white-space: pre-line;     /* keep any remaining single newlines */
 }
 .prof__bio p:last-child { margin-bottom: 0; }
+
+/* Show e-mail / Show dates (components/leadership/ProfileReveal.jsx) */
+.prof__social--reveal { cursor: pointer; font: inherit; text-align: left; }
+.prof__tl-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.prof__tl-toggle {
+  border: 1px solid var(--psf-ink-200, #e2e8f0); background: #fff; color: var(--psf-ink-600, #475569);
+  font-size: 12.5px; font-weight: 600; padding: 4px 12px; border-radius: 999px; cursor: pointer;
+}
+.prof__tl-toggle:hover { border-color: var(--psf-green-300, #6ee7b7); color: var(--psf-green-700, #047857); }
+.prof__tl-badge--now { background: var(--psf-green-50, #ecfdf5); color: var(--psf-green-700, #047857); }
