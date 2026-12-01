@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { fmtDate } from "@/lib/api";
 import { Bars, Loading, useLoad } from "@/components/ui/kit";
+import CeoShare from "@/components/people/CeoShare";
 
 const EDU = { certificate: "Certificate", a2: "A2", a1: "A1 (Diploma)", bachelor: "Bachelor's", pg_diploma: "PG Diploma", masters: "Master's", phd: "PhD", professional: "Professional" };
 const TYPE = { permanent: "Permanent", fixed_term: "Fixed term", probation: "Probation", intern: "Intern", consultant: "Consultant", volunteer: "Volunteer" };
@@ -29,6 +30,7 @@ export default function HrInsights() {
         </div>
         <div className="ui-head__actions"><Link className="ui-btn ui-btn--ghost" href="/dashboard/staff">Open staff list</Link></div>
       </header>
+      <CeoShare />
       <Loading state={st}>
         {(d) => {
           const women = d.by_gender.find((g) => g.label === "female")?.value || 0;

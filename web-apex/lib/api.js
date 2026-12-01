@@ -41,6 +41,11 @@ async function apiFetch(
 
 export const api = {
   // Announcements (Kwibuka top bar)
+  activeAnnouncements: () =>
+    apiFetch("/api/v1/public/announcements/active-all", {
+      revalidate: 60,
+      tags: ["announcement"],
+    }),
   activeAnnouncement: () =>
     apiFetch("/api/v1/public/announcements/active", {
       revalidate: 60,
@@ -182,6 +187,9 @@ export const api = {
       revalidate: 600,
       tags: ["newsletters", `newsletter-${slug}`],
     }),
+
+  aiSuggest: (q) =>
+    apiFetch(`/api/v1/public/ai/suggest?q=${encodeURIComponent(q)}`, { cache: "no-store", timeout: 4000 }),
 
   submitAiInquiry: (payload) =>
     apiFetch("/api/v1/public/ai/inquiry", { method: "POST", body: payload }),

@@ -37,6 +37,8 @@ REGISTRY: tuple[Group, ...] = (
         Item("work.reports", "My reports", "/dashboard/work/reports"),
         Item("work.review", "Team reports", "/dashboard/work/review", ("report_review",)),
         Item("work.templates", "Report templates", "/dashboard/work/templates", ("report_review", "report_template_manage")),
+        Item("work.convert", "Convert to PDF", "/dashboard/tools/convert"),
+        Item("work.guide", "Staff guide", "/dashboard/help"),
     )),
     Group("content", "Website content", "file", (
         Item("content.articles", "News & articles", "/dashboard/content/articles", CONTENT),
@@ -60,11 +62,12 @@ REGISTRY: tuple[Group, ...] = (
     Group("engage", "Messages", "message", (
         Item("engage.inbox", "Inbox & feedback", "/dashboard/inbox", ("inbox_manage",)),
         Item("engage.feedback", "Assistant questions", "/dashboard/ai-inquiries", ("inbox_manage",)),
+        Item("engage.ai_memory", "AI assistant memory", "/dashboard/ai-memory", ("ai_knowledge_manage", "inbox_manage")),
         Item("engage.sms", "SMS campaigns", "/dashboard/sms", ("sms_send",)),
     )),
     Group("people", "People & HR", "users", (
         Item("people.staff", "Staff", "/dashboard/staff", ("user_manage",)),
-        Item("people.hr", "HR insights", "/dashboard/hr", ("hr_access", "user_manage")),
+        Item("people.hr", "HR insights", "/dashboard/hr", ("hr_insights",)),
         Item("people.cards", "Employment cards", "/dashboard/hr/cards", ("card_manage",)),
         Item("people.departments", "Departments", "/dashboard/departments", ("position_manage",)),
         Item("people.positions", "Positions", "/dashboard/positions", ("position_manage",)),
@@ -90,12 +93,14 @@ def allowed(item: Item, privileges: set[str], role_code: str) -> bool:
     return not item.any or bool(privileges & set(item.any))
 
 
-def build_menu(*, privileges: set[str], extra: set[str], role_code: str, hidden: set[str]) -> list[dict]:
+def build_menu(*, privileges: set[str], extra: set[str], role_code: str, hidden: set[str],
+               preview: set[str] | frozenset = frozenset()) -> list[dict]:
+    """preview = item keys this user may not see yet (pages still in preview, see PREVIEW_MENU_ITEMS)."""
     out = []
     for g in REGISTRY:
         items = []
         for i in g.items:
-            if not allowed(i, privileges, role_code):
+            if i.key in preview or not allowed(i, privileges, role_code):
                 continue
             if i.key in hidden and not (i.any and extra & set(i.any)):
                 continue
@@ -103,3 +108,10 @@ def build_menu(*, privileges: set[str], extra: set[str], role_code: str, hidden:
         if items:
             out.append({"key": g.key, "label": g.label, "icon": g.icon, "items": items})
     return out
+
+
+def preview_blocked(username: str | None, items: list[str], users: list[str]) -> set[str]:
+    """Item keys hidden from this user because they are in preview (everyone outside PREVIEW_USERS)."""
+    if (username or "").lower() in {u.lower() for u in users}:
+        return set()
+    return {k for k in items if k in ITEMS}

@@ -100,6 +100,7 @@ class TradeMissionRegistration(ApexBase):
 
     objectives: Mapped[str | None] = mapped_column(Text)
     notes: Mapped[str | None] = mapped_column(Text)
+    answers: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
 
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, default="interested"

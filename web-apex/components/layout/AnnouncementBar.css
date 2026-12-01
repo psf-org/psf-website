@@ -6,9 +6,22 @@
   position: relative;
   overflow: hidden;
 }
+.ann-bar:not([data-kwibuka="true"]) {
+  background: linear-gradient(90deg, var(--psf-green-deep, #0e5128) 0%, #136a35 55%, var(--psf-green-deep, #0e5128) 100%);
+}
+/* a slow light sweep so the bar is noticed without blinking */
+.ann-bar:not([data-kwibuka="true"])::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.09) 50%, transparent 70%);
+  transform: translateX(-100%); animation: ann-sweep 9s ease-in-out 2s infinite;
+}
+@keyframes ann-sweep { 0% { transform: translateX(-100%); } 35%, 100% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .ann-bar::after { animation: none; display: none; } }
 .ann-bar[data-kwibuka="true"] {
   background: #1b1b1b;
 }
+/* automatic content (next event / latest article): the label comes first */
+.ann-bar[data-fallback="true"] .ann-bar__tagline { order: -1; background: var(--psf-orange, #ee7f24); border-color: transparent; }
 
 .ann-bar__inner {
   position: relative;
@@ -160,3 +173,12 @@
   transition: opacity 0.15s;
 }
 .ann-bar__link:hover { opacity: 1; color: inherit; }
+
+/* Two bars at once: each one shorter, the second one a shade darker so they read as two messages */
+.ann-bar[data-compact="true"] { font-size: 12.5px; }
+.ann-bar[data-compact="true"] .ann-bar__inner { min-height: 32px; padding-top: 4px; padding-bottom: 4px; gap: 10px; }
+.ann-bar[data-compact="true"] .ann-bar__title { font-size: 12.5px; }
+.ann-bar[data-compact="true"] .ann-bar__cta { padding: 3px 10px; font-size: 12px; }
+.ann-bar[data-compact="true"] .ann-bar__countdown { transform: scale(.88); transform-origin: right center; }
+.ann-bar[data-second="true"] { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14); filter: brightness(.92); }
+.ann-bar[data-second="true"]::after { animation-delay: 6s; }

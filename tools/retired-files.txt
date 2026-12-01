@@ -1,0 +1,3 @@
+# Files removed on purpose. tools/git_sync.sh deletes these from GitHub without asking (--allow-delete not needed).
+# One path per line. Add a line here in the same step that removes a file.
+tools/git_repair.sh

@@ -7,7 +7,7 @@ import { SITE } from "@/config/site";
 import "./Booking.css";
 
 export const metadata = {
-  title: "Booking & Register",
+  title: "Connect or Join",
   description:
     "Apply for PSF membership, book an Expo stand, or schedule an appointment.",
 };
@@ -55,10 +55,10 @@ export default function BookingLanding() {
   return (
     <>
       <PageHero
-        title="Booking & Register"
+        title="Connect or Join"
         kicker="Get started"
         subtitle="Three ways to engage with PSF — apply for membership, reserve exhibition space, or schedule a meeting."
-        breadcrumb={[{ label: "Booking & Register" }]}
+        breadcrumb={[{ label: "Connect or Join" }]}
       />
 
       <Section padding="default">

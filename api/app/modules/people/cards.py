@@ -25,7 +25,8 @@ RESERVED = {"admin", "api", "new", "edit", "me", "psf", "staff", "board", "ceo",
 _PERSON = (
     "SELECT a.user_id, a.full_name, a.firstname, a.lastname, a.username, a.email, a.telephone, a.staff_code, a.status, "
     "a.profile_photo_path AS photo, a.gender, coalesce(nullif(a.metadata->>'title_override', ''), p.position_name) AS position, "
-    "d.department_name AS department, i.blood_type, i.emergency_contact_name, i.emergency_contact_phone "
+    "d.department_name AS department, i.blood_type, i.emergency_contact_name, i.emergency_contact_phone, "
+    "coalesce(p.hierarchy_level, 9) AS level, a.position_code "
     "FROM accounts a LEFT JOIN positions p USING (position_code) LEFT JOIN departments d USING (department_code) "
     "LEFT JOIN accounts_info i ON i.account_id = a.user_id"
 )

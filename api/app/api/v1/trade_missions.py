@@ -15,6 +15,7 @@ from app.schemas.trade_missions import (
     TradeMissionCreate,
     TradeMissionUpdate,
 )
+from app.modules.trade_forms import fields_for, validate_config
 from app.services import trade_missions as svc
 
 admin_router = APIRouter(prefix="/content/trade-missions", tags=["trade-missions-admin"])
@@ -32,6 +33,7 @@ def _detail(m, *, private: bool) -> PublicTradeMissionDetail:
     out = PublicTradeMissionDetail.model_validate(m)
     out.accepts_registrations = svc.accepts_registrations(m)
     out.is_private = private
+    out.form_fields = [f for f in fields_for(m) if f["enabled"]]
     return out
 
 
@@ -111,3 +113,102 @@ async def public_register(slug: str, payload: RegisterInterestRequest, request: 
     result = await svc.register(apex_db, m, payload, source="website", ip_address=get_client_ip(request),
                                 user_agent=request.headers.get("user-agent"))
     return RegisterInterestResponse(**result)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Application form per mission, exports (Excel/Google Sheets CSV, Word) and a summary for charts (GUIDE-022)
+# ---------------------------------------------------------------------------------------------------------------
+import csv  # noqa: E402
+import html  # noqa: E402
+import io  # noqa: E402
+from collections import Counter  # noqa: E402
+
+from fastapi import Response  # noqa: E402
+from pydantic import BaseModel  # noqa: E402
+from sqlalchemy.orm.attributes import flag_modified  # noqa: E402
+
+
+class FormIn(BaseModel):
+    fields: list[dict]
+
+
+@admin_router.get("/{mission_id}/form")
+async def get_form(mission_id: int, apex_db: AsyncSession = Depends(get_apex_db), actor: Account = Depends(CanManage)):
+    m = await svc.get_mission(apex_db, mission_id)
+    return {"fields": fields_for(m), "is_default": not ((m.extra_metadata or {}).get("form") or {}).get("fields")}
+
+
+@admin_router.put("/{mission_id}/form")
+async def put_form(mission_id: int, body: FormIn, apex_db: AsyncSession = Depends(get_apex_db), actor: Account = Depends(CanManage)):
+    m = await svc.get_mission(apex_db, mission_id)
+    meta = dict(m.extra_metadata or {})
+    meta["form"] = {"fields": validate_config(body.fields) if body.fields else []}
+    m.extra_metadata = meta
+    flag_modified(m, "extra_metadata")
+    await apex_db.commit()
+    return {"fields": fields_for(m), "is_default": not body.fields}
+
+
+def _rows(m, regs) -> tuple[list[str], list[list[str]]]:
+    fields = fields_for(m)
+    head = ["Date", "Status"] + [f["label"] for f in fields if f["enabled"]] + ["Source"]
+    out = []
+    for r in regs:
+        row = [r.created_at.strftime("%Y-%m-%d %H:%M"), r.status]
+        for f in fields:
+            if not f["enabled"]:
+                continue
+            v = getattr(r, f["key"], None) if f["builtin"] else (r.answers or {}).get(f["key"])
+            row.append(", ".join(v) if isinstance(v, list) else ("Yes" if v is True else "No" if v is False else (v or "")))
+        out.append(row + [r.source])
+    return head, out
+
+
+@admin_router.get("/{mission_id}/registrations/export")
+async def export_registrations(mission_id: int, format: str = "csv", apex_db: AsyncSession = Depends(get_apex_db),
+                               actor: Account = Depends(CanManage)):
+    m = await svc.get_mission(apex_db, mission_id)
+    head, rows = _rows(m, await svc.list_registrations(apex_db, mission_id))
+    name = f"{m.mission_code or m.slug}-applications"
+    if format == "doc":   # Word opens this HTML document as .doc (table, landscape-friendly), no extra package
+        cells = "".join(f"<th>{html.escape(h)}</th>" for h in head)
+        body = "".join("<tr>" + "".join(f"<td>{html.escape(str(c))}</td>" for c in r) + "</tr>" for r in rows)
+        doc = (f"<html><head><meta charset='utf-8'><title>{html.escape(m.title_en)}</title><style>"
+               "@page{size:A4 landscape;margin:1.5cm}body{font-family:Calibri,Arial;font-size:10pt}"
+               "table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4px;vertical-align:top}"
+               "th{background:#0e5128;color:#fff}</style></head><body>"
+               f"<h2>{html.escape(m.title_en)}</h2><p>{len(rows)} application(s) · {html.escape(m.destination_country)}"
+               f" · {m.departure_date:%d %b %Y} to {m.return_date:%d %b %Y}</p>"
+               f"<table><tr>{cells}</tr>{body}</table></body></html>")
+        return Response(doc.encode("utf-8"), media_type="application/msword",
+                        headers={"Content-Disposition": f'attachment; filename="{name}.doc"'})
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(head)
+    w.writerows(rows)
+    return Response(("\ufeff" + buf.getvalue()).encode("utf-8"), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
+
+
+@admin_router.get("/{mission_id}/registrations/summary")
+async def registrations_summary(mission_id: int, apex_db: AsyncSession = Depends(get_apex_db), actor: Account = Depends(CanManage)):
+    m = await svc.get_mission(apex_db, mission_id)
+    regs = await svc.list_registrations(apex_db, mission_id)
+    fields = [f for f in fields_for(m) if f["enabled"]]
+    charts = []
+    for f in fields:
+        if f["type"] not in ("select", "multiselect", "checkbox"):
+            continue
+        c: Counter = Counter()
+        for r in regs:
+            v = getattr(r, f["key"], None) if f["builtin"] else (r.answers or {}).get(f["key"])
+            if isinstance(v, list):
+                c.update(v)
+            elif isinstance(v, bool):
+                c["Yes" if v else "No"] += 1
+            elif v:
+                c[str(v)] += 1
+        charts.append({"key": f["key"], "label": f["label"], "data": [{"label": k, "value": n} for k, n in c.most_common(12)]})
+    by_day = Counter(r.created_at.strftime("%Y-%m-%d") for r in regs)
+    return {"total": len(regs), "by_status": dict(Counter(r.status for r in regs)),
+            "by_day": [{"label": d, "value": n} for d, n in sorted(by_day.items())][-30:], "charts": charts}

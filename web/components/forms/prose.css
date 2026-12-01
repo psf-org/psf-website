@@ -2,7 +2,7 @@
    (web/components/forms/prose.css ↔ web-apex/components/common/prose.css), so what editors see is what visitors get.
    Colours fall back to fixed values when the page has no PSF tokens. */
 .psf-prose {
-  --pr-ink: var(--psf-ink-700, #3a443d);
+  --pr-ink: #111111;              /* body text in black (GUIDE-021: "md in black") */
   --pr-head: var(--psf-ink-900, #161d19);
   --pr-accent: var(--psf-green-700, #0e5128);
   --pr-accent-soft: var(--psf-green-50, #eaf6ee);

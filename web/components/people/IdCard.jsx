@@ -5,10 +5,13 @@ import { Photo, Qr } from "@/components/ui/kit";
 import "./IdCard.css";
 
 const RADIUS = { rounded: "3mm", circle: "50%", square: "0.6mm" };
+// Leadership cards (CEO, Deputy CEO, Board, C-level: hierarchy level 1-2 or a Board position) get a black frame and a
+// gold line, so they are recognised at a glance; every other card keeps the green design.
+export const isLeader = (c) => (c?.level ?? 9) <= 2 || String(c?.position_code || "").startsWith("BD");
 
 export function CardFront({ c, layout: l }) {
   return (
-    <div className="idc idc--front" style={{ "--accent": l.accent, "--band": l.band, "--hl": l.highlight }}>
+    <div className={`idc idc--front${isLeader(c) ? " idc--leader" : ""}`} style={{ "--accent": l.accent, "--band": l.band, "--hl": l.highlight }}>
       <div className="idc__top">
         <img src="/logo/logo-icon.png" alt="" className="idc__logo" />
         <div className="idc__org"><b>Private Sector Federation</b><span>Rwanda</span></div>
@@ -37,7 +40,7 @@ export function CardBack({ c, layout: l }) {
   const verify = c.verify_url ? c.verify_url.replace(/^https?:\/\//, "") : "";
   const [host, code] = verify.split("/verify/");
   return (
-    <div className="idc idc--back" style={{ "--accent": l.accent, "--band": l.band, "--hl": l.highlight }}>
+    <div className={`idc idc--back${isLeader(c) ? " idc--leader" : ""}`} style={{ "--accent": l.accent, "--band": l.band, "--hl": l.highlight }}>
       <div className="idc__band-sm" />
       <div className="idc__back-body">
         <div className="idc__back-title">{l.back_title || "Employee identification"}</div>

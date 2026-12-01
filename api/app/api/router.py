@@ -34,13 +34,18 @@ from app.api.v1 import (
     public_extras,
     public_homepage,
     reference,
+    setup_links,
     sms,
     staff,
+    tools,
     trade_missions,
 )
 
 ROUTERS = [
     health.router,
+    tools.router,
+    setup_links.admin_router,
+    setup_links.public_router,
     auth.router,
     dashboard.router,
     profile.router,
@@ -70,6 +75,7 @@ ROUTERS = [
     trade_missions.public_router,
     ai_inquiry.public_router,
     ai_inquiry.admin_router,
+    ai_inquiry.memory_router,
     galleries_public.router,
     leadership_public.router,
     lookups.router,

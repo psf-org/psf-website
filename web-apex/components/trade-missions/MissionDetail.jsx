@@ -30,7 +30,7 @@ function Registration({ m, slug, token }) {
       </a>
     );
   }
-  if (m.accepts_registrations) return <TradeMissionRegisterForm slug={slug} token={token} missionTitle={m.title_en} startOpen />;
+  if (m.accepts_registrations) return <TradeMissionRegisterForm slug={slug} token={token} missionTitle={m.title_en} fields={m.form_fields} startOpen />;
   const reason = m.status === "open" ? "The registration deadline has passed." : `This mission is ${m.status}.`;
   return <p className="tm-closed">{reason} For questions, email secretariat@psf.org.rw.</p>;
 }

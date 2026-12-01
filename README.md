@@ -36,11 +36,21 @@ Tests: `cd api && .venv/bin/pytest -q` (local databases only, never the server).
 New file in `api/migrations/accounts/` or `api/migrations/apex/`, numbered after the last one, plus a `.down.sql`.
 `tools/migrate.py up` runs what has not run yet (the deploy does it for you); `status` lists them; `check` exits 1 when something is pending.
 
-## Branches and deploying
+## Branches and deploying (how a change reaches psf.org.rw)
 
-- `main` is what runs on psf.org.rw. Work on a branch (`feat/...`, `fix/...`), open a pull request, merge into `main`.
-- On the server, as psfuser: `bash tools/deploy.sh` (pulls `main`, installs what changed, migrates, rebuilds only the app that changed, restarts, smoke-tests). Rollback: `bash tools/deploy.sh main --at <previous commit>`.
-- Optional: `ops/systemd/psf-autodeploy.timer` checks GitHub every 3 minutes and runs the same deploy when `main` moves, so a merge goes live by itself.
+1. **Laptop**: `git switch -c feat/<short-name>` (or `fix/…`; Gad's own work can stay on `rev/revamp`). Change, then test:
+   `cd api && .venv/bin/pytest -q && cd ..`, `(cd web && npx -y pnpm@9.15.4 build)`, `(cd web-apex && npx -y pnpm@9.15.4 build)`.
+2. `bash tools/git_sync.sh` (check) then `bash tools/git_sync.sh --push -m "feat: what changed"`. It never commits
+   node_modules, .next, `__pycache__`, `.env`, dumps or uploads, and the pre-commit hook (`tools/hooks/pre-commit`,
+   switched on by git_sync) refuses them in a normal `git commit` too.
+3. **Approve**: open a pull request on GitHub (`feat/…` → `main`); a reviewer approves and merges. Gad can release
+   directly: `bash tools/git_sync.sh --release -m "…"` (merges into `main`, tags `release-<date>`).
+4. **Server**: `psf-autodeploy.timer` sees the new `main` within 3 minutes and runs `tools/deploy.sh`: pull, install
+   what changed, migrate, rebuild only the app that changed (maintenance page meanwhile), restart, smoke test. If the API
+   does not import, nothing is restarted; if the smoke test fails, the log prints the one rollback command
+   (`journalctl -u psf-autodeploy -n 50`). By hand: `bash tools/deploy.sh`; back to a release: `bash tools/deploy.sh main --at release-<date>`.
+
+Content (articles, banners, events, staff) never goes through git: it is edited in the dashboard and is live at once.
 
 ## Server roles
 
@@ -86,7 +96,44 @@ only writes to the API log. Test one number: `cd api && .venv/bin/python ../tool
 ## Git hygiene
 
 `bash tools/git_sync.sh` shows what would go to GitHub (never node_modules, .next, __pycache__, .env, dumps, uploads);
-`--push` makes one clean commit on top of GitHub's rev/revamp and pushes it; `--release` also merges into main and tags.
+`--push -m "…"` makes one clean commit on top of GitHub's copy of your branch and pushes it; `--release` also merges into
+main and tags. It stops if a source file would be deleted from GitHub (add `--allow-delete` when that is intended) and
+takes the three `.env*.example` files back from GitHub if they are missing locally.
+
+## New server in one script
+
+`ops/server/bootstrap.sh` (psfadmin, sudo) sets up a clean Ubuntu 24.04 server: `all <data archive>`, then `certs` once
+DNS points at it, then `timers`; `check` shows what is done. Every step can be re-run safely.
+
+## Certificates and "the site does not open on the office Wi-Fi"
+
+Free certificates: `bootstrap.sh certs` (Let's Encrypt, renew themselves). Paid AOS wildcard: `ops/ssl/aos-cert.sh`
+(`csr` → AOS → `check` → `install`; `rollback`, `status`, `expiry`). Network problems: run `bash ops/ssl/site-check.sh`
+on a laptop on the office Wi-Fi and on a phone hotspot; it names the cause (internal DNS, NAT hairpin, IPv6, chain, SSL inspection).
+
+## Step 12 tools
+
+| Task | Command |
+|---|---|
+| Free certificate check/repair (any server) | `sudo bash ops/ssl/free-ssl.sh status` · `fix` · `renew` |
+| Staff set their own password by SMS link | `api/.venv/bin/python tools/send_setup_links.py --email x@psf.org.rw --apply` (server) |
+| Move an article to its real date / author | `psql … -v slug=… -v "date=YYYY-MM-DD HH:MM" [-v author_id=… -v "author_name=…"] -f tools/set_publish_meta.sql` |
+| 2026 exhibitions + NBF 10 Dec | `psql … -v author_id=… -v "author_name=…" -f tools/expos_2026.sql` |
+| Empty test SMS / mails / feedback / news / views | `bash tools/clear_data.sh [sms mails feedback news views] [--apply]` (backup first) |
+| Assistant memory from site content | `api/.venv/bin/python tools/ai_refresh.py` (nightly timer `psf-ai-refresh`) |
+
+## Staff passwords
+
+Imported staff have no usable password (there is no shared default). `api/.venv/bin/python tools/issue_passwords.py`
+lists who never signed in; `--apply` gives each a one-time password (private list in `~/psf-private`, `--sms` texts them);
+they choose their own at first sign-in. One person: Dashboard → Staff → Reset password. Owner locked out on the server:
+`cd api && .venv/bin/python scripts/break_glass.py <email>` (logged in the audit log).
+
+## Pages in preview
+
+`PREVIEW_MENU_ITEMS` / `PREVIEW_USERS` in `api/.env`: pages still being finished (System & security, HR insights, Poster
+studio, Top bar, Banners, Programs) show only for `gad`. Remove a key to open that page to everyone with the privilege.
+HR insights need the `hr_insights` privilege (HR positions); HR can share them with the CEO for 1–30 days from that page.
 
 ## Emergency maintenance page (any server)
 

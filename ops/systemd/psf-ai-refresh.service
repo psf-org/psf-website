@@ -1,0 +1,9 @@
+[Unit]
+Description=PSF assistant: copy public site content into its memory
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=psfuser
+WorkingDirectory=/opt/apps/psf-site
+ExecStart=/opt/apps/psf-site/api/.venv/bin/python tools/ai_refresh.py

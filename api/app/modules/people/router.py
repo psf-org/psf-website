@@ -10,10 +10,17 @@ from app.db.engines import get_accounts_db
 from app.models import Account
 from app.models.people import StaffEducation
 from app.services.staff_lifecycle import change_join_date
-from app.modules.rbac import CurrentUser, get_user_privileges, require_any_privilege
+from datetime import datetime, timedelta, timezone
+
+from app.modules.access import service as access_svc
+from app.models.people import UserPrivilege
+from app.modules.rbac import ClientIP, CurrentUser, get_user_privileges, require_any_privilege, require_privilege
+from app.services.audit import write_audit
 
 router = APIRouter(prefix="/people", tags=["people"])
 HR = Depends(require_any_privilege("hr_access", "user_manage"))
+INSIGHTS = Depends(require_privilege("hr_insights"))
+CEO_POSITION = "PS01"
 
 EmploymentType = Literal["permanent", "fixed_term", "probation", "intern", "consultant", "volunteer"]
 Province = Literal["Kigali", "Northern", "Southern", "Eastern", "Western"]
@@ -176,7 +183,7 @@ def _pairs(rows) -> list[dict]:
 
 
 @router.get("/hr/stats")
-async def hr_stats(_: Account = HR, db: AsyncSession = Depends(get_accounts_db)):
+async def hr_stats(_: Account = INSIGHTS, db: AsyncSession = Depends(get_accounts_db)):
     active = "a.status = 'active'"
 
     async def q(sql: str, **p):
@@ -241,3 +248,68 @@ async def hr_stats(_: Account = HR, db: AsyncSession = Depends(get_accounts_db))
         "birthdays_this_month": [{"user_id": r[0], "full_name": r[1], "day": r[2]} for r in birthdays],
         "completeness": [{"key": k, "label": labels[k], "filled": int(fill[k]), "total": total} for k in labels],
     }
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# HR insights are HR-only. HR can share them with the CEO for a limited time: a normal temporary privilege grant
+# (dated, with a reason, visible in Access control history and in the audit log), ended early with one click.
+# ---------------------------------------------------------------------------------------------------------------
+class CeoShareIn(BaseModel):
+    days: int = Field(7, ge=1, le=30)
+    reason: str = Field("HR insights shared with the CEO", min_length=5, max_length=300)
+
+
+async def _ceos(db: AsyncSession) -> list[Account]:
+    return list((await db.execute(select(Account).where(Account.position_code == CEO_POSITION, Account.status == "active")
+                                  .order_by(Account.user_id))).scalars().all())
+
+
+async def _shares(db: AsyncSession, user_ids: list[int]) -> list[dict]:
+    if not user_ids:
+        return []
+    rows = (await db.execute(text(
+        "SELECT up.user_privilege_id, up.user_id, a.full_name, up.starts_at, up.expires_at, up.reason, g.full_name AS granted_by "
+        "FROM user_privileges up JOIN privileges p ON p.privilege_id = up.privilege_id "
+        "JOIN accounts a ON a.user_id = up.user_id LEFT JOIN accounts g ON g.user_id = up.granted_by_user_id "
+        "WHERE p.privilege_name = 'hr_insights' AND up.effect = 'grant' AND up.revoked_at IS NULL "
+        "AND up.expires_at IS NOT NULL AND up.expires_at > now() AND up.user_id = ANY(:ids) ORDER BY up.expires_at DESC"
+    ), {"ids": user_ids})).mappings().all()
+    return [{**dict(r), "starts_at": r["starts_at"].isoformat(), "expires_at": r["expires_at"].isoformat()} for r in rows]
+
+
+@router.get("/hr/ceo-access")
+async def ceo_access(_: Account = INSIGHTS, db: AsyncSession = Depends(get_accounts_db)):
+    ceos = await _ceos(db)
+    return {"ceo": [{"user_id": c.user_id, "full_name": c.full_name} for c in ceos],
+            "active": await _shares(db, [c.user_id for c in ceos])}
+
+
+@router.post("/hr/ceo-access", status_code=201)
+async def share_with_ceo(body: CeoShareIn, ip: ClientIP, hr: Account = INSIGHTS, db: AsyncSession = Depends(get_accounts_db)):
+    ceos = [c for c in await _ceos(db) if c.user_id != hr.user_id]
+    if not ceos:
+        raise HTTPException(status_code=404, detail="No active account holds the Chief Executive Officer position")
+    until = datetime.now(timezone.utc) + timedelta(days=body.days)
+    granted = []
+    for c in ceos:
+        if await _shares(db, [c.user_id]):
+            continue
+        g = await access_svc.grant_privilege(db, hr, c.user_id, privilege_name="hr_insights", effect="grant", scope="all",
+                                             starts_at=None, expires_at=until, reason=body.reason)
+        granted.append(g.user_privilege_id)
+        await write_audit(user_id=hr.user_id, action_type="hr_insights_shared", entity_type="account",
+                          entity_id=str(c.user_id), after_state={"until": until.isoformat(), "reason": body.reason},
+                          ip_address=ip)
+    return {"granted": granted, "until": until.isoformat()}
+
+
+@router.delete("/hr/ceo-access/{grant_id}")
+async def end_ceo_share(grant_id: int, ip: ClientIP, hr: Account = INSIGHTS, db: AsyncSession = Depends(get_accounts_db)):
+    up = await db.get(UserPrivilege, grant_id)
+    ceo_ids = {c.user_id for c in await _ceos(db)}
+    if up is None or up.user_id not in ceo_ids:
+        raise HTTPException(status_code=404, detail="Share not found")
+    await access_svc.revoke_privilege_grant(db, hr, grant_id, "HR ended the share with the CEO")
+    await write_audit(user_id=hr.user_id, action_type="hr_insights_share_ended", entity_type="account",
+                      entity_id=str(up.user_id), after_state={"grant_id": str(grant_id)}, ip_address=ip)
+    return {"ended": grant_id}

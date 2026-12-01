@@ -1,70 +1,95 @@
 .our-clusters__head { text-align: center; max-width: 720px; margin: 0 auto var(--s-7); }
 .our-clusters__lead {
-  margin-top: var(--s-3);
-  color: var(--psf-ink-600);
-  font-size: var(--fs-lg);
+margin-top: var(--s-3);
+color: var(--psf-ink-600);
+font-size: var(--fs-lg);
 }
-
 .our-clusters__grid {
-  display: grid;
-  gap: var(--s-4);
-  grid-template-columns: repeat(5, 1fr);
+display: grid;
+gap: var(--s-4);
+grid-template-columns: repeat(5, 1fr);
 }
-
 .cluster-card {
-  background: white;
-  border-radius: var(--radius-lg);
-  padding: var(--s-5) var(--s-4);
-  border: 1px solid var(--psf-ink-100);
-  border-top: 4px solid var(--accent);
-  transition: transform var(--transition), box-shadow var(--transition);
-  display: flex; flex-direction: column;
-  color: inherit;
+background: white;
+border-radius: var(--radius-lg);
+padding: var(--s-5) var(--s-4);
+border: 1px solid var(--psf-ink-100);
+border-top: 4px solid var(--accent);
+transition: transform var(--transition), box-shadow var(--transition);
+display: flex; flex-direction: column;
+color: inherit;
 }
 .cluster-card:hover {
-  transform: translateY(-6px);
-  box-shadow: var(--shadow-lg);
+transform: translateY(-6px);
+box-shadow: var(--shadow-lg);
 }
-
 .cluster-card__icon {
-  width: 56px; height: 56px;
-  border-radius: var(--radius);
-  display: flex; align-items: center; justify-content: center;
-  margin-bottom: var(--s-4);
+width: 56px; height: 56px;
+border-radius: var(--radius);
+display: flex; align-items: center; justify-content: center;
+margin-bottom: var(--s-4);
 }
-
 .cluster-card__name {
-  color: var(--psf-ink-900);
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  margin-bottom: var(--s-2);
+color: var(--psf-ink-900);
+font-size: var(--fs-lg);
+font-weight: 700;
+margin-bottom: var(--s-2);
 }
 .cluster-card__tagline {
-  color: var(--psf-ink-600);
-  font-size: 14px;
-  line-height: 1.55;
-  flex: 1;
-  margin-bottom: var(--s-4);
+color: var(--psf-ink-600);
+font-size: 14px;
+line-height: 1.55;
+flex: 1;
+margin-bottom: var(--s-4);
 }
 .cluster-card__meta {
-  font-size: 12px;
-  color: var(--psf-ink-500);
-  padding-top: var(--s-3);
-  border-top: 1px solid var(--psf-ink-100);
-  margin-bottom: var(--s-3);
+font-size: 12px;
+color: var(--psf-ink-500);
+padding-top: var(--s-3);
+border-top: 1px solid var(--psf-ink-100);
+margin-bottom: var(--s-3);
 }
 .cluster-card__meta strong { color: var(--psf-ink-800); }
 .cluster-card__explore {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: 13px; font-weight: 600;
-  color: var(--accent);
-  transition: gap var(--transition);
+display: inline-flex; align-items: center; gap: 6px;
+font-size: 13px; font-weight: 600;
+color: var(--accent);
+transition: gap var(--transition);
 }
 .cluster-card:hover .cluster-card__explore { gap: 10px; }
-
 @media (max-width: 1024px) {
-  .our-clusters__grid { grid-template-columns: repeat(3, 1fr); }
+.our-clusters__grid { grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 640px) {
-  .our-clusters__grid { grid-template-columns: 1fr; }
+.our-clusters__grid { grid-template-columns: 1fr; }
+}
+
+/* Movement (GUIDE-021): soft drifting colour behind the grid, cards rise in one after another as they scroll into
+   view, icons float gently. Everything stops for visitors who ask for reduced motion. */
+.our-clusters__grid { position: relative; isolation: isolate; }
+.our-clusters__grid::before {
+  content: ""; position: absolute; inset: -40px -20px; z-index: -1; pointer-events: none; border-radius: 40px;
+  background:
+    radial-gradient(260px 200px at 15% 30%, rgba(22, 163, 74, .12), transparent 70%),
+    radial-gradient(240px 220px at 85% 70%, rgba(249, 115, 22, .10), transparent 70%),
+    radial-gradient(220px 180px at 55% 10%, rgba(14, 165, 233, .09), transparent 70%);
+  animation: cl-drift 18s ease-in-out infinite alternate;
+}
+@keyframes cl-drift { from { transform: translate3d(-12px, 0, 0) scale(1); } to { transform: translate3d(12px, -10px, 0) scale(1.04); } }
+.cluster-card__icon { animation: cl-float 6s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -1.2s); }
+@keyframes cl-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.cluster-card { position: relative; overflow: hidden; }
+.cluster-card::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--accent);
+  transform: scaleX(.18); transform-origin: left; transition: transform .45s ease;
+}
+.cluster-card:hover::after, .cluster-card:focus-visible::after { transform: scaleX(1); }
+@supports (animation-timeline: view()) {
+  .cluster-card {
+    animation: cl-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%;
+  }
+  @keyframes cl-rise { from { opacity: .35; translate: 0 24px; } to { opacity: 1; translate: 0 0; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .our-clusters__grid::before, .cluster-card__icon, .cluster-card { animation: none !important; }
 }

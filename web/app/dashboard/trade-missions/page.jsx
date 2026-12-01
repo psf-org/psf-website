@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth/context";
 import "./trade-missions.css";
 import { MarkdownField } from "@/components/forms/MarkdownEditor";
+import FormEditor from "@/components/trade/FormEditor";
+import Applications from "@/components/trade/Applications";
 
 const API = "/api/v1/content/trade-missions";
 const PUBLIC_SITE = (process.env.NEXT_PUBLIC_PUBLIC_SITE_URL || "https://psf.org.rw").replace(/\/$/, "");
@@ -13,7 +15,6 @@ const VISIBILITY = {
   link: { label: "Private link", hint: "Not listed. Only people with the link can view and register" },
   hidden: { label: "Hidden", hint: "Nobody outside the dashboard can see it" },
 };
-const REG_STATUSES = ["interested", "confirmed", "waitlisted", "cancelled"];
 
 const BLANK = {
   mission_code: "", slug: "", title_en: "", summary_en: "", content_en: "",
@@ -32,24 +33,12 @@ function formatError(detail, status) {
   return `Request failed (${status})`;
 }
 
-function toCsv(rows) {
-  const cols = ["registrant_name", "registrant_email", "registrant_phone", "company_name", "job_title", "industry", "is_psf_member", "status", "source", "objectives", "created_at"];
-  const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  return [cols.join(","), ...rows.map((r) => cols.map((c) => esc(r[c])).join(","))].join("\r\n");
-}
-
-function download(name, text) {
-  const url = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" }));
-  const a = Object.assign(document.createElement("a"), { href: url, download: name });
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
 export default function TradeMissionsAdminPage() {
   const { accessToken } = useAuth();
   const [items, setItems] = useState([]);
   const [form, setForm] = useState(null);
   const [regs, setRegs] = useState(null);
+  const [formOf, setFormOf] = useState(null);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -160,16 +149,6 @@ export default function TradeMissionsAdminPage() {
     }
   }
 
-  async function setRegStatus(r, status) {
-    try {
-      const updated = await call(`/${regs.mission.mission_id}/registrations/${r.registration_id}`, { method: "PATCH", body: JSON.stringify({ status }) });
-      setRegs((v) => ({ ...v, rows: v.rows.map((x) => (x.registration_id === r.registration_id ? updated : x)) }));
-      load();
-    } catch (e) {
-      setError(e.message);
-    }
-  }
-
   function openEdit(m) {
     setError(null);
     setForm({
@@ -214,6 +193,7 @@ export default function TradeMissionsAdminPage() {
                     <div className="tm-actions">
                       {m.visibility !== "hidden" && <button type="button" className="fabric-button fabric-button--ghost" onClick={() => copyLink(m)}>Copy link</button>}
                       {m.visibility === "link" && <button type="button" className="fabric-button fabric-button--ghost" onClick={() => rotate(m)}>New link</button>}
+                      <button type="button" className="fabric-button fabric-button--ghost" onClick={() => setFormOf(m)}>Application form</button>
                       <button type="button" className="fabric-button fabric-button--ghost" onClick={() => openEdit(m)}>Edit</button>
                       <button type="button" className="fabric-button fabric-button--danger" onClick={() => remove(m)}>Delete</button>
                     </div>
@@ -226,39 +206,8 @@ export default function TradeMissionsAdminPage() {
         </div>
       </section>
 
-      {regs && (
-        <div className="tm-modal">
-          <div className="tm-modal__box tm-modal__box--wide" onClick={(e) => e.stopPropagation()}>
-            <div className="tm-regs__head">
-              <h2 className="tm-modal__title">Registrations: {regs.mission.title_en}</h2>
-              <button type="button" className="fabric-button fabric-button--ghost" disabled={!regs.rows.length}
-                onClick={() => download(`${regs.mission.slug}-registrations.csv`, toCsv(regs.rows))}>Export CSV</button>
-            </div>
-            <div className="psf-staff__table-wrap">
-              <table className="psf-staff__table">
-                <thead><tr><th>Name</th><th>Contact</th><th>Company</th><th>Source</th><th>Received</th><th>Status</th></tr></thead>
-                <tbody>
-                  {regs.rows.map((r) => (
-                    <tr key={r.registration_id}>
-                      <td><strong>{r.registrant_name}</strong>{r.is_psf_member && <div className="psf-page__note">PSF member</div>}</td>
-                      <td><a href={`mailto:${r.registrant_email}`}>{r.registrant_email}</a><div className="psf-page__note">{r.registrant_phone}</div></td>
-                      <td>{r.company_name}<div className="psf-page__note">{r.job_title}</div></td>
-                      <td className="psf-page__note">{r.source === "private_link" ? "Private link" : "Website"}</td>
-                      <td className="psf-page__note">{new Date(r.created_at).toLocaleString("en-GB", { timeZone: "Africa/Kigali" })}</td>
-                      <td>
-                        <select className="fabric-input" value={r.status} onChange={(e) => setRegStatus(r, e.target.value)}>
-                          {REG_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-                        </select>
-                      </td>
-                    </tr>
-                  ))}
-                  {regs.rows.length === 0 && <tr><td colSpan={6} className="tm-empty">No registrations yet.</td></tr>}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
+      {regs && <Applications mission={regs.mission} call={call} token={accessToken} onClose={() => setRegs(null)} onChanged={load} />}
+      {formOf && <FormEditor mission={formOf} call={call} onClose={() => setFormOf(null)} onSaved={flash} />}
 
       {form && (
         <div className="tm-modal">

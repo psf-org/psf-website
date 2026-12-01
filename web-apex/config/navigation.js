@@ -106,7 +106,7 @@ export const TOP_NAV = [
     labelKey: "nav.booking",
     columns: [
       {
-        title: "Booking & Register",
+        title: "Connect or Join",
         items: [
           { label: "Become a Member", href: SITE.portals.members.url, external: true, portal: "members" },
           { label: "Book Expo Stand", href: SITE.portals.booking.url, external: true, portal: "booking" },
