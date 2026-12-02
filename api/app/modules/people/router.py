@@ -40,7 +40,7 @@ class HrIn(BaseModel):
     # GUIDE-024 public profile: Staff tab (auto = only Heads of Clusters and Regional Managers), e-mail on the website,
     # and whether visitors may ask for the e-mail through the website.
     public_staff_page: Literal["auto", "show", "hide"] = "auto"
-    show_email_public: bool = False
+    hide_email_public: bool = False          # GUIDE-025: staff e-mails show on click unless hidden
     allow_email_request: bool = True
 
 
@@ -85,7 +85,7 @@ async def _hr_record(db: AsyncSession, user_id: int) -> dict:
         "a.work_province, a.work_district, a.reports_to_user_id, m.full_name AS reports_to_name, a.join_date, "
         "coalesce((a.metadata->>'show_in_senior_management')::boolean, false) AS show_in_senior_management, "
         "coalesce(a.metadata->>'public_staff_page', 'auto') AS public_staff_page, "
-        "coalesce((a.metadata->>'show_email_public')::boolean, false) AS show_email_public, "
+        "coalesce((a.metadata->>'hide_email_public')::boolean, false) AS hide_email_public, "
         "coalesce((a.metadata->>'allow_email_request')::boolean, true) AS allow_email_request, "
         "coalesce((a.metadata->>'join_date_self_set')::boolean, false) AS join_date_self_set "
         "FROM accounts a LEFT JOIN accounts m ON m.user_id = a.reports_to_user_id WHERE a.user_id = :u"
@@ -121,7 +121,7 @@ async def put_hr(user_id: int, body: HrIn, hr: Account = HR, db: AsyncSession = 
             cur = (await db.execute(select(Account.reports_to_user_id).where(Account.user_id == cur))).scalar_one_or_none()
     data = body.model_dump()
     join, senior = data.pop("join_date"), data.pop("show_in_senior_management")
-    public = {k: data.pop(k) for k in ("public_staff_page", "show_email_public", "allow_email_request")}
+    public = {k: data.pop(k) for k in ("public_staff_page", "hide_email_public", "allow_email_request")}
     for k, v in data.items():
         setattr(acc, k, v)
     meta = dict(acc.extra_metadata or {})

@@ -60,5 +60,4 @@ async def request_email(username: str, body: EmailRequestIn, request: Request, d
         extra_metadata={"kind": "staff_email_request", "username": username, "user_id": person["user_id"]},
     )
     return {"ok": True, "message": (
-        "Thank you. Your request was sent to the PSF Secretariat. Depending on the reason you gave, the e-mail will be "
-        "shared with you, or the Secretariat will answer you directly.")}
+        "Thank you. The PSF Secretariat received your request and will share the e-mail or reply to you.")}

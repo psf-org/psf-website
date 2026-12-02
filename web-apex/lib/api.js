@@ -236,6 +236,10 @@ export const api = {
       tags: ["galleries", `gallery-${slug}`],
     }),
 
+  // Step 15: chosen cover, else the first photo, per gallery slug
+  galleryCovers: () =>
+    apiFetch(`/api/v1/public/gallery-covers`, { revalidate: 300, tags: ["galleries"] }),
+
   leadership: () =>
     apiFetch(`/api/v1/public/leadership`, {
       revalidate: 300,

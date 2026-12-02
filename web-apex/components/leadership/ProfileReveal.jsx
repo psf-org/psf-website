@@ -34,13 +34,12 @@ export function RequestEmail({ username, name }) {
   return (
     <form className="prof__req" onSubmit={send}>
       <p className="prof__req-lead">
-        To protect staff from spam, e-mails are not published. Tell us who you are and why you want to contact {name}.
-        Depending on your reason, the e-mail will be shared with you or the PSF Secretariat will answer.
+        E-mails are not public, to avoid spam. Tell us who you are and why; we will share it or reply.
       </p>
       <input required minLength={2} maxLength={120} placeholder="Your name" value={f.name} onChange={set("name")} autoComplete="name" />
       <input required type="email" maxLength={160} placeholder="Your e-mail" value={f.email} onChange={set("email")} autoComplete="email" />
       <input maxLength={160} placeholder="Organisation (optional)" value={f.organization} onChange={set("organization")} />
-      <textarea required minLength={15} maxLength={1500} rows={3} placeholder="Why do you want to contact them?" value={f.reason} onChange={set("reason")} />
+      <textarea required minLength={15} maxLength={1500} rows={3} placeholder={`Why do you want to contact ${name}?`} value={f.reason} onChange={set("reason")} />
       <input className="prof__hp" tabIndex={-1} autoComplete="off" aria-hidden="true" value={f.website} onChange={set("website")} />
       {state.err && <p className="prof__req-err" role="alert">{state.err}</p>}
       <div className="prof__req-actions">

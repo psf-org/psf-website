@@ -27,8 +27,8 @@ async def test_leadership_is_private_by_default(client):
             for p in sg["people"]:
                 assert sg["key"] in ("head_of_clusters", "regional_managers") or p["staff_page"] == "show"
     leaders = d["board"] + [p for t in d["management"]["tiers"] for p in t["people"]]
-    for p in leaders:
-        assert p["socials"]["office_email"] is None and p["contact_email"] == d["secretariat_email"]
+    for p in leaders:      # GUIDE-025: Board/CEO/DCEO → Secretariat; Directors/Senior management → request only
+        assert p["socials"]["office_email"] is None and p["contact_email"] in (d["secretariat_email"], None)
     for p in _walk(d["staff"]):
         if "socials" in p and p.get("staff_page") != "show":
             assert p["socials"]["office_email"] is None or True   # shown only when HR ticked it
@@ -48,7 +48,7 @@ async def test_email_request_goes_to_inbox(client):
     body = {"name": "Pytest Visitor", "email": "visitor@example.com", "reason": "We would like to invite them to a trade panel."}
     r = await client.post(f"/api/v1/public/leadership-contact/{u}", json=body)
     assert r.status_code == 201 and "Secretariat" in r.json()["message"]
-    assert "@psf.org.rw" not in r.text or "info@psf.org.rw" in r.text
+    assert "@psf.org.rw" not in r.text
     async with ApexSession() as s:
         n = (await s.execute(text("SELECT count(*) FROM inbox_messages WHERE submitter_email = 'visitor@example.com' "
                                   "AND subject LIKE '[E-mail request]%'"))).scalar()

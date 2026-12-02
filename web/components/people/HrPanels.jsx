@@ -102,7 +102,7 @@ export function HrRecordPanel({ userId }) {
     if (st.data) setF({ employment_type: st.data.employment_type || "", contract_end_date: st.data.contract_end_date || "", work_location: st.data.work_location || "",
       work_province: st.data.work_province || "", work_district: st.data.work_district || "", reports_to_user_id: st.data.reports_to_user_id, reports_to_name: st.data.reports_to_name,
       join_date: st.data.join_date || "", show_in_senior_management: st.data.show_in_senior_management,
-      public_staff_page: st.data.public_staff_page || "auto", show_email_public: !!st.data.show_email_public, allow_email_request: st.data.allow_email_request !== false });
+      public_staff_page: st.data.public_staff_page || "auto", hide_email_public: !!st.data.hide_email_public, allow_email_request: st.data.allow_email_request !== false });
   }, [st.data]);
   if (!f) return null;
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -111,7 +111,7 @@ export function HrRecordPanel({ userId }) {
     const body = { employment_type: f.employment_type || null, contract_end_date: f.contract_end_date || null, work_location: f.work_location || null,
       work_province: f.work_province || null, work_district: f.work_district || null, reports_to_user_id: f.reports_to_user_id || null,
       join_date: f.join_date || null, show_in_senior_management: f.show_in_senior_management,
-      public_staff_page: f.public_staff_page, show_email_public: f.show_email_public, allow_email_request: f.allow_email_request };
+      public_staff_page: f.public_staff_page, hide_email_public: f.hide_email_public, allow_email_request: f.allow_email_request };
     try {
       await api(`/api/v1/people/${userId}/hr`, { method: "PUT", body });
       setMsg({ ok: "HR record saved.", err: "" });
@@ -138,7 +138,7 @@ export function HrRecordPanel({ userId }) {
               <option value="hide">Hide</option>
             </select>
           </label>
-          <label className="ui-check"><input type="checkbox" checked={f.show_email_public} onChange={(e) => setF({ ...f, show_email_public: e.target.checked })} />Show the office e-mail on the profile <small>(never for Board and Management: they show the Secretariat e-mail)</small></label>
+          <label className="ui-check"><input type="checkbox" checked={f.hide_email_public} onChange={(e) => setF({ ...f, hide_email_public: e.target.checked })} />Hide the office e-mail on the profile <small>(staff: shown when the visitor clicks. Board, CEO, DCEO: Secretariat e-mail. Directors, Senior Management: on request)</small></label>
           <label className="ui-check"><input type="checkbox" checked={f.allow_email_request} onChange={(e) => setF({ ...f, allow_email_request: e.target.checked })} />Visitors may ask for the e-mail (request goes to the Inbox)</label>
         </fieldset>
         <div className="ui-row">

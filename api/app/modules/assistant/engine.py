@@ -260,13 +260,113 @@ _EMAIL_ASK = re.compile(r"\b(e-?mail|email address|adresse (e-?mail|électroniqu
 _EMAIL_REPLY = {
     "en": ("PSF does not publish staff e-mail addresses, to protect them from spam. Open the person's profile under "
            "Leadership and press \u201cRequest e-mail\u201d: say who you are and why. Depending on your reason, the e-mail "
-           "is shared with you or the PSF Secretariat answers you. For Board and Management, write to the Secretariat: "
-           "info@psf.org.rw."),
+           "is shared with you or the PSF Secretariat answers you. For the Board, the CEO and the Deputy CEO, write to "
+           "the Secretariat: secretariat@psf.org.rw."),
     "fr": ("La PSF ne publie pas les adresses e-mail du personnel, pour les protéger du spam. Ouvrez le profil de la "
            "personne (Leadership) et cliquez sur \u00ab Request e-mail \u00bb en indiquant qui vous êtes et pourquoi. Selon "
-           "votre motif, l'adresse vous sera communiquée ou le Secrétariat vous répondra. Pour le Conseil et la Direction : "
-           "info@psf.org.rw."),
+           "votre motif, l'adresse vous sera communiquée ou le Secrétariat vous répondra. Pour le Conseil, le CEO et le "
+           "DCEO : secretariat@psf.org.rw."),
 }
+
+
+# ---- GUIDE-025: "Who is Clement Uwajeneza, Gad, James?" → answered from the PUBLIC leadership/staff list only ----
+# Only people the website already lists (Board, Management, staff HR shows) can be named; private staff, e-mails,
+# phone numbers and dates are never used. Unknown names fall through to the other engines (e.g. public figures).
+_WHO = re.compile(r"^\s*(?:who\s+is|who\s*'?s|who\s+are|tell\s+me\s+about|do\s+you\s+know|qui\s+est|qui\s+sont|"
+                  r"ni\s+nde|ninde)\s+(.+?)\s*[?.!]*\s*$", re.I)
+_STOP = {"the", "of", "at", "psf", "mr", "mrs", "ms", "dr", "hon", "le", "la", "de", "du", "w", "wa", "and", "et", "na"}
+_PEOPLE_CACHE: tuple[float, list[dict]] = (0.0, [])
+_TITLE_ALIAS = {"ceo": "chief executive officer", "dceo": "deputy chief executive officer",
+                "dg": "director general", "chair": "chairperson", "chairman": "chairperson"}
+
+
+def _fold(t: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", t or "") if not unicodedata.combining(c)).lower()
+
+
+async def _public_people() -> list[dict]:
+    global _PEOPLE_CACHE
+    if time.monotonic() - _PEOPLE_CACHE[0] < 300 and _PEOPLE_CACHE[1]:
+        return _PEOPLE_CACHE[1]
+    from app.db.session import AsyncSessionLocal
+    from app.services.leadership import get_leadership
+    async with AsyncSessionLocal() as adb:
+        d = await get_leadership(adb)
+    seen, out = set(), []
+    groups = [("Board", d["board"])] + [(t["label"], t["people"]) for t in d["management"]["tiers"]] + \
+        [(g["department"] or "Staff", sg["people"]) for g in d["staff"]["groups"] for sg in g["subgroups"]]
+    for group, people in groups:
+        for p in people:
+            if p["user_id"] in seen:
+                continue
+            seen.add(p["user_id"])
+            out.append({"name": p["name"], "title": p["title"], "department": p.get("department"), "group": group,
+                        "username": p["username"], "bio": p.get("bio") or "", "board": group == "Board"})
+    _PEOPLE_CACHE = (time.monotonic(), out)
+    return out
+
+
+def _match(query: str, people: list[dict]) -> list[dict]:
+    toks = [t for t in re.findall(r"[a-z0-9']+", _fold(query)) if t not in _STOP]
+    if not toks:
+        return []
+    by_name = [p for p in people if all(t in re.findall(r"[a-z0-9']+", _fold(p["name"])) for t in toks)]
+    if by_name:
+        return by_name
+    phrase = " ".join(_TITLE_ALIAS.get(t, t) for t in toks)
+    ptoks = phrase.split()
+    by_title = [p for p in people if all(t in re.findall(r"[a-z0-9']+", _fold(p["title"])) for t in ptoks)]
+    exact = [p for p in by_title if " ".join(re.findall(r"[a-z0-9']+", _fold(p["title"]))) == phrase]
+    if exact:
+        return exact
+    return by_title if any(len(t) >= 3 for t in ptoks) else []
+
+
+def _intro(p: dict, lang: str) -> str:
+    where = f" ({p['department']})" if p.get("department") and not p["board"] and p["department"] not in p["title"] else ""
+    if lang == "fr":
+        head = f"{p['name']} est {p['title']}{where} à la PSF." if not p["board"] else \
+            f"{p['name']} est membre du Conseil d'administration de la PSF ({p['title']})."
+    else:
+        head = f"{p['name']} is {p['title']}{where} at PSF." if not p["board"] else \
+            f"{p['name']} is on the PSF Board ({p['title']})."
+    bio = re.sub(r"\s+", " ", p["bio"]).strip()
+    if bio:
+        first = re.split(r"(?<=[.!?])\s", bio)
+        short = " ".join(first[:2])
+        head += " " + (short if len(short) <= 320 else short[:317].rsplit(" ", 1)[0] + "…")
+    return head
+
+
+async def _who_is(question: str, lang: str) -> Answer | None:
+    m = _WHO.match(question or "")
+    if not m:
+        return None
+    try:
+        people = await _public_people()
+    except Exception:  # noqa: BLE001 - the people list is a bonus; never break the assistant
+        return None
+    names = [n.strip() for n in re.split(r",|;|&|\band\b|\bet\b|\bna\b", m.group(1), flags=re.I) if n.strip()]
+    found, missing = [], []
+    for n in names[:5]:
+        hits = _match(n, people)
+        (found.append((n, hits)) if hits else missing.append(n))
+    if not found:
+        return None
+    parts, links = [], []
+    for n, hits in found:
+        if len(hits) > 3:
+            parts.append((f"Several people match “{n}”: " if lang != "fr" else f"Plusieurs personnes correspondent à « {n} » : ")
+                         + ", ".join(f"{h['name']} ({h['title']})" for h in hits[:6]) + ".")
+            continue
+        for h in hits:
+            parts.append(_intro(h, lang))
+            links.append({"label": h["name"], "href": f"/leadership/{h['username']}"})
+    for n in missing:
+        parts.append(f"“{n}” is not on PSF's public leadership or staff list." if lang != "fr"
+                     else f"« {n} » ne figure pas sur la liste publique de la PSF.")
+    links.append({"label": "Leadership & staff", "href": "/leadership"})
+    return Answer("\n\n".join(parts), links[:6], 0.92, "people", "people")
 
 
 async def answer(db: AsyncSession, question: str, lang: str = "en") -> Answer:
@@ -276,6 +376,9 @@ async def answer(db: AsyncSession, question: str, lang: str = "en") -> Answer:
         return Answer(_EMAIL_REPLY.get(lang, _EMAIL_REPLY["en"]),
                       [{"label": "Leadership & staff", "href": "/leadership"}, {"label": "Contact PSF", "href": "/contact"}],
                       0.9, "builtin")
+    who = await _who_is(question, lang)
+    if who:
+        return who
     for found in (await _remote(question, lang), await _learned(db, question), await _memory_answer(db, question)):
         if found:
             return found

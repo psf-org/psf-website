@@ -169,3 +169,10 @@ the previous nginx configuration is kept and restored by `off`. `contain` is for
 | Security watch | `sudo psf-watch status` · `report 24h` · `baseline` · `test-alert` |
 | Intern sandboxes / child-site backups | `sudo bash ops/server/sandbox.sh add|remove|list|backup-site` |
 | One real SMS from the laptop | `cd api && .venv/bin/python ../tools/sms_test.py 07xxxxxxxx "test" --live` |
+
+## Step 15 (GUIDE-025)
+| What | Where |
+|---|---|
+| Fresh local start (logs, SMS, test messages, views) | `bash tools/clear_data.sh start` (counts) then `bash tools/clear_data.sh start --apply` |
+| Test SMS from the dashboard (always real, one number) | SMS pages → **Send a test SMS** (`POST /api/v1/admin/sms-status/test`) |
+| Gallery cover | Dashboard → Gallery → photo → **Set as cover** (else the first photo) |

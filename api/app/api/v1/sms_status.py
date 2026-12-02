@@ -22,3 +22,44 @@ async def sms_status(_: Account = Depends(require_privilege("sms_send"))):
                 "nobody receives them.")
     return {"provider": settings.SMS_PROVIDER, "credentials": creds, "live": live,
             "sender": settings.INTOUCH_SMS_SENDER, "note": note}
+
+
+# ---- GUIDE-025: the "PSF test" flow from the dashboard ------------------------------------------------------------
+# Sends ONE real SMS through InTouch to one number, even on the laptop (SMS_PROVIDER=log), exactly like
+# `tools/sms_test.py <number> "<text>" --live`. Campaigns still follow SMS_PROVIDER. Max 5 tests per user per 10 min.
+import time  # noqa: E402
+
+from fastapi import HTTPException  # noqa: E402
+from pydantic import BaseModel, Field  # noqa: E402
+
+from app.modules.notify import sms as sms_mod  # noqa: E402
+from app.modules.notify.phone import normalize_many  # noqa: E402
+
+_TESTS: dict[int, list[float]] = {}
+
+
+class SmsTestIn(BaseModel):
+    phone: str = Field(min_length=9, max_length=20)
+    message: str = Field(default="PSF test", min_length=1, max_length=480)
+
+
+@router.post("/test")
+async def sms_test(body: SmsTestIn, user: Account = Depends(require_privilege("sms_send"))):
+    now = time.monotonic()
+    recent = [t for t in _TESTS.get(user.user_id, []) if now - t < 600]
+    if len(recent) >= 5:
+        raise HTTPException(429, "Five test SMS in 10 minutes: wait a little.")
+    if not (settings.INTOUCH_SMS_USERNAME and settings.INTOUCH_SMS_PASSWORD):
+        raise HTTPException(400, "InTouch username or password missing in api/.env.")
+    valid, _ = normalize_many([body.phone])
+    if len(valid) != 1:
+        raise HTTPException(422, "Not a Rwandan mobile number (07xxxxxxxx).")
+    text = sms_mod.prepare_message(body.message)
+    provider = sms_mod._override or sms_mod.IntouchProvider()
+    raw = await provider.send_raw(valid, text, settings.INTOUCH_SMS_SENDER or "PSF")
+    _TESTS[user.user_id] = recent + [now]
+    ok = raw.get("success") is True
+    status = (raw.get("details") or [{}])[0].get("status") if isinstance(raw.get("details"), list) else None
+    return {"ok": ok, "to": valid[0], "status": status,
+            "message": ("Accepted by InTouch (status Q = queued; it arrives within a minute)." if ok
+                        else f"Not sent: {raw.get('response_message') or raw.get('error') or 'InTouch refused it'}")}

@@ -27,9 +27,14 @@ FALLBACK_TIERS = {
 }
 OFFICIAL_EMAIL_DOMAIN = "@psf.org.rw"
 # GUIDE-024: on the Staff tab only Heads of Clusters and Regional Managers show by default; HR can show or hide anyone
-# (Staff → person → HR record → Public profile). Leaders' own e-mails are never published: the Secretariat's is.
+# (Staff → person → HR record → Public profile).
+# GUIDE-025 e-mail rules:
+#   Board, CEO, Deputy CEO (and the Executive Office) → "contact the Secretariat" (SECRETARIAT_EMAIL), never their own;
+#   Directors and Senior Management                  → no address; visitors use "Request e-mail" (goes to the Inbox);
+#   other staff                                      → office e-mail behind "Show e-mail" (HR can hide it per person).
 DEFAULT_STAFF_SUBGROUPS = {"head_of_clusters", "regional_managers"}
-SECRETARIAT_EMAIL = "info@psf.org.rw"
+SECRETARIAT_EMAIL = "secretariat@psf.org.rw"
+SECRETARIAT_TIERS = {"ceo", "deputy", "executive"}
 
 
 def _meta(acc: Account) -> dict:
@@ -66,10 +71,10 @@ def _person(acc: Account, pos: Position | None, dept: Department | None) -> dict
         "socials": {
             "linkedin": socials.get("linkedin") or meta.get("linkedin"),
             "twitter": socials.get("twitter") or meta.get("twitter"),
-            # GUIDE-024: an office e-mail is published only when HR ticked "Show e-mail on the website".
+            # GUIDE-025: staff e-mail shown on click unless HR ticked "Hide the e-mail" (leaders: removed below).
             "office_email": (socials.get("office_email")
                              or (acc.email if str(acc.email or "").lower().endswith(OFFICIAL_EMAIL_DOMAIN) else None))
-            if meta.get("show_email_public") else None,
+            if not meta.get("hide_email_public") else None,
         },
         "allow_email_request": meta.get("allow_email_request", True) is not False,
         "staff_page": meta.get("public_staff_page") or "auto",           # auto | show | hide
@@ -202,13 +207,16 @@ async def get_leadership(db: AsyncSession) -> dict:
             )
         staff_groups.append({"department": d["department"], "subgroups": subgroups})
 
+    top = board_ids | {p["user_id"] for t in tiers if t["key"] in SECRETARIAT_TIERS for p in t["people"]}
     leaders = board_ids | {p["user_id"] for t in tiers for p in t["people"]}
     for p in people:
         p.pop("_join", None)
         p["is_leader"] = p["user_id"] in leaders
-        p["contact_email"] = SECRETARIAT_EMAIL if p["is_leader"] else None
+        p["contact_email"] = SECRETARIAT_EMAIL if p["user_id"] in top else None
         if p["is_leader"]:
-            p["socials"]["office_email"] = None          # leaders: the Secretariat answers, never a personal box
+            p["socials"]["office_email"] = None          # leaders: never a personal box on the website
+        p["email_mode"] = ("secretariat" if p["contact_email"] else "show" if p["socials"]["office_email"]
+                           else "request" if p["allow_email_request"] else "none")
     return {
         "board": board,
         "management": {"tiers": tiers, "rows": mgmt_rows, "extra": extra_mgmt, "filled": filled},
