@@ -23,6 +23,20 @@ function Fact({ icon, label, children, urgent }) {
 }
 
 function Registration({ m, slug, token }) {
+  // GUIDE-024: the PSF form (built from the mission's own questions) is used unless HR chose a Google Form.
+  if (m.form_mode === "google" && m.google_form_url && m.status === "open") {
+    const embed = m.google_form_url.includes("docs.google.com/forms/")
+      ? `${m.google_form_url.split("?")[0].replace(/\/(viewform|edit)$/, "")}/viewform?embedded=true` : null;
+    return (
+      <div className="tm-gform">
+        <a className="tm-cta" href={m.google_form_url} target="_blank" rel="noopener noreferrer">
+          Open the application form <Icon name="arrowUpRight" size={18} />
+        </a>
+        {embed && <iframe className="tm-gform__frame" src={embed} title={`Application: ${m.title_en}`} loading="lazy" />}
+      </div>
+    );
+  }
+  if (m.accepts_registrations) return <TradeMissionRegisterForm slug={slug} token={token} missionTitle={m.title_en} fields={m.form_fields} startOpen />;
   if (m.registration_url && m.status === "open") {
     return (
       <a className="tm-cta" href={m.registration_url} target="_blank" rel="noopener noreferrer">
@@ -30,7 +44,6 @@ function Registration({ m, slug, token }) {
       </a>
     );
   }
-  if (m.accepts_registrations) return <TradeMissionRegisterForm slug={slug} token={token} missionTitle={m.title_en} fields={m.form_fields} startOpen />;
   const reason = m.status === "open" ? "The registration deadline has passed." : `This mission is ${m.status}.`;
   return <p className="tm-closed">{reason} For questions, email secretariat@psf.org.rw.</p>;
 }

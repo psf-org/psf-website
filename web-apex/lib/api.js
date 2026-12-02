@@ -188,6 +188,8 @@ export const api = {
       tags: ["newsletters", `newsletter-${slug}`],
     }),
 
+  requestStaffEmail: (username, payload) =>
+    apiFetch(`/api/v1/public/leadership-contact/${encodeURIComponent(username)}`, { method: "POST", body: payload }),
   aiSuggest: (q) =>
     apiFetch(`/api/v1/public/ai/suggest?q=${encodeURIComponent(q)}`, { cache: "no-store", timeout: 4000 }),
 

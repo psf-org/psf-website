@@ -108,3 +108,8 @@
 .fabric-button--ghost { background: var(--surface); color: var(--text-2); border-color: var(--border-strong); }
 .fabric-button--ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
 :root[data-theme="dark"] .psf-md-editor__tab--active { background: var(--brand-soft); color: var(--text); border-color: var(--brand); }
+
+/* HR record → Public website (GUIDE-024) */
+.hr-public { border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px 12px; display: grid; gap: 8px; margin: 4px 0; }
+.hr-public legend { font-weight: 700; font-size: 13px; padding: 0 6px; color: var(--text); }
+.hr-public small { color: var(--text-3); font-weight: 400; }

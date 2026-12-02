@@ -14,7 +14,7 @@ function slugify(s) {
 
 const START = {
   slug: "", event_type: "exhibition", series: "", subtitle_en: "", subtitle_fr: "", subtitle_rw: "", organisers: "",
-  date_tbc: false, starts_at: "", ends_at: "", location_name: "", location_address: "", contact_email: "",
+  date_tbc: false, starts_at: "", ends_at: "", location_name: "", location_address: "", contact_email: "", contact_phone: "",
   registration_url: "", is_featured: false, is_publicly_visible: true,
 };
 
@@ -128,6 +128,10 @@ export default function NewEventPage() {
             <div className="psf-profile__field">
               <label className="fabric-label" htmlFor="ev-mail">Contact e-mail</label>
               <input id="ev-mail" type="email" className="fabric-input" value={form.contact_email} placeholder="events@psf.org.rw" onChange={(e) => set("contact_email", e.target.value)} />
+            </div>
+            <div className="psf-profile__field">
+              <label className="fabric-label" htmlFor="ev-phone">Contact phone</label>
+              <input id="ev-phone" type="tel" maxLength={40} className="fabric-input" value={form.contact_phone} placeholder="+250 7xx xxx xxx" onChange={(e) => set("contact_phone", e.target.value)} />
             </div>
           </div>
           <div style={{ display: "grid", gap: 10, marginTop: "var(--fabric-space-3)" }}>

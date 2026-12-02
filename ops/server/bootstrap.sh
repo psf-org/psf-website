@@ -2,15 +2,16 @@
 # One script for a clean Ubuntu 24.04 server (the reinstalled psf-prod). It does Step 8 §6 for you, in order,
 # and can be run again at any time: every step checks what is already done and skips it.
 #
-#   [LAPTOP]    scp -P 2223 ops/server/bootstrap.sh psfadmin@<server>:~/
-#   [VM-admin]  sudo bash ~/bootstrap.sh all ~/psf-data-<date>.tgz   # system → db → key → code → env → data → start → web
+#   [LAPTOP]    scp ops/server/bootstrap.sh ops/server/harden.sh psf-base:~/
+#   [VM-admin]  sudo bash ~/bootstrap.sh all ~/psf-data-<date>.tgz   # preflight → harden → system → db → key → code → env
+#                                                                     #   → data → start → web
 #               sudo bash ~/bootstrap.sh data ~/psf-data-<date>.tgz   # (data again later, any time after "env")
 #               sudo bash ~/bootstrap.sh certs             # real certificates, once DNS points at this server
 #               sudo bash ~/bootstrap.sh timers            # backups + auto-deploy of main every 3 minutes
 #               sudo bash ~/bootstrap.sh ai                # optional: private PSF AI (Ollama, this server only, no internet)
 #               sudo bash ~/bootstrap.sh check             # what is done / missing, in one table
 #               sudo bash ~/bootstrap.sh preflight         # is this a CLEAN server? (also run first by "all" and "data")
-#   One step only: sudo bash ~/bootstrap.sh <preflight|system|db|key|code|env|data|start|web|certs|timers|ai|check>
+#   One step only: sudo bash ~/bootstrap.sh <preflight|harden|system|db|key|code|env|data|start|web|certs|timers|ai|check>
 #
 # After "code", the script also exists in the repository: sudo bash /opt/apps/psf-site/ops/server/bootstrap.sh check
 # Secrets: database passwords are generated here and kept in /root/psf-bootstrap/secrets.env (root only);
@@ -22,7 +23,7 @@ APP_DIR=${APP_DIR:-/opt/apps/psf-site}
 REPO=${REPO:-git@github.com:psf-org/psf-website.git}
 REF=${REF:-main}
 EMAIL=${CERT_EMAIL:-gadi@psf.org.rw}
-DOMAINS=(psf.org.rw www.psf.org.rw accounts.psf.org.rw)
+DOMAINS=(psf.org.rw www.psf.org.rw accounts.psf.org.rw booking.psf.org.rw ai.psf.org.rw members.psf.org.rw)
 BOOT=/root/psf-bootstrap; SECRETS=$BOOT/secrets.env
 PNPM="npx -y pnpm@9.15.4"
 G=$'\033[1;32m'; R=$'\033[1;31m'; Y=$'\033[1;33m'; N=$'\033[0m'
@@ -68,6 +69,14 @@ step_preflight(){
   echo "  ${G}clean${N}: no hidden start-up programs, no miner-like processes, no old application"
 }
 
+step_harden(){
+  local h
+  for h in "$(dirname "$(readlink -f "$0")")/harden.sh" "$APP_DIR/ops/server/harden.sh"; do
+    [ -f "$h" ] && { bash "$h"; return; }
+  done
+  die "harden.sh not found: copy it next to bootstrap.sh (scp ops/server/harden.sh psf-base:~/)"
+}
+
 step_system(){
   say "1/7 system: packages, Node 22, pm2, psfuser, folders, firewall"
   export DEBIAN_FRONTEND=noninteractive
@@ -83,11 +92,16 @@ step_system(){
   id "$APP_USER" >/dev/null 2>&1 || adduser --disabled-password --gecos "" "$APP_USER"
   install -d -o "$APP_USER" -g "$APP_USER" /opt/apps /var/lib/psf /var/lib/psf/maint /var/backups/psf
   install -d -m 755 /var/www/letsencrypt /var/www/psf-landing
+  if [ -f /etc/ssh/sshd_config.d/00-psf-hardening.conf ]; then
+    ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; ufw deny 11434/tcp >/dev/null
+    echo "firewall: set by harden.sh (SSH from private networks only, 80, 443)"
+  else
   local ports p; ports=$(ssh_ports | tr '\n' ' ')
   [ -n "$ports" ] || die "cannot see which port SSH uses: firewall NOT switched on (so you are not locked out). Check: ss -tlnp | grep ssh"
   for p in $ports; do ufw allow "$p/tcp" >/dev/null; done
   ufw allow 'Nginx Full' >/dev/null; ufw deny 11434/tcp >/dev/null; ufw --force enable >/dev/null
   echo "firewall: SSH ${ports% }, 80, 443 open; everything else closed (AI port 11434 closed to the network)"
+  fi
   systemctl enable --now postgresql nginx >/dev/null
   echo "node $(node -v), pm2 $(pm2 -v 2>/dev/null | tail -1), python $(python3.12 -V | cut -d' ' -f2), PostgreSQL $(psql -V | awk '{print $3}')"
 }
@@ -283,8 +297,17 @@ step_timers(){
   [ -d "$APP_DIR/ops/systemd" ] || die "$APP_DIR has no ops/systemd: the new code is not here. Run: sudo bash $0 code   (on the NEW server)"
   cp "$APP_DIR"/ops/systemd/psf-backup.* "$APP_DIR"/ops/systemd/psf-autodeploy.* "$APP_DIR"/ops/systemd/psf-ai-refresh.* /etc/systemd/system/
   [ -f /etc/psf-backup.env ] || install -m 600 "$APP_DIR/ops/backup/psf-backup.env.example" /etc/psf-backup.env
+  install -m 755 "$APP_DIR/ops/security/psf_watch.py" /usr/local/sbin/psf-watch
+  cp "$APP_DIR"/ops/systemd/psf-watch*.service "$APP_DIR"/ops/systemd/psf-watch*.timer /etc/systemd/system/
+  if [ ! -f /etc/psf-watch.env ]; then
+    install -m 600 /dev/null /etc/psf-watch.env
+    { echo "# psf-watch alerts (root only). Phones comma-separated, e.g. 0788xxxxxx,0784xxxxxx"
+      echo "ALERT_PHONES="
+      grep -E '^INTOUCH_SMS_(USERNAME|PASSWORD|SENDER|API_URL)=' "$APP_DIR/api/.env" 2>/dev/null || true; } >> /etc/psf-watch.env
+  fi
   systemctl daemon-reload
-  systemctl enable --now psf-backup.timer psf-autodeploy.timer psf-ai-refresh.timer >/dev/null
+  systemctl enable --now psf-backup.timer psf-autodeploy.timer psf-ai-refresh.timer psf-watch.timer psf-watch-daily.timer >/dev/null
+  /usr/local/sbin/psf-watch baseline >/dev/null && echo "psf-watch: baseline taken; set ALERT_PHONES in /etc/psf-watch.env, then: sudo psf-watch test-alert"
   systemctl list-timers 'psf-*' --no-pager
 }
 
@@ -363,8 +386,8 @@ cmd=${1:-check}; shift || true
 case "$cmd" in
   system) step_system ;; db) step_db ;; key) step_key ;; code) step_code ;; env) step_env ;;
   data) step_preflight; step_data "${1:-}" ;; start) step_start ;; web) step_web ;; certs) step_certs ;; timers) step_timers ;;
-  check) step_check ;; ai) step_ai ;; preflight) step_preflight ;;
-  all) step_preflight; step_system; step_db; step_key; step_code; step_env
+  check) step_check ;; ai) step_ai ;; preflight) step_preflight ;; harden) step_harden ;;
+  all) step_preflight; step_harden; step_system; step_db; step_key; step_code; step_env
        [ -n "${1:-}" ] && step_data "$1"
        step_start; step_web; step_check
        echo; echo "Next: after DNS points here: sudo bash $0 certs  ·  then: sudo bash $0 timers" ;;

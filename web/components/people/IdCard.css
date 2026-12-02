@@ -58,12 +58,11 @@
 .idc-signbox__preview img { max-width: 140px; max-height: 48px; object-fit: contain; }
 .idc-signbox__preview em { font-size: 12px; color: var(--muted, #6a7b71); }
 
-/* Leadership cards: black frame + gold line (GUIDE-022). Printed edge to edge, the frame is the card's border. */
-.idc--leader { box-shadow: inset 0 0 0 1.1mm #111111, inset 0 0 0 1.45mm #c9a227, 0 0.6mm 2.4mm rgba(0, 0, 0, 0.18); }
+/* Leadership cards (GUIDE-024): black only where the green band is on a normal card (the top band on the front, the
+   top band on the back) plus a thin gold line and a black ring around the photo. No black frame: the printed card stays
+   clean edge to edge. */
 .idc--leader .idc__top { background: #111111; }
 .idc--leader .idc__stripe { background: linear-gradient(90deg, #c9a227 0 62%, var(--accent) 62% 100%); }
-.idc--leader .idc__photo { box-shadow: 0 0 0 0.45mm #111111, 0 0 0 0.8mm #c9a227; }
-.idc--leader .idc__pos { color: #111111; font-weight: 800; }
-.idc--leader .idc__band-sm { background: #111111; }
-.idc--leader .idc__bottom { border-top-color: #c9a227; }
-@media print { .idc--leader { box-shadow: inset 0 0 0 1.1mm #111111, inset 0 0 0 1.45mm #c9a227 !important; } }
+.idc--leader .idc__photo { box-shadow: 0 0 0 0.35mm #111111; }
+.idc--leader.idc--back .idc__band-sm:not(.idc__band-sm--bottom) { background: #111111; }
+.idc--leader.idc--back .idc__band-sm:not(.idc__band-sm--bottom)::after { background: #c9a227; }

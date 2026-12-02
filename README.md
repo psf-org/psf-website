@@ -159,3 +159,13 @@ the previous nginx configuration is kept and restored by `off`. `contain` is for
 | Private PSF AI (Ollama, local only, no internet for the model) | `sudo bash bootstrap.sh ai` |
 | Open dashboard pages to staff one by one | Dashboard → Security & system → **Menu rollout** (super admin) |
 | Disarm the hidden start-up program on the OLD server (evidence kept) | `sudo bash ~/maintenance-now.sh contain` |
+
+## Step 14 tools (server rebuild)
+
+| Task | Command |
+|---|---|
+| Full backup of the old server (read-only) | `sudo bash ~/backup-old-server.sh` then on the laptop `bash tools/pull_old_backup.sh` |
+| Harden a fresh server | `sudo bash ~/harden.sh` (also part of `bootstrap.sh all`) · check: `sudo bash harden.sh check` |
+| Security watch | `sudo psf-watch status` · `report 24h` · `baseline` · `test-alert` |
+| Intern sandboxes / child-site backups | `sudo bash ops/server/sandbox.sh add|remove|list|backup-site` |
+| One real SMS from the laptop | `cd api && .venv/bin/python ../tools/sms_test.py 07xxxxxxxx "test" --live` |

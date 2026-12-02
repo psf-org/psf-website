@@ -1,0 +1,7 @@
+[Unit]
+Description=PSF security watch (checks every 5 minutes; alerts by SMS)
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/psf-watch check --quiet
+SuccessExitStatus=0 1
+Nice=10

@@ -56,16 +56,16 @@
   position: absolute; top: 50%;
   transform: translateY(-50%);
   display: none; align-items: center; justify-content: center;
-  width: 32px; height: 32px;
+  width: 26px; height: 26px;
   border-radius: 50%;
-  background: rgba(0,0,0,0.25);
+  background: rgba(0,0,0,0.22);
   border: none; cursor: pointer;
   transition: background var(--transition);
   z-index: 2;
 }
 .hero__nav:hover { background: rgba(0,0,0,0.45); }
-.hero__nav--prev { left: var(--s-5); }
-.hero__nav--next { right: var(--s-5); }
+.hero__nav--prev { left: 12px; }
+.hero__nav--next { right: 12px; }
 @media (min-width: 1024px) { .hero__nav { display: flex; } }
 
 @media (max-width: 768px) {

@@ -12,9 +12,11 @@ export default function FormEditor({ mission, call, onClose, onSaved }) {
   const [isDefault, setIsDefault] = useState(true);
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState("builtin");          // builtin: our form · google: a Google Form (GUIDE-024)
+  const [gUrl, setGUrl] = useState("");
 
   useEffect(() => {
-    call(`/${mission.mission_id}/form`).then((d) => { setFields(d.fields); setIsDefault(d.is_default); }).catch((e) => setErr(e.message));
+    call(`/${mission.mission_id}/form`).then((d) => { setFields(d.fields); setIsDefault(d.is_default); setMode(d.mode || "builtin"); setGUrl(d.google_url || ""); }).catch((e) => setErr(e.message));
   }, [mission.mission_id, call]);
 
   const upd = (i, patch) => setFields((f) => f.map((x, j) => (j === i ? { ...x, ...patch } : x)));
@@ -24,9 +26,9 @@ export default function FormEditor({ mission, call, onClose, onSaved }) {
   async function save(reset = false) {
     setBusy(true); setErr(null);
     try {
-      const body = { fields: reset ? [] : fields.map(({ builtin, ...f }) => ({ ...f, options: f.options })) };
+      const body = { fields: reset ? [] : fields.map(({ builtin, ...f }) => ({ ...f, options: f.options })), mode, google_url: gUrl.trim() || null };
       const d = await call(`/${mission.mission_id}/form`, { method: "PUT", body: JSON.stringify(body) });
-      setFields(d.fields); setIsDefault(d.is_default); onSaved?.(reset ? "Form reset to the standard one" : "Form saved");
+      setFields(d.fields); setIsDefault(d.is_default); setMode(d.mode); setGUrl(d.google_url || ""); onSaved?.(reset ? "Form reset to the standard one" : "Form saved");
     } catch (e) { setErr(e.message); }
     setBusy(false);
   }
@@ -40,7 +42,22 @@ export default function FormEditor({ mission, call, onClose, onSaved }) {
         </div>
         <p className="psf-page__lead">What visitors fill in on the mission page. {isDefault ? "This is the standard form; change anything and save." : "Custom form."} Answers already received keep their data.</p>
         {err && <div className="psf-auth__alert psf-auth__alert--error" role="alert">{err}</div>}
-        {!fields ? <p className="psf-page__note">Loading…</p> : (
+        <div className="tmf-mode" role="radiogroup" aria-label="Which form visitors use">
+          <button type="button" role="radio" aria-checked={mode === "builtin"} className={mode === "builtin" ? "is-on" : ""} onClick={() => setMode("builtin")}>
+            <b>PSF form</b><small>Questions below, answers here (charts, Excel, Word export)</small>
+          </button>
+          <button type="button" role="radio" aria-checked={mode === "google"} className={mode === "google" ? "is-on" : ""} onClick={() => setMode("google")}>
+            <b>Google Form</b><small>Visitors fill your Google Form; answers stay in Google</small>
+          </button>
+        </div>
+        {mode === "google" && (
+          <label className="tmf-gurl">
+            <span>Google Form link</span>
+            <input className="fabric-input" type="url" value={gUrl} placeholder="https://docs.google.com/forms/d/e/…/viewform  or  https://forms.gle/…" onChange={(e) => setGUrl(e.target.value)} />
+            <small>In Google Forms: Send → link icon → copy. The PSF questions below are kept for later, in case you switch back.</small>
+          </label>
+        )}
+        {!fields ? <p className="psf-page__note">Loading…</p> : mode === "google" ? null : (
           <div className="tmf">
             {fields.map((f, i) => (
               <div key={`${f.key}-${i}`} className={`tmf__row${f.enabled ? "" : " is-off"}`}>

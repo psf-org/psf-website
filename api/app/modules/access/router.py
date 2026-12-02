@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy import text
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -61,16 +62,17 @@ async def my_menu(user: CurrentUser, db: AsyncSession = Depends(get_accounts_db)
 
 
 class RolloutIn(BaseModel):
-    is_open: bool
-    testers: list[str] = Field(default_factory=list, max_length=30)
-    note: str | None = Field(None, max_length=300)
+    who: str = Field(pattern="^(everyone|hidden|departments)$")
+    departments: list[str] = Field(default_factory=list, max_length=60)
 
 
 @admin.get("/rollout")
 async def rollout(user: CurrentUser, db: AsyncSession = Depends(get_accounts_db)):
     if user.role_code != svc.SUPER_ADMIN:
         svc._fail(403, "Only a super admin can open or close dashboard pages")
-    return {"items": await svc.rollout_list(db)}
+    deps = (await db.execute(text(
+        "SELECT department_code AS code, department_name AS name FROM departments ORDER BY department_name"))).mappings().all()
+    return {"items": await svc.rollout_list(db), "departments": [dict(d) for d in deps]}
 
 
 @admin.put("/rollout/{menu_key}")

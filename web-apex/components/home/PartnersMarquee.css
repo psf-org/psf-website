@@ -15,7 +15,7 @@ align-items: center;
 gap: 8px;
 max-width: var(--container-wide, 1200px);
 margin: 0 auto;
-padding: 0 48px; /* room for the arrows */
+padding: 0 32px; /* room for the (smaller) arrows */
 }
 .partners__track {
 display: flex;
@@ -63,8 +63,8 @@ z-index: 2;
 display: inline-flex;
 align-items: center;
 justify-content: center;
-width: 30px;
-height: 30px;
+width: 24px;
+height: 24px;
 border-radius: 50%;
 border: 1px solid var(--psf-green-200, #a7f3d0);
 background: #fff;
@@ -81,6 +81,6 @@ transform: scale(1.06);
 .partners__nav--prev { left: 0; }
 .partners__nav--next { right: 0; }
 @media (max-width: 640px) {
-.partners__viewport { padding: 0 40px; }
+.partners__viewport { padding: 0 28px; }
 .partner-tile { height: 80px; min-width: 150px; }
 }

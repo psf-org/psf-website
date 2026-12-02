@@ -157,6 +157,8 @@ class PublicTradeMissionDetail(PublicTradeMissionSummary):
     accepts_registrations: bool = False
     is_private: bool = False
     form_fields: list[dict] = []
+    form_mode: str = "builtin"          # builtin | google
+    google_form_url: str | None = None
 
 
 class RegisterInterestRequest(BaseModel):

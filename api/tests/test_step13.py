@@ -19,31 +19,36 @@ async def _menu_keys(client, h):
     return {i["key"] for g in d["groups"] for i in g["items"]}, set(d["preview"])
 
 
-async def test_super_admin_opens_and_closes_pages(client, users):
+async def test_super_admin_shows_hides_by_department(client, users):
     admin, staff = H(await login(client, "admin")), H(await login(client, "staff"))
     key = "work.reports"     # a page every staff member has
+    async with AccountsSession() as s:
+        dept = (await s.execute(text("SELECT department_code FROM accounts WHERE username = 'pytest.staff'"))).scalar()
+        other = (await s.execute(text("SELECT department_code FROM departments WHERE department_code IS DISTINCT FROM :d LIMIT 1"),
+                                 {"d": dept})).scalar()
     try:
         assert (await client.get("/api/v1/admin/access/rollout", headers=staff)).status_code == 403
-        assert (await client.put(f"/api/v1/admin/access/rollout/{key}", headers=staff, json={"is_open": False})).status_code == 403
-        lst = (await client.get("/api/v1/admin/access/rollout", headers=admin)).json()["items"]
-        assert any(i["key"] == key and i["is_open"] for i in lst)
-        assert not any(i["key"] == "system.rollout" for i in lst)
-        assert key in (await _menu_keys(client, staff))[0]
+        assert (await client.put(f"/api/v1/admin/access/rollout/{key}", headers=staff, json={"who": "hidden"})).status_code == 403
+        d = (await client.get("/api/v1/admin/access/rollout", headers=admin)).json()
+        assert d["departments"] and any(i["key"] == key and i["who"] == "everyone" for i in d["items"])
+        assert not any(i["key"] == "system.rollout" for i in d["items"])
 
-        r = await client.put(f"/api/v1/admin/access/rollout/{key}", headers=admin, json={"is_open": False, "note": "pytest"})
-        assert r.status_code == 200 and r.json()["is_open"] is False, r.text
+        r = await client.put(f"/api/v1/admin/access/rollout/{key}", headers=admin, json={"who": "hidden"})
+        assert r.status_code == 200 and r.json()["who"] == "hidden", r.text
         keys, preview = await _menu_keys(client, staff)
         assert key not in keys and "/dashboard/work/reports" in preview
         assert key in (await _menu_keys(client, admin))[0]          # super admin still sees it
 
-        r = await client.put(f"/api/v1/admin/access/rollout/{key}", headers=admin,
-                             json={"is_open": False, "testers": ["pytest.staff"]})
-        assert r.status_code == 200 and r.json()["testers"] == ["pytest.staff"]
-        assert key in (await _menu_keys(client, staff))[0]          # named tester sees it
-        bad = await client.put(f"/api/v1/admin/access/rollout/{key}", headers=admin, json={"is_open": False, "testers": ["nobody.x"]})
-        assert bad.status_code == 422
-
-        r = await client.put(f"/api/v1/admin/access/rollout/{key}", headers=admin, json={"is_open": True})
+        if other:
+            r = await client.put(f"/api/v1/admin/access/rollout/{key}", headers=admin, json={"who": "departments", "departments": [other]})
+            assert r.status_code == 200 and r.json()["who"] == "departments"
+            assert key not in (await _menu_keys(client, staff))[0]   # not their department
+        if dept:
+            r = await client.put(f"/api/v1/admin/access/rollout/{key}", headers=admin, json={"who": "departments", "departments": [dept]})
+            assert r.status_code == 200 and key in (await _menu_keys(client, staff))[0]
+        assert (await client.put(f"/api/v1/admin/access/rollout/{key}", headers=admin,
+                                 json={"who": "departments", "departments": []})).status_code == 422
+        r = await client.put(f"/api/v1/admin/access/rollout/{key}", headers=admin, json={"who": "everyone"})
         assert r.status_code == 200 and key in (await _menu_keys(client, staff))[0]
     finally:
         async with AccountsSession() as s:

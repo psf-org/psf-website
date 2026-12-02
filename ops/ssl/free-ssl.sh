@@ -17,7 +17,7 @@ MANAGED=${SSL_ROOT:-/etc/ssl/managed}/live
 NGX=${NGX:-/etc/nginx}
 WEBROOT=${WEBROOT:-/var/www/letsencrypt}
 EMAIL=${CERT_EMAIL:-gadi@psf.org.rw}
-NAMES=(psf.org.rw www.psf.org.rw accounts.psf.org.rw)
+NAMES=(psf.org.rw www.psf.org.rw accounts.psf.org.rw booking.psf.org.rw ai.psf.org.rw members.psf.org.rw)
 NGINX_TEST=${NGINX_TEST:-nginx -t}
 NGINX_RELOAD=${NGINX_RELOAD:-systemctl reload nginx}
 G=$'\033[1;32m'; R=$'\033[1;31m'; Y=$'\033[1;33m'; N=$'\033[0m'

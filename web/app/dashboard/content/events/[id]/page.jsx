@@ -70,6 +70,8 @@ export default function EditEventPage() {
         is_all_day: data.is_all_day,
         registration_required: data.registration_required,
         registration_url: data.registration_url || "",
+        contact_email: data.contact_email || "",
+        contact_phone: data.contact_phone || "",
         attendee_capacity: data.attendee_capacity || "",
         is_featured: data.is_featured,
         ai_indexable: data.ai_indexable,
@@ -366,6 +368,21 @@ export default function EditEventPage() {
               </div>
             </div>
           )}
+        </section>
+
+        <section className="psf-profile__section">
+          <h2 className="psf-profile__section-title">Contact for visitors</h2>
+          <div className="psf-profile__grid">
+            <div className="psf-profile__field">
+              <label className="fabric-label" htmlFor="ev-c-mail">Contact e-mail</label>
+              <input id="ev-c-mail" type="email" className="fabric-input" value={form.contact_email} placeholder="expo@psf.org.rw" onChange={(e) => set("contact_email", e.target.value)} />
+            </div>
+            <div className="psf-profile__field">
+              <label className="fabric-label" htmlFor="ev-c-phone">Contact phone</label>
+              <input id="ev-c-phone" type="tel" maxLength={40} className="fabric-input" value={form.contact_phone} placeholder="+250 7xx xxx xxx" onChange={(e) => set("contact_phone", e.target.value)} />
+            </div>
+          </div>
+          <p className="psf-page__note">Shown on the exhibition card and page.</p>
         </section>
 
         <section className="psf-profile__section">

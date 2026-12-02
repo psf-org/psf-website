@@ -101,7 +101,8 @@ export function HrRecordPanel({ userId }) {
   useEffect(() => {
     if (st.data) setF({ employment_type: st.data.employment_type || "", contract_end_date: st.data.contract_end_date || "", work_location: st.data.work_location || "",
       work_province: st.data.work_province || "", work_district: st.data.work_district || "", reports_to_user_id: st.data.reports_to_user_id, reports_to_name: st.data.reports_to_name,
-      join_date: st.data.join_date || "", show_in_senior_management: st.data.show_in_senior_management });
+      join_date: st.data.join_date || "", show_in_senior_management: st.data.show_in_senior_management,
+      public_staff_page: st.data.public_staff_page || "auto", show_email_public: !!st.data.show_email_public, allow_email_request: st.data.allow_email_request !== false });
   }, [st.data]);
   if (!f) return null;
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -109,7 +110,8 @@ export function HrRecordPanel({ userId }) {
     setMsg({ ok: "", err: "" });
     const body = { employment_type: f.employment_type || null, contract_end_date: f.contract_end_date || null, work_location: f.work_location || null,
       work_province: f.work_province || null, work_district: f.work_district || null, reports_to_user_id: f.reports_to_user_id || null,
-      join_date: f.join_date || null, show_in_senior_management: f.show_in_senior_management };
+      join_date: f.join_date || null, show_in_senior_management: f.show_in_senior_management,
+      public_staff_page: f.public_staff_page, show_email_public: f.show_email_public, allow_email_request: f.allow_email_request };
     try {
       await api(`/api/v1/people/${userId}/hr`, { method: "PUT", body });
       setMsg({ ok: "HR record saved.", err: "" });
@@ -127,6 +129,18 @@ export function HrRecordPanel({ userId }) {
           <label className="ui-field">Joined PSF <small>also updates the first timeline row</small><input type="date" max={new Date().toISOString().slice(0, 10)} value={f.join_date} onChange={set("join_date")} /></label>
         </div>
         <label className="ui-check"><input type="checkbox" checked={f.show_in_senior_management} onChange={(e) => setF({ ...f, show_in_senior_management: e.target.checked })} />Show on the Senior Management page</label>
+        <fieldset className="hr-public">
+          <legend>Public website</legend>
+          <label className="ui-field">On the Staff members page
+            <select value={f.public_staff_page} onChange={set("public_staff_page")}>
+              <option value="auto">Automatic (shown only if Head of Clusters or Regional Manager)</option>
+              <option value="show">Show</option>
+              <option value="hide">Hide</option>
+            </select>
+          </label>
+          <label className="ui-check"><input type="checkbox" checked={f.show_email_public} onChange={(e) => setF({ ...f, show_email_public: e.target.checked })} />Show the office e-mail on the profile <small>(never for Board and Management: they show the Secretariat e-mail)</small></label>
+          <label className="ui-check"><input type="checkbox" checked={f.allow_email_request} onChange={(e) => setF({ ...f, allow_email_request: e.target.checked })} />Visitors may ask for the e-mail (request goes to the Inbox)</label>
+        </fieldset>
         <div className="ui-row">
           <label className="ui-field">Work location<input value={f.work_location} onChange={set("work_location")} placeholder="HQ Gikondo, Musanze office…" /></label>
           <label className="ui-field">Province<select value={f.work_province} onChange={set("work_province")}><option value="">Not set</option>{PROVINCES.map((p) => <option key={p}>{p}</option>)}</select></label>

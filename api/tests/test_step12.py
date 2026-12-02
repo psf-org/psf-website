@@ -150,6 +150,17 @@ async def test_trade_mission_custom_form_exports_and_summary(client, users):
         async with ApexSession() as s:
             n = (await s.execute(sql("SELECT count(*) FROM inbox_messages WHERE subject = 'Trade mission application: Pytest Form Mission'"))).scalar_one()
         assert n == 1
+        # GUIDE-024: PSF form by default; a Google Form only when chosen, with a real Google link
+        assert pub["form_mode"] == "builtin" and pub["google_form_url"] is None
+        bad = await client.put(f"/api/v1/content/trade-missions/{mid}/form", headers=h, json={"fields": fields, "mode": "google", "google_url": "https://evil.example/form"})
+        assert bad.status_code == 422
+        g = await client.put(f"/api/v1/content/trade-missions/{mid}/form", headers=h,
+                             json={"fields": fields, "mode": "google", "google_url": "https://forms.gle/AbC123xyz"})
+        assert g.status_code == 200 and g.json()["mode"] == "google"
+        pub = (await client.get("/api/v1/public/trade-missions/pytest-form-mission")).json()
+        assert pub["form_mode"] == "google" and pub["google_form_url"] == "https://forms.gle/AbC123xyz"
+        back = await client.put(f"/api/v1/content/trade-missions/{mid}/form", headers=h, json={"fields": fields, "mode": "builtin"})
+        assert back.json()["mode"] == "builtin" and any(x["key"] == "visa" for x in back.json()["fields"])
     finally:
         async with ApexSession() as s:
             await s.execute(sql("DELETE FROM trade_missions WHERE slug='pytest-form-mission'"))

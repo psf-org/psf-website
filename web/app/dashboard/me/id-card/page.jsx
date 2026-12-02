@@ -6,14 +6,14 @@ import { fmtDate } from "@/lib/api";
 import { Alert, Loading, useLoad } from "@/components/ui/kit";
 import Icon from "@/components/ui/Icon";
 import { CardBack, CardFront } from "@/components/people/IdCard";
-import CardSheet, { PrintModeSwitch } from "@/components/people/CardSheet";
+import CardSheet, { PrintModeSwitch, printCards } from "@/components/people/CardSheet";
 import "../../hr/cards/print/print.css";
 import "./id-card.css";
 
 export default function MyEmployeeCard() {
   const st = useLoad("/api/v1/me/employment-card");
   const [side, setSide] = useState("front");
-  const [printMode, setPrintMode] = useState("a4");
+  const [printMode, setPrintMode] = useState("cr80");
   const stage = useRef(null);
 
   function present() {
@@ -47,7 +47,7 @@ export default function MyEmployeeCard() {
                 <button type="button" className={side === "front" ? "is-on" : ""} aria-pressed={side === "front"} onClick={() => setSide("front")}>Front</button>
                 <button type="button" className={side === "back" ? "is-on" : ""} aria-pressed={side === "back"} onClick={() => setSide("back")}>Back</button>
                 <button type="button" onClick={present}><Icon name="external" size={15} /> Full screen</button>
-                <button type="button" onClick={() => window.print()}><Icon name="printer" size={15} /> Print</button>
+                <button type="button" onClick={() => printCards([c])}><Icon name="printer" size={15} /> Print / PDF</button>
               </div>
               <div className="myid__stage" ref={stage} onClick={() => setSide((s) => (s === "front" ? "back" : "front"))} title="Tap to turn the card">
                 <div className={`myid__card myid__card--${side}`}>

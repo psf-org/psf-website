@@ -256,8 +256,26 @@ async def _local_llm(question: str, lang: str, context: list[str]) -> Answer | N
     return Answer(txt, [], 0.6, "local-ai")
 
 
+_EMAIL_ASK = re.compile(r"\b(e-?mail|email address|adresse (e-?mail|électronique)|courriel|imeyili)\b", re.I)
+_EMAIL_REPLY = {
+    "en": ("PSF does not publish staff e-mail addresses, to protect them from spam. Open the person's profile under "
+           "Leadership and press \u201cRequest e-mail\u201d: say who you are and why. Depending on your reason, the e-mail "
+           "is shared with you or the PSF Secretariat answers you. For Board and Management, write to the Secretariat: "
+           "info@psf.org.rw."),
+    "fr": ("La PSF ne publie pas les adresses e-mail du personnel, pour les protéger du spam. Ouvrez le profil de la "
+           "personne (Leadership) et cliquez sur \u00ab Request e-mail \u00bb en indiquant qui vous êtes et pourquoi. Selon "
+           "votre motif, l'adresse vous sera communiquée ou le Secrétariat vous répondra. Pour le Conseil et la Direction : "
+           "info@psf.org.rw."),
+}
+
+
 async def answer(db: AsyncSession, question: str, lang: str = "en") -> Answer:
     lang = lang if lang in ("en", "fr", "rw") else "en"
+    if _EMAIL_ASK.search(question or "") and not re.search(r"\b(psf|secretariat|info|general|office)\b", question or "", re.I):
+        # GUIDE-024: someone's e-mail → explain the request route, never reveal an address
+        return Answer(_EMAIL_REPLY.get(lang, _EMAIL_REPLY["en"]),
+                      [{"label": "Leadership & staff", "href": "/leadership"}, {"label": "Contact PSF", "href": "/contact"}],
+                      0.9, "builtin")
     for found in (await _remote(question, lang), await _learned(db, question), await _memory_answer(db, question)):
         if found:
             return found

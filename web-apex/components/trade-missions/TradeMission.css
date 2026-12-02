@@ -66,3 +66,7 @@
 .tm-form__tick { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--psf-green-700, #047857); color: #fff; font-size: 24px; }
 @media (max-width: 520px) { .tm-form__grid { grid-template-columns: 1fr; } }
 .tm-detail__aside .tm-form__grid { grid-template-columns: 1fr; }
+
+/* Google Form option (GUIDE-024) */
+.tm-gform { display: grid; gap: 12px; }
+.tm-gform__frame { width: 100%; min-height: 820px; border: 1px solid var(--psf-ink-100, #e2e8f0); border-radius: 14px; background: #fff; }

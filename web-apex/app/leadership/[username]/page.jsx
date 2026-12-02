@@ -18,7 +18,7 @@ import Section from "@/components/common/Section";
 import Container from "@/components/common/Container";
 import Icon from "@/components/common/Icon";
 import { resolveMediaUrl } from "@/lib/media";
-import { RevealEmail, Journey } from "@/components/leadership/ProfileReveal";
+import { RevealEmail, RequestEmail, Journey } from "@/components/leadership/ProfileReveal";
 import "./Profile.css";
 export async function generateMetadata({ params }) {
 const { username } = await params;
@@ -95,9 +95,12 @@ className="prof__social"
 <Icon name="twitter" size={18} /> Twitter / X
 </a>
 )}
-{s.office_email && (
+{p.contact_email ? (
+<RevealEmail label="Contact the PSF Secretariat" encoded={Buffer.from(String(p.contact_email).split("").reverse().join("")).toString("base64")} />
+) : s.office_email ? (
 <RevealEmail encoded={Buffer.from(String(s.office_email).split("").reverse().join("")).toString("base64")} />
-)}
+) : null}
+{!p.contact_email && !s.office_email && p.allow_email_request && <RequestEmail username={p.username} name={p.name} />}
 </div>
 </aside>
 {/* Right: name, position, bio, timeline */}

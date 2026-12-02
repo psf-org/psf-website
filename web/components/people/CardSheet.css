@@ -21,13 +21,19 @@
 .idc-a4__who { position: absolute; left: 0; right: 0; bottom: -4.2mm; text-align: center; font-size: 2.2mm; color: #777; }
 .idc-a4__help { margin: auto 0 0; font-size: 2.6mm; color: #777; }
 
-@page cardsheet-a4 { size: A4 portrait; margin: 0; }
-@page cardsheet-cr80 { size: 54mm 85.6mm; margin: 0; }
+/* Printing (GUIDE-024): only the copy in <body> is printed; the page size is set by CardSheet.jsx. */
+.idc-printroot { display: none; }
 @media print {
-  .idc-sheet { display: block; padding: 0; background: none; border-radius: 0; overflow: visible; }
-  .idc-sheet--a4 .idc-a4 { page: cardsheet-a4; box-shadow: none; break-after: page; page-break-after: always; }
-  .idc-sheet--a4 .idc-a4:last-child { break-after: auto; page-break-after: auto; }
-  .idc-sheet--cr80 .idc-sheet__card { display: block; padding: 0; gap: 0; box-shadow: none; border-radius: 0; background: none; }
-  .idc-sheet--cr80 .idc { page: cardsheet-cr80; box-shadow: none; border-radius: 0; break-after: page; page-break-after: always; }
-  .idc-sheet--cr80 .idc-sheet__card:last-child .idc--back { break-after: auto; page-break-after: auto; }
+  html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  body > *:not(.idc-printroot) { display: none !important; }
+  .idc-printroot { display: block !important; }
+  .idc-printroot .idc-sheet { display: block; padding: 0; margin: 0; background: none; border-radius: 0; overflow: visible; gap: 0; }
+  /* card size: each side exactly one page, edge to edge */
+  .idc-printroot .idc-sheet--cr80 .idc-sheet__card { display: block; padding: 0; margin: 0; gap: 0; box-shadow: none; border-radius: 0; background: none; }
+  .idc-printroot .idc-sheet--cr80 .idc { width: 54mm; height: 85.6mm; margin: 0; border-radius: 0; box-shadow: none;
+    break-after: page; page-break-after: always; break-inside: avoid; }
+  .idc-printroot .idc-sheet--cr80 .idc-sheet__card:last-child .idc--back { break-after: auto; page-break-after: auto; }
+  /* A4 */
+  .idc-printroot .idc-a4 { box-shadow: none; margin: 0; break-after: page; page-break-after: always; }
+  .idc-printroot .idc-a4:last-child { break-after: auto; page-break-after: auto; }
 }
