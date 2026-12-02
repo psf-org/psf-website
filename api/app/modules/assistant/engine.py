@@ -11,8 +11,10 @@ vocabulary (difflib, standard library), and synonyms added ("HQ", "headquarters"
 "Where is PSF HQ?", "Where is PSF located" and "main office of PSF" all reach the same answer. Nothing leaves the
 server unless AI_PROVIDER=remote is chosen."""
 
+import asyncio
 import difflib
 import re
+import time
 import unicodedata
 from dataclasses import dataclass
 
@@ -200,27 +202,58 @@ async def _content(db: AsyncSession, question: str) -> tuple[Answer | None, list
     return Answer(text_, links, 0.55, "content", top.kind), hits
 
 
-async def _local_llm(question: str, lang: str, context: list[str]) -> Answer | None:
-    """A small model on PSF's own server (Ollama). Only used when AI_PROVIDER=ollama; answers only from context."""
-    if settings.AI_PROVIDER != "ollama" or not context:
-        return None
+_LLM_LOCK = asyncio.Semaphore(1)          # one question at a time on the CPU; others get the fast answer at once
+_LLM_CACHE: dict[tuple[str, str], tuple[float, str]] = {}
+_LLM_PAUSED_UNTIL = 0.0                     # after a timeout or error, skip the model for a while
+_LOCAL_HOSTS = ("127.0.0.1", "localhost", "[::1]")
+
+
+def _llm_base() -> str | None:
+    """The model must run on THIS server: a non-local address is refused, so no question can leave PSF."""
     base = (settings.AI_ENGINE_URL or "http://127.0.0.1:11434").rstrip("/")
+    host = base.split("://", 1)[-1].split("/", 1)[0].rsplit(":", 1)[0]
+    return base if host in _LOCAL_HOSTS else None
+
+
+async def _local_llm(question: str, lang: str, context: list[str]) -> Answer | None:
+    """A small model on PSF's own server (Ollama). Only used when AI_PROVIDER=ollama; answers only from context.
+    Never slows the site: busy → skipped, slow → cut at AI_LLM_TIMEOUT seconds, failing → paused 2 minutes,
+    same question again → answered from a 6-hour cache."""
+    global _LLM_PAUSED_UNTIL
+    base = _llm_base()
+    if settings.AI_PROVIDER != "ollama" or not context or base is None:
+        return None
+    key = (lang, " ".join(sorted(tokens(question))) or norm(question))
+    hit = _LLM_CACHE.get(key)
+    if hit and time.monotonic() - hit[0] < 6 * 3600:
+        return Answer(hit[1], [], 0.6, "local-ai")
+    if time.monotonic() < _LLM_PAUSED_UNTIL or _LLM_LOCK.locked():
+        return None
     language = {"en": "English", "fr": "French", "rw": "Kinyarwanda"}[lang]
     system = ("You are the website assistant of the Private Sector Federation (PSF) Rwanda. Answer in " + language +
-              ", in at most 4 short sentences, ONLY with facts from the context below. If the context does not contain"
+              ", in at most 3 short sentences, ONLY with facts from the context below. If the context does not contain"
               " the answer, say you are not sure and suggest contacting PSF (toll-free 2233). Never invent dates, fees,"
-              " names or links.\n\nContext:\n" + "\n---\n".join(context)[:6000])
-    try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(25.0), transport=_transport) as c:
-            r = await c.post(f"{base}/api/chat", json={
-                "model": settings.AI_MODEL, "stream": False, "options": {"temperature": 0.2, "num_predict": 220},
-                "messages": [{"role": "system", "content": system}, {"role": "user", "content": question}]})
-        if r.status_code != 200:
+              " names or links.\n\nContext:\n" + "\n---\n".join(context)[:3500])
+    async with _LLM_LOCK:
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(settings.AI_LLM_TIMEOUT), transport=_transport) as c:
+                r = await c.post(f"{base}/api/chat", json={
+                    "model": settings.AI_MODEL, "stream": False, "keep_alive": "30m",
+                    "options": {"temperature": 0.2, "num_predict": 160, "num_ctx": 2048},
+                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": question}]})
+            if r.status_code != 200:
+                _LLM_PAUSED_UNTIL = time.monotonic() + 120
+                return None
+            txt = ((r.json().get("message") or {}).get("content") or "").strip()[:2000]
+        except (httpx.HTTPError, ValueError):
+            _LLM_PAUSED_UNTIL = time.monotonic() + 120
             return None
-        txt = ((r.json().get("message") or {}).get("content") or "").strip()
-        return Answer(txt[:2000], [], 0.6, "local-ai") if txt else None
-    except (httpx.HTTPError, ValueError):
+    if not txt:
         return None
+    if len(_LLM_CACHE) > 500:
+        _LLM_CACHE.clear()
+    _LLM_CACHE[key] = (time.monotonic(), txt)
+    return Answer(txt, [], 0.6, "local-ai")
 
 
 async def answer(db: AsyncSession, question: str, lang: str = "en") -> Answer:

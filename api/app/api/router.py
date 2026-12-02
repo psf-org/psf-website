@@ -36,6 +36,7 @@ from app.api.v1 import (
     reference,
     setup_links,
     sms,
+    sms_status,
     staff,
     tools,
     trade_missions,
@@ -44,6 +45,7 @@ from app.api.v1 import (
 ROUTERS = [
     health.router,
     tools.router,
+    sms_status.router,
     setup_links.admin_router,
     setup_links.public_router,
     auth.router,

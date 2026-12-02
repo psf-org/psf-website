@@ -7,13 +7,15 @@
 #               sudo bash ~/bootstrap.sh data ~/psf-data-<date>.tgz   # (data again later, any time after "env")
 #               sudo bash ~/bootstrap.sh certs             # real certificates, once DNS points at this server
 #               sudo bash ~/bootstrap.sh timers            # backups + auto-deploy of main every 3 minutes
+#               sudo bash ~/bootstrap.sh ai                # optional: private PSF AI (Ollama, this server only, no internet)
 #               sudo bash ~/bootstrap.sh check             # what is done / missing, in one table
-#   One step only: sudo bash ~/bootstrap.sh <system|db|key|code|env|start|web|certs|timers|check>
+#               sudo bash ~/bootstrap.sh preflight         # is this a CLEAN server? (also run first by "all" and "data")
+#   One step only: sudo bash ~/bootstrap.sh <preflight|system|db|key|code|env|data|start|web|certs|timers|ai|check>
 #
 # After "code", the script also exists in the repository: sudo bash /opt/apps/psf-site/ops/server/bootstrap.sh check
 # Secrets: database passwords are generated here and kept in /root/psf-bootstrap/secrets.env (root only);
 # api/.env gets new SECRET_KEY / SIGNING_PEPPER / REVALIDATE_SECRET. Nothing is copied from the old server.
-set -euo pipefail
+set -Eeuo pipefail
 [ "$(id -u)" -eq 0 ] || { echo "run with sudo"; exit 1; }
 APP_USER=psfuser
 APP_DIR=${APP_DIR:-/opt/apps/psf-site}
@@ -28,7 +30,43 @@ say(){ printf '\n%s== %s%s\n' "$G" "$*" "$N"; }
 warn(){ printf '%s%s%s\n' "$Y" "$*" "$N"; }
 die(){ printf '%sERROR: %s%s\n' "$R" "$*" "$N" >&2; exit 1; }
 as_app(){ sudo -u "$APP_USER" -H bash -lc "cd '$APP_DIR' 2>/dev/null || cd ~; $*"; }
+# never stop silently again (GUIDE-023: "all" ended after the packages without a word)
+trap 'printf "%sSTOPPED at line %s: %s (exit %s). Fix it and run the same command again: finished steps are skipped.%s\n" "$R" "$LINENO" "$BASH_COMMAND" "$?" "$N" >&2' ERR
 install -d -m 700 "$BOOT"
+
+ssh_ports(){ # every port sshd really listens on (classic service or Ubuntu 24.04 socket activation)
+  {
+    ss -Htlnp 2>/dev/null | awk '/\("sshd"|\("systemd",pid=1,/ {n=split($4,a,":"); print a[n]}' || true
+    systemctl show ssh.socket -p Listen 2>/dev/null | grep -oE '[0-9]+ \(Stream\)' | cut -d' ' -f1 || true
+    sshd -T 2>/dev/null | awk '/^port /{print $2}' || true
+    cat /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2>/dev/null | awk '/^[[:space:]]*Port[[:space:]]+[0-9]+/{print $2}' || true
+  } | { grep -E '^[0-9]+$' || true; } | sort -un
+}
+
+step_preflight(){
+  say "preflight: is this a clean server?"
+  local bad=0 f
+  flag(){ printf '  %sNOT CLEAN%s  %s\n' "$R" "$N" "$*"; bad=1; }
+  for f in /home/*/.cache/.*/run /root/.cache/.*/run /tmp/.*/run /var/tmp/.*/run; do [ -e "$f" ] && flag "hidden program $f"; done
+  grep -lsE '\.cache/\.[0-9a-f]{6,}|curl[^|]*\|[[:space:]]*(ba)?sh|wget[^|]*\|[[:space:]]*(ba)?sh' /home/*/.bashrc /home/*/.profile /home/*/.bash_profile /root/.bashrc /root/.profile 2>/dev/null \
+    | while read -r f; do printf '  %sNOT CLEAN%s  a shell start-up file runs a hidden program: %s\n' "$R" "$N" "$f"; done
+  grep -qsE '\.cache/\.[0-9a-f]{6,}' /home/*/.bashrc /home/*/.profile /home/*/.bash_profile /root/.bashrc /root/.profile && bad=1
+  ps -eo user=,comm= 2>/dev/null | awk '$2 ~ /^(redis-server|kworkerds|xmrig|kdevtmpfsi|kinsing)$/ && $1 != "redis" {print}' | sort -u \
+    | while read -r u c; do printf '  %sNOT CLEAN%s  process %s running as %s\n' "$R" "$N" "$c" "$u"; done
+  ps -eo user=,comm= 2>/dev/null | awk '$2 ~ /^(redis-server|kworkerds|xmrig|kdevtmpfsi|kinsing)$/ && $1 != "redis"' | grep -q . && bad=1
+  if [ -d "$APP_DIR" ] && [ ! -f "$APP_DIR/ops/server/bootstrap.sh" ]; then
+    flag "$APP_DIR holds the OLD application (no ops/ folder): this is the old server, not a fresh one"
+  fi
+  for f in "$APP_DIR"/*.sql "$APP_DIR"/*.dump "$APP_DIR"/admin_cookies.txt; do [ -e "$f" ] && flag "database copy or cookies left in the app folder: $f"; done
+  if [ "$bad" = 1 ]; then
+    echo
+    echo "${R}This server is not a clean install. Real data and new secrets must not go here.${N}"
+    echo "Ask AOS for a NEW VM (Ubuntu 24.04), keep this one untouched as evidence/rollback, and run bootstrap there."
+    [ -n "${ALLOW_DIRTY:-}" ] && { warn "ALLOW_DIRTY set: continuing anyway (not recommended)"; return 0; }
+    return 1
+  fi
+  echo "  ${G}clean${N}: no hidden start-up programs, no miner-like processes, no old application"
+}
 
 step_system(){
   say "1/7 system: packages, Node 22, pm2, psfuser, folders, firewall"
@@ -45,9 +83,11 @@ step_system(){
   id "$APP_USER" >/dev/null 2>&1 || adduser --disabled-password --gecos "" "$APP_USER"
   install -d -o "$APP_USER" -g "$APP_USER" /opt/apps /var/lib/psf /var/lib/psf/maint /var/backups/psf
   install -d -m 755 /var/www/letsencrypt /var/www/psf-landing
-  local sshp; sshp=$(sshd -T 2>/dev/null | awk '/^port /{print $2; exit}'); sshp=${sshp:-22}
-  ufw allow "$sshp/tcp" >/dev/null; ufw allow 'Nginx Full' >/dev/null; ufw --force enable >/dev/null
-  echo "firewall: SSH $sshp, 80, 443 open; everything else closed"
+  local ports p; ports=$(ssh_ports | tr '\n' ' ')
+  [ -n "$ports" ] || die "cannot see which port SSH uses: firewall NOT switched on (so you are not locked out). Check: ss -tlnp | grep ssh"
+  for p in $ports; do ufw allow "$p/tcp" >/dev/null; done
+  ufw allow 'Nginx Full' >/dev/null; ufw deny 11434/tcp >/dev/null; ufw --force enable >/dev/null
+  echo "firewall: SSH ${ports% }, 80, 443 open; everything else closed (AI port 11434 closed to the network)"
   systemctl enable --now postgresql nginx >/dev/null
   echo "node $(node -v), pm2 $(pm2 -v 2>/dev/null | tail -1), python $(python3.12 -V | cut -d' ' -f2), PostgreSQL $(psql -V | awk '{print $3}')"
 }
@@ -240,11 +280,55 @@ step_certs(){
 
 step_timers(){
   say "timers: nightly backup, AI memory refresh, auto-deploy of main every 3 minutes"
+  [ -d "$APP_DIR/ops/systemd" ] || die "$APP_DIR has no ops/systemd: the new code is not here. Run: sudo bash $0 code   (on the NEW server)"
   cp "$APP_DIR"/ops/systemd/psf-backup.* "$APP_DIR"/ops/systemd/psf-autodeploy.* "$APP_DIR"/ops/systemd/psf-ai-refresh.* /etc/systemd/system/
   [ -f /etc/psf-backup.env ] || install -m 600 "$APP_DIR/ops/backup/psf-backup.env.example" /etc/psf-backup.env
   systemctl daemon-reload
   systemctl enable --now psf-backup.timer psf-autodeploy.timer psf-ai-refresh.timer >/dev/null
   systemctl list-timers 'psf-*' --no-pager
+}
+
+step_ai(){
+  say "ai: private PSF assistant model (Ollama + ${AI_MODEL:-qwen2.5:1.5b}), reachable only from this server"
+  [ -f "$APP_DIR/api/.env" ] || die "run step env first"
+  local model=${AI_MODEL:-qwen2.5:1.5b} od=/etc/systemd/system/ollama.service.d
+  command -v ollama >/dev/null || curl -fsSL https://ollama.com/install.sh | sh
+  install -d "$od"
+  rm -f "$od/20-offline.conf"; systemctl daemon-reload; systemctl restart ollama   # internet only while pulling
+  for _ in $(seq 1 20); do curl -sf 127.0.0.1:11434/api/version >/dev/null && break; sleep 1; done
+  ollama pull "$model"
+  cat > "$od/10-psf.conf" <<'CONF'
+[Service]
+# PSF: listen on this server only, one model and one question at a time, lower priority than the website
+Environment=OLLAMA_HOST=127.0.0.1:11434
+Environment=OLLAMA_NUM_PARALLEL=1
+Environment=OLLAMA_MAX_LOADED_MODELS=1
+Environment=OLLAMA_KEEP_ALIVE=30m
+Nice=10
+CPUWeight=20
+MemoryMax=3G
+CONF
+  cat > "$od/20-offline.conf" <<'CONF'
+[Service]
+# PSF: the model may not talk to the internet at all; only programs on this server can reach it.
+# To download a newer model, run "sudo bash bootstrap.sh ai" again (it lifts this for the download only).
+IPAddressDeny=any
+IPAddressAllow=localhost
+CONF
+  systemctl daemon-reload; systemctl restart ollama
+  for _ in $(seq 1 20); do curl -sf 127.0.0.1:11434/api/version >/dev/null && break; sleep 1; done
+  ss -Htln | grep -q '127.0.0.1:11434' || die "Ollama is not listening on 127.0.0.1:11434"
+  ss -Htln | grep -qE '(0\.0\.0\.0|\*|\[::\]):11434' && die "Ollama listens on the network: check $od"
+  as_app "grep -q '^AI_PROVIDER=' api/.env && sed -i 's/^AI_PROVIDER=.*/AI_PROVIDER=ollama/' api/.env || echo 'AI_PROVIDER=ollama' >> api/.env
+          grep -q '^AI_MODEL=' api/.env && sed -i 's/^AI_MODEL=.*/AI_MODEL=$model/' api/.env || echo 'AI_MODEL=$model' >> api/.env"
+  as_app "pm2 restart psf-api --update-env >/dev/null 2>&1 || true"
+  local t0 t1; t0=$(date +%s)
+  curl -s -m 60 127.0.0.1:11434/api/generate -d "{\"model\":\"$model\",\"prompt\":\"Say OK\",\"stream\":false,\"options\":{\"num_predict\":5}}" >/dev/null || true
+  t1=$(date +%s)
+  echo "model $model ready (first answer took $((t1-t0)) s; later ones are faster while it stays loaded)"
+  echo "privacy: listens on 127.0.0.1 only, firewall closes 11434, systemd blocks all its internet traffic"
+  echo "speed: the website never waits more than AI_LLM_TIMEOUT (12 s) and skips the model when it is busy"
+  echo "switch off: set AI_PROVIDER=builtin in api/.env, then: sudo -iu psfuser pm2 restart psf-api --update-env"
 }
 
 step_check(){
@@ -266,6 +350,9 @@ step_check(){
   local iss; iss=$(openssl x509 -noout -issuer -in /etc/ssl/managed/live/psf.org.rw/fullchain.pem 2>/dev/null | sed -E 's/.*CN ?= ?//')
   case "$iss" in ""|psf.org.rw) row "real certificate" "$(no 'step certs (after DNS)')" ;; *) row "real certificate" "$(yes) ($iss)" ;; esac
   systemctl is-active -q psf-autodeploy.timer 2>/dev/null && row "auto-deploy + backup timers" "$(yes)" || row "auto-deploy + backup timers" "$(no 'step timers')"
+  if grep -q '^AI_PROVIDER=ollama' "$APP_DIR/api/.env" 2>/dev/null; then
+    ss -Htln 2>/dev/null | grep -q '127.0.0.1:11434' && row "private AI (Ollama, local only)" "$(yes)" || row "private AI" "$(no 'step ai')"
+  else row "private AI" "off (optional: step ai)"; fi
   local h; h=$(curl -sk -m 8 --resolve psf.org.rw:443:127.0.0.1 https://psf.org.rw/api/v1/health/db || true)
   echo "$h" | grep -q '"ok"' && row "API + database via nginx" "$(yes)" || row "API + database via nginx" "$(no 'pm2 logs psf-api')"
   sudo -u "$APP_USER" psql "$(grep '^DATABASE_URL=' "$APP_DIR/api/.env" 2>/dev/null | cut -d= -f2- | sed 's/+asyncpg//')" -tAc "SELECT count(*) FROM accounts" 2>/dev/null \
@@ -275,9 +362,9 @@ step_check(){
 cmd=${1:-check}; shift || true
 case "$cmd" in
   system) step_system ;; db) step_db ;; key) step_key ;; code) step_code ;; env) step_env ;;
-  data) step_data "${1:-}" ;; start) step_start ;; web) step_web ;; certs) step_certs ;; timers) step_timers ;;
-  check) step_check ;;
-  all) step_system; step_db; step_key; step_code; step_env
+  data) step_preflight; step_data "${1:-}" ;; start) step_start ;; web) step_web ;; certs) step_certs ;; timers) step_timers ;;
+  check) step_check ;; ai) step_ai ;; preflight) step_preflight ;;
+  all) step_preflight; step_system; step_db; step_key; step_code; step_env
        [ -n "${1:-}" ] && step_data "$1"
        step_start; step_web; step_check
        echo; echo "Next: after DNS points here: sudo bash $0 certs  ·  then: sudo bash $0 timers" ;;

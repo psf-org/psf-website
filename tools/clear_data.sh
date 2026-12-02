@@ -16,7 +16,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 APPLY=0; WHAT=()
 for a in "$@"; do case "$a" in --apply) APPLY=1 ;; sms|mails|feedback|news|views) WHAT+=("$a") ;; *) sed -n 2,15p "$0"; exit 2 ;; esac; done
-url(){ grep -E "^$1=" api/.env | head -1 | cut -d= -f2- | sed 's/+asyncpg//; s/^"//; s/"$//'; }
+url(){ grep -E "^$1=" api/.env | head -1 | cut -d= -f2- | sed -E 's/^"//; s/"$//; s/^postgresql\+[a-z0-9]+:/postgresql:/'; }
 ACC=$(url DATABASE_URL); APX=$(url APEX_DATABASE_URL)
 [ -n "$ACC" ] && [ -n "$APX" ] || { echo "DATABASE_URL / APEX_DATABASE_URL not found in api/.env"; exit 1; }
 declare -A DB=( [sms]=ACC [mails]=APX [feedback]=APX [news]=APX [views]=APX )

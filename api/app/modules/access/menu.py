@@ -81,6 +81,7 @@ REGISTRY: tuple[Group, ...] = (
         Item("system.access", "Access control", "/dashboard/admin/access", ("access_manage",)),
         Item("system.roles", "Roles & privileges", "/dashboard/admin/roles", ("role_manage",)),
         Item("system.console", "Admin console", "/dashboard/admin", (), "R01"),
+        Item("system.rollout", "Menu rollout", "/dashboard/admin/rollout", (), "R01"),
     )),
 )
 

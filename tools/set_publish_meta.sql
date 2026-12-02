@@ -6,7 +6,8 @@
 --   psql -h 127.0.0.1 -U apex_app -d psf_apex -v slug=psf-hosts-brazilian-investors -v "date=2026-10-14 09:00" -f tools/set_publish_meta.sql
 --   psql ... -v slug=... -v "date=2026-10-14 09:00" -v author_id=150 -v "author_name=William BUNINGWIRE" -v apply=1 -f tools/set_publish_meta.sql
 -- date is Kigali time. author_id / author_name are optional (get the id: SELECT user_id, full_name FROM accounts ... in psf_accounts).
--- On the server: sudo -iu psfuser, cd /opt/apps/psf-site, and use the DATABASE password from api/.env (or: psql "$(grep ^APEX_DATABASE_URL api/.env | cut -d= -f2- | sed 's/+asyncpg//')" ...).
+-- Easiest (laptop or server, no password to type): bash tools/psql.sh apex -v slug=... -v "date=..." -f tools/set_publish_meta.sql
+-- On the server first: sudo -iu psfuser   then: cd /opt/apps/psf-site
 \set ON_ERROR_STOP on
 \if :{?slug}
 \else

@@ -149,3 +149,13 @@ the previous nginx configuration is kept and restored by `off`. `contain` is for
 - Secrets live only in `.env` files on the machine. Only `*.example` files are committed.
 - Database dumps, cookies, uploads and staff lists never enter git (see `.gitignore`); keep them in `~/psf-private`.
 - Content (news, photos, staff profiles) lives in the databases and `api/uploads/`, not in git: it moves with a database dump and the uploads folder.
+
+## Step 13 tools
+
+| Task | Command |
+|---|---|
+| psql on a website database without typing a password (laptop or server) | `bash tools/psql.sh apex` · `bash tools/psql.sh accounts` · `bash tools/psql.sh apex -f tools/set_publish_meta.sql -v …` |
+| Is this server clean enough for real data? | `sudo bash bootstrap.sh preflight` (also run first by `all` and `data`) |
+| Private PSF AI (Ollama, local only, no internet for the model) | `sudo bash bootstrap.sh ai` |
+| Open dashboard pages to staff one by one | Dashboard → Security & system → **Menu rollout** (super admin) |
+| Disarm the hidden start-up program on the OLD server (evidence kept) | `sudo bash ~/maintenance-now.sh contain` |
