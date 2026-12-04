@@ -128,6 +128,14 @@ def _builtin(question: str, lang: str) -> Answer | None:
                   round(min(1.0, 0.45 + 0.18 * best_score), 2), "builtin", best.key)
 
 
+_FALLBACK_HEADS = tuple(v[:40].lower() for v in FALLBACK.values())
+
+
+def _is_fallback(answer: str | None) -> bool:
+    a = (answer or "").strip().lower()
+    return not a or a.startswith(_FALLBACK_HEADS)
+
+
 async def _learned(db: AsyncSession, question: str) -> Answer | None:
     qt = tokens(question)
     if len(qt) < 2:
@@ -137,7 +145,7 @@ async def _learned(db: AsyncSession, question: str) -> Answer | None:
     best, best_sim = None, 0.0
     for q, a in rows:
         t = tokens(q)
-        if not t:
+        if not t or _is_fallback(a):      # GUIDE-026: a saved "no answer yet" reply must never be reused
             continue
         sim = len(qt & t) / len(qt | t)
         if sim > best_sim:

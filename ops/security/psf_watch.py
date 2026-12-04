@@ -6,6 +6,7 @@
     sudo psf-watch report [24h]   everything that happened in the period (default 24h)
     sudo psf-watch baseline       accept the current state as normal (after YOU changed users, keys, ports, configs)
     sudo psf-watch test-alert     send a test SMS to the alert phones
+    sudo psf-watch notify <text>  send <text> to the alert phones (used by "psf")
 
 What it watches (each finding is logged to /var/log/psf-watch.log; HIGH ones are also sent by SMS):
   HIGH  hidden programs (~/.cache/.xxx/run, /tmp, /dev/shm), processes running from deleted files or temp folders,
@@ -210,6 +211,15 @@ def health() -> list[tuple[str, str]]:
                 out.append(("WARN", f"certificate {cert.parent.name} ends in {days} days"))
         except ValueError:
             pass
+    paid = Path("/etc/ssl/managed/aos/psf.org.rw/fullchain.pem")   # Step 16: the paid AOS certificate, renew in time
+    if paid.exists() and Path("/etc/psf/ssl-mode").exists() and Path("/etc/psf/ssl-mode").read_text().strip() == "paid":
+        end = sh(f"openssl x509 -in {paid} -noout -enddate").strip().split("=", 1)[-1]
+        try:
+            days = (datetime.strptime(end, "%b %d %H:%M:%S %Y %Z") - datetime.utcnow()).days
+            if days < 45:
+                out.append(("WARN", f"paid AOS certificate ends in {days} days: ask AOS to renew (sudo psf ssl csr)"))
+        except ValueError:
+            pass
     bans = sh("fail2ban-client banned 2>/dev/null").strip()
     if bans and bans not in ("[]", "[{}]"):
         out.append(("INFO", f"fail2ban banned: {bans[:300]}"))
@@ -316,7 +326,7 @@ def cmd_report(period: str = "24h") -> None:
 
 def cmd_status() -> None:
     print(f"== {socket.gethostname()}  {datetime.now():%Y-%m-%d %H:%M}  up {sh('uptime -p').strip()}")
-    for s in ("nginx", "postgresql", "ssh", "fail2ban", "ufw", "auditd", "pm2-psfuser", "ollama"):
+    for s in ("nginx", "postgresql", "ssh", "fail2ban", "ufw", "auditd", "psf-api", "psf-web", "psf-accounts", "ollama"):
         st = sh(f"systemctl is-active {s} 2>/dev/null").strip() or "?"
         print(f"  {s:<14} {st}")
     print("Open ports:", ", ".join(facts()["ports"]))
@@ -330,13 +340,37 @@ def cmd_status() -> None:
     print("\n".join("  " + x for x in (LOG.read_text().splitlines()[-10:] if LOG.exists() else [])) or "  none")
 
 
+def paid_ssl_reminder() -> str:
+    """Step 16: after go-live (sudo psf golive) the paid AOS certificate must be installed: say so every day until it is.
+    /etc/psf/ssl-mode is written by "psf ssl ..." (free = Let's Encrypt, paid = AOS)."""
+    golive, mode = Path("/etc/psf/golive"), Path("/etc/psf/ssl-mode")
+    if not golive.exists() or (mode.exists() and mode.read_text().strip() == "paid"):
+        return ""
+    try:
+        days = (datetime.now() - datetime.fromisoformat(golive.read_text().strip()[:10])).days
+    except ValueError:
+        days = 0
+    step = ("make the CSR and send it to AOS" if not Path("/etc/ssl/managed/aos/pending/psf.org.rw.csr").exists()
+            else "CSR sent: install the files AOS returns")
+    return f"PAID SSL not installed yet ({days} days after go-live): {step}. Run: sudo psf ssl"
+
+
+def uploader_activity() -> str:
+    out = sh("ausearch -k psf_uploader -ts today -i 2>/dev/null | grep -c 'type=EXECVE'").strip()
+    grants = sh("ls /etc/psf/grants 2>/dev/null").split()
+    return (f", uploader ran {out} commands" if out and out != "0" else "") + (f", ACTIVE grants: {' '.join(grants)}" if grants else "")
+
+
 def cmd_daily() -> None:
     j = sh("journalctl -u ssh -u sshd --since '-24 hours' --no-pager")
     highs = [x for x in (LOG.read_text().splitlines() if LOG.exists() else []) if " HIGH " in x
              and x[:10] == datetime.now().strftime("%Y-%m-%d")]
     msg = (f"PSF {socket.gethostname()} daily: {len(re.findall('Accepted', j))} SSH logins, "
            f"{len(re.findall('Failed password|Invalid user', j))} failed, {len(highs)} security findings, "
-           f"load {os.getloadavg()[0]:.1f}, disk {sh('df -h / | tail -1').split()[4]}. Details: sudo psf-watch report")
+           f"load {os.getloadavg()[0]:.1f}, disk {sh('df -h / | tail -1').split()[4]}{uploader_activity()}. Details: sudo psf-watch report")
+    rem = paid_ssl_reminder()
+    if rem:
+        msg += " | " + rem
     log("SMS", f"{send_sms(msg)}: {msg}")
 
 
@@ -356,6 +390,9 @@ def main() -> int:
         cmd_status()
     elif a[0] == "daily":
         cmd_daily()
+    elif a[0] == "notify":          # Step 16: used by "psf" (certificate switch, temporary access granted / ended)
+        text_ = " ".join(a[1:]).strip()
+        print(send_sms(f"PSF {socket.gethostname()}: {text_}") if text_ else "usage: psf-watch notify <text>")
     elif a[0] == "test-alert":
         print(send_sms(f"PSF {socket.gethostname()}: psf-watch test alert. If you read this, alerts work."))
     else:

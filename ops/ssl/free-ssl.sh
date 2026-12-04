@@ -80,9 +80,23 @@ expand_or_issue(){ # make sure ONE Let's Encrypt certificate covers all PSF name
     --expand --agree-tos -m "$EMAIL" -n --keep-until-expiring
 }
 
+paid_ok(){ # Step 16: the paid AOS certificate is in use and has 14+ days left → leave the sites on it
+  local f=${SSL_ROOT:-/etc/ssl/managed}/aos/psf.org.rw/fullchain.pem end
+  [ "$(cat "${MODE_FILE:-/etc/psf/ssl-mode}" 2>/dev/null)" = paid ] && [ -f "$f" ] || return 1
+  end=$(openssl x509 -in "$f" -noout -enddate 2>/dev/null | cut -d= -f2) || return 1
+  [ $(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 )) -ge 14 ]
+}
+
 cmd_fix(){
   local n le missing=0 stamp f sn
   stamp=$(date +%Y%m%d-%H%M%S)
+  if paid_ok; then
+    echo "${G}The paid AOS certificate is in use and valid: sites stay on it.${N} Making sure the free backup certificate exists:"
+    for n in "${NAMES[@]}"; do le=$(best_le_for "$n" || true); [ -n "$le" ] && [ "$(days_left "$le/fullchain.pem")" -gt 7 ] || missing=1; done
+    [ "$missing" = 1 ] && { expand_or_issue || echo "${Y}Let's Encrypt backup could not be renewed now (the paid certificate still works)${N}"; }
+    [ -d "${CLI_INI%/*}" ] && { grep -q '^deploy-hook' "$CLI_INI" 2>/dev/null || echo 'deploy-hook = systemctl reload nginx' >> "$CLI_INI"; }
+    return 0
+  fi
   for n in "${NAMES[@]}"; do le=$(best_le_for "$n" || true); [ -n "$le" ] && [ "$(days_left "$le/fullchain.pem")" -gt 7 ] || missing=1; done
   if [ "$missing" = 1 ]; then
     echo "${Y}A name has no valid Let's Encrypt certificate (or it ends within 7 days): renewing/expanding${N}"
@@ -141,6 +155,7 @@ PY
   if $NGINX_TEST; then $NGINX_RELOAD; else
     echo "${R}nginx refused the change: putting /etc/nginx back${N}"; rm -rf "$NGX" && cp -a "/root/nginx-before-free-ssl-$stamp" "$NGX"; exit 1; fi
   [ -d "${CLI_INI%/*}" ] && { grep -q '^deploy-hook' "$CLI_INI" 2>/dev/null || echo 'deploy-hook = systemctl reload nginx' >> "$CLI_INI"; }
+  install -d -m 755 /etc/psf 2>/dev/null && echo free > "${MODE_FILE:-/etc/psf/ssl-mode}" 2>/dev/null || true
   sleep 1; echo; cmd_status | sed -n '1,4p'
   echo "${G}Done. Backup of the previous nginx: /root/nginx-before-free-ssl-$stamp${N}"
 }

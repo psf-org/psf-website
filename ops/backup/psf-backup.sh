@@ -16,7 +16,7 @@ UPLOADS="${BACKUP_UPLOADS:-/opt/apps/psf-site/api/uploads}"
 KEEP_DAILY="${BACKUP_KEEP_DAILY:-14}"
 KEEP_MONTHLY="${BACKUP_KEEP_MONTHLY:-12}"
 KEEP_MANUAL="${BACKUP_KEEP_MANUAL:-10}"
-GROUP="${BACKUP_GROUP:-psfuser}"
+GROUP="${BACKUP_GROUP:-psf-backup}"; getent group "$GROUP" >/dev/null || GROUP=root
 REMOTE="${BACKUP_REMOTE:-}"
 REMOTE_PORT="${BACKUP_REMOTE_PORT:-2223}"
 REMOTE_KEY="${BACKUP_REMOTE_KEY:-/root/.ssh/psf_backup}"

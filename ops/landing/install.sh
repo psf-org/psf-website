@@ -16,7 +16,7 @@ DATA="$R/var/lib/psf"
 NGX="$R/etc/nginx"
 UNIT="$R/etc/systemd/system/psf-landing-inquiry.service"
 SVC_USER="${SVC_USER:-psf-landing}"
-OPS_USER="${OPS_USER:-psfuser}"
+OPS_USER="${OPS_USER:-psfapp}"
 INQ="$R/var/lib/psf-landing"
 
 die(){ echo "error: $*" >&2; exit 1; }

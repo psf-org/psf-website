@@ -46,7 +46,7 @@ export default function GalleryView({ photos, cover, title }) {
           <div className="gv-cover__bar">
             <span className="gv-cover__count"><Icon name="image" size={16} /> {n} photo{n === 1 ? "" : "s"}</span>
             <button type="button" className="gv-cover__btn" onClick={() => setOpen(0)}>
-              View all <Icon name="arrowRight" size={14} />
+              View all <Icon name="arrowRight" size={12} />
             </button>
           </div>
         </div>
@@ -75,17 +75,17 @@ export default function GalleryView({ photos, cover, title }) {
           <div className="gv-box__top" onClick={(e) => e.stopPropagation()}>
             <span className="gv-box__title">{title}</span>
             <span className="gv-box__n">{open + 1} / {n}</span>
-            <button type="button" className="gv-box__close" onClick={close} aria-label="Close"><Icon name="close" size={22} color="#fff" /></button>
+            <button type="button" className="gv-box__close" onClick={close} aria-label="Close"><Icon name="close" size={16} color="#fff" /></button>
           </div>
           {n > 1 && <button type="button" className="gv-box__nav gv-box__nav--prev" aria-label="Previous"
-            onClick={(e) => { e.stopPropagation(); go(-1); }}><Icon name="chevronLeft" size={22} color="#fff" /></button>}
+            onClick={(e) => { e.stopPropagation(); go(-1); }}><Icon name="chevronLeft" size={14} color="#fff" /></button>}
           <figure className="gv-box__stage" onClick={(e) => e.stopPropagation()}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={photos[open].src} alt={photos[open].alt} className="gv-box__img" />
             {photos[open].caption && <figcaption className="gv-box__cap">{photos[open].caption}</figcaption>}
           </figure>
           {n > 1 && <button type="button" className="gv-box__nav gv-box__nav--next" aria-label="Next"
-            onClick={(e) => { e.stopPropagation(); go(1); }}><Icon name="chevronRight" size={22} color="#fff" /></button>}
+            onClick={(e) => { e.stopPropagation(); go(1); }}><Icon name="chevronRight" size={14} color="#fff" /></button>}
           {n > 1 && (
             <div className="gv-box__strip" ref={strip} onClick={(e) => e.stopPropagation()}>
               {photos.map((p, i) => (

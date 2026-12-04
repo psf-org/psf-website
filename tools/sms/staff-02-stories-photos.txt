@@ -1,0 +1,2 @@
+# Message 2 for staff (edit freely; lines starting with # are ignored). Words in { } are filled in for each person.
+{greet} {name}. Do you know a PSF member with a real success story? Please share it with us so we can feature it on the new PSF website. Also, a proper passport photo on your staff profile is now mandatory: please take one this weekend and upload it at accounts.psf.org.rw (My profile). Thank you! Gad, PSF Digital

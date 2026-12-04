@@ -11,6 +11,7 @@ import Icon from "@/components/common/Icon";
 import ContentArticle from "@/components/common/ContentArticle";
 import { resolveMediaUrl, resolveMarkdownMedia } from "@/lib/media";
 import { eventWhen, eventPhase } from "@/lib/event-dates";
+import ExpoFeedback from "@/components/events/ExpoFeedback";
 
 const TYPE_LABEL = { exhibition: "Exhibition", ritf_expo: "RITF Expo", gbf: "Business forum", forum: "Business forum", conference: "Conference",
   workshop: "Workshop", webinar: "Webinar", meeting: "Meeting", trade_mission: "Trade mission", ceremony: "Ceremony", other: "Event" };
@@ -234,6 +235,10 @@ export default async function EventDetailPage({ params }) {
               )}
             </aside>
           </div>
+          {/* Step 16 (GUIDE-026): feedback on exhibitions that are on now or coming up */}
+          {["exhibition", "ritf_expo"].includes(ev.event_type) && eventPhase(ev) !== "past" && (
+            <ExpoFeedback slug={ev.slug} title={ev.title_en || ev.title} phase={eventPhase(ev)} />
+          )}
         </Container>
       </Section>
 

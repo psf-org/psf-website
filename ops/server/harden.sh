@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
-# Security baseline for the NEW PSF server (GUIDE-024). Run once on the fresh Ubuntu 24.04, as psfadmin, BEFORE any
-# data arrives. Safe to run again (it rewrites the same files). Keep your current SSH session open while it runs.
+# Security baseline for the NEW PSF server (GUIDE-024, users per GUIDE-026). Ubuntu 26.04 (also 24.04), as psfadmin,
+# after base/start.sh, BEFORE any data arrives (bootstrap.sh "all" runs it first). Safe to run again (it rewrites the same files). Keep your current SSH session open while it runs.
 #   sudo bash ~/harden.sh                 # everything below
 #   sudo bash ~/harden.sh check           # show what is in place
 # Settings (environment): HOSTNAME_NEW=psf-base  SSH_PORT=2223  SSH_ALLOW_FROM="10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
 #
 # What it does, and why (the old server's weak points, GUIDE-024):
-#   users     psfadmin = the only sudo user, SSH key only. psfuser = runs the website, no sudo, no password, key only.
-#             No "runner" password login (the old server allowed one with sudo). Groups decide who may SSH:
-#             psf-ssh (admins/deploy), psf-sandbox (interns), psf-backup (child sites: SFTP only, locked in a folder).
+#   users     psfadmin = the only sudo user, SSH key only, does everything through "sudo psf ...".
+#             uploader = SSH key only, no sudo except "sudo psf" (limited commands; more only while psfadmin grants
+#             temporary access, which ends by itself and is recorded). psfapp = the website's service user: no
+#             password, no shell, no SSH; nobody logs in as it (psf runs things as it). No psfuser, no "runner".
+#             Groups decide who may SSH: psf-ssh (psfadmin, uploader), psf-sandbox (interns), psf-backup (child sites:
+#             SFTP only, locked in a folder).
 #   ssh       port 2223, keys only, no root, 3 tries, modern ciphers, no agent/X11 forwarding, socket activation off,
 #             reachable only from the PSF/VPN private networks (SSH_ALLOW_FROM).
 #   firewall  in: SSH (private networks only), 80, 443. Everything else closed (databases, AI, app ports stay local).
@@ -24,7 +27,8 @@ HOSTNAME_NEW=${HOSTNAME_NEW:-psf-base}
 SSH_PORT=${SSH_PORT:-2223}
 SSH_ALLOW_FROM=${SSH_ALLOW_FROM:-"10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"}
 ADMIN=${ADMIN_USER:-psfadmin}
-APP_USER=psfuser
+APP_USER=psfapp
+UPLOADER=uploader
 G=$'\033[1;32m'; R=$'\033[1;31m'; N=$'\033[0m'
 say(){ printf '%s== %s%s\n' "$G" "$*" "$N"; }
 die(){ printf '%sERROR: %s%s\n' "$R" "$*" "$N" >&2; exit 1; }
@@ -38,6 +42,7 @@ check(){
   echo "updates     $(systemctl is-active unattended-upgrades) (security, nightly)"
   echo "auditd      $(systemctl is-active auditd)   journald: $(journalctl --disk-usage 2>/dev/null | grep -oE '[0-9.]+[KMG]' | head -1)"
   echo "sudo users  $(getent group sudo | cut -d: -f4)"
+  echo "uploader    key: $([ -s /home/uploader/.ssh/authorized_keys ] && echo yes || echo 'none yet (sudo psf uploader key <file.pub>)')"
   echo "ssh groups  psf-ssh=$(getent group psf-ssh | cut -d: -f4)  psf-sandbox=$(getent group psf-sandbox | cut -d: -f4)  psf-backup=$(getent group psf-backup | cut -d: -f4)"
   echo "psf-watch   $(systemctl is-active psf-watch.timer 2>/dev/null || echo 'not yet (bootstrap.sh timers)')"
 }
@@ -58,24 +63,28 @@ for p in telnet rsh-client rsh-redone-client talk ftp; do dpkg -s "$p" >/dev/nul
 true
 
 say "2/9 users and groups"
-for g in psf-ssh psf-sandbox psf-backup; do getent group "$g" >/dev/null || groupadd "$g"; done
-id "$APP_USER" >/dev/null 2>&1 || adduser --disabled-password --gecos "PSF website" "$APP_USER"
-usermod -aG psf-ssh "$ADMIN"; usermod -aG psf-ssh "$APP_USER"
-passwd -l "$APP_USER" >/dev/null                       # no password at all: key only, never sudo
-gpasswd -d "$APP_USER" sudo >/dev/null 2>&1 || true
-if [ ! -s "/home/$APP_USER/.ssh/authorized_keys" ]; then  # same key as the admin, so "ssh psf-deploy" works
-  install -d -m 700 -o "$APP_USER" -g "$APP_USER" "/home/$APP_USER/.ssh"
-  install -m 600 -o "$APP_USER" -g "$APP_USER" "/home/$ADMIN/.ssh/authorized_keys" "/home/$APP_USER/.ssh/authorized_keys"
-fi
-if id runner >/dev/null 2>&1; then usermod -L -s /usr/sbin/nologin runner; gpasswd -d runner sudo >/dev/null 2>&1 || true; echo "runner locked"; fi
+for g in psf-ssh psf-ops psf-sandbox psf-backup; do getent group "$g" >/dev/null || groupadd "$g"; done
+# the website's service user: system account, no password, no shell, no SSH, no sudo
+id "$APP_USER" >/dev/null 2>&1 || useradd --system --home-dir "/var/lib/$APP_USER" --create-home --shell /usr/sbin/nologin \
+  --comment "PSF website (service)" "$APP_USER"
+usermod -s /usr/sbin/nologin "$APP_USER"; passwd -l "$APP_USER" >/dev/null 2>&1 || true; chmod 750 "/var/lib/$APP_USER"
+usermod -aG psf-ssh,psf-ops,psf-backup "$ADMIN"
+id "$UPLOADER" >/dev/null 2>&1 || useradd -m -s /bin/bash -c "PSF uploader (limited)" "$UPLOADER"
+usermod -aG psf-ssh,psf-ops,psf-backup "$UPLOADER"; passwd -l "$UPLOADER" >/dev/null
+gpasswd -d "$UPLOADER" sudo >/dev/null 2>&1 || true
+for old in psfuser runner; do  # the old server's accounts must never exist here
+  if id "$old" >/dev/null 2>&1; then usermod -L -s /usr/sbin/nologin "$old"; gpasswd -d "$old" sudo >/dev/null 2>&1 || true; echo "$old locked"; fi
+done
 chmod 750 /home/*
-# sudo: password asked again after 5 minutes, every sudo command logged
-cat > /etc/sudoers.d/10-psf <<'EOF'
-Defaults timestamp_timeout=5
-Defaults logfile="/var/log/sudo.log"
-Defaults use_pty
-EOF
-chmod 440 /etc/sudoers.d/10-psf; visudo -cq
+# sudo (Ubuntu 26.04 uses sudo-rs, which knows fewer "Defaults"): each file is checked before it is installed
+sudo_file(){ local f=$1 tmp; tmp=$(mktemp); cat > "$tmp"
+  if visudo -cf "$tmp" >/dev/null 2>&1; then install -m 440 "$tmp" "/etc/sudoers.d/$f"; else echo "  sudoers $f not accepted by $(sudo -V | head -1): skipped"; fi
+  rm -f "$tmp"; }
+printf 'Defaults timestamp_timeout=5\n' | sudo_file 10-psf
+sudo -V 2>/dev/null | head -1 | grep -qi 'sudo-rs' || printf 'Defaults timestamp_timeout=5\nDefaults logfile="/var/log/sudo.log"\nDefaults use_pty\n' | sudo_file 10-psf
+# uploader: only the psf command (psf itself decides what uploader may do, and records every call)
+printf '%s ALL=(root) NOPASSWD: /usr/local/sbin/psf, /usr/local/sbin/psf *\n' "$UPLOADER" | sudo_file 40-psf-uploader
+visudo -c >/dev/null 2>&1 || { echo "sudoers check failed: removing the PSF files"; rm -f /etc/sudoers.d/10-psf /etc/sudoers.d/40-psf-uploader; }
 [ -n "$(passwd -S "$ADMIN" | awk '$2=="P"')" ] || echo "${R}Set a sudo password for $ADMIN now: sudo passwd $ADMIN (keep it in the password manager)${N}"
 
 say "3/9 SSH (port $SSH_PORT, keys only)"
@@ -230,7 +239,10 @@ cat > /etc/audit/rules.d/psf.rules <<'EOF'
 -w /etc/nginx/ -p wa -k nginx
 -w /opt/apps/psf-site/api/.env -p rwa -k app_secrets
 -a always,exit -F arch=b64 -S execve -F euid=0 -F auid>=1000 -F auid!=unset -k admin_exec
+-w /etc/psf/ -p wa -k psf_config
 EOF
+# every command uploader runs (with or without temporary rights): sudo psf audit uploader
+echo "-a always,exit -F arch=b64 -S execve -F auid=$(id -u "$UPLOADER") -k psf_uploader" >> /etc/audit/rules.d/psf.rules
 augenrules --load >/dev/null 2>&1 || true
 systemctl enable --now auditd >/dev/null
 install -d /etc/systemd/journald.conf.d /var/log/journal
@@ -238,25 +250,35 @@ printf '[Journal]\nStorage=persistent\nSystemMaxUse=1G\n' > /etc/systemd/journal
 systemctl restart systemd-journald
 cat > /etc/update-motd.d/99-psf <<'EOF'
 #!/bin/sh
-echo; echo "=== PSF server $(hostname) === $(date '+%Y-%m-%d %H:%M')  load $(cut -d' ' -f1-3 /proc/loadavg)"
-echo "Security: sudo psf-watch status   |   Authorised use only: every command is recorded."
+# PSF: services that are down and the paid-SSL reminder, at every login
+if [ -x /usr/local/sbin/psf ]; then /usr/local/sbin/psf motd 2>/dev/null; else
+  echo; echo "=== PSF server $(hostname) === $(date '+%Y-%m-%d %H:%M')"; echo "Authorised use only: every command is recorded."; fi
 EOF
 chmod +x /etc/update-motd.d/99-psf
 
 say "9/9 folders"
-install -d -m 755 /srv/psf /srv/psf/shared
-install -d -m 750 -o root -g "$ADMIN" /srv/psf/backups /srv/psf/backups/server
+install -d -m 755 /srv/psf
+install -d -m 750 -o root -g psf-ops /srv/psf/admin                 # admins' documents (psfadmin, uploader read)
+install -d -m 2770 -o root -g psf-ops /srv/psf/drop                 # files uploader brings (then psfadmin moves them)
+install -d -m 750 -o root -g psf-backup /srv/psf/backups /srv/psf/backups/server /srv/psf/backups/manual
 install -d -m 755 -o root -g root /srv/psf/backups/child-sites     # chroot base: must be root-owned
 install -d -m 751 -o root -g psf-sandbox /srv/psf/sandbox
-install -d -m 755 -o "$APP_USER" -g "$APP_USER" /opt/apps
+install -d -m 750 -o root -g root /srv/psf/containers               # later: Docker/Podman data, one folder per app
+install -d -m 755 -o "$APP_USER" -g "$APP_USER" /opt/apps /var/lib/psf /var/lib/psf/maint
+install -d -m 750 /etc/psf /etc/psf/grants /var/log/psf
+ln -sfn /opt/apps/psf-site /srv/psf/site
 cat > /srv/psf/README.txt <<'EOF'
-/opt/apps/psf-site            the website (psf.org.rw + accounts), deployed from GitHub main by psf-autodeploy
+PSF server folders (sudo psf help: every command)
+/srv/psf/site  ->  /opt/apps/psf-site  the website (psf.org.rw + accounts), from GitHub main (sudo psf deploy)
+/srv/psf/backups/server/      nightly + manual database and uploads backups (sudo psf backup list)
+/srv/psf/backups/child-sites/ one folder per external site (e.g. bk-epr); each uploads by SFTP only into its own folder
+/srv/psf/sandbox/<name>/      intern sandboxes: own user, database, port, CPU/memory limits (sudo psf sandbox list)
+/srv/psf/drop/                files uploader brings to the server (group psf-ops)
+/srv/psf/admin/               admins' documents
+/srv/psf/containers/          reserved for Docker/Podman apps later (one folder per app)
 /var/www/psf-placeholder/     branded pages for booking., ai., members. until their apps exist
-/srv/psf/backups/server/      nightly database + uploads backups (psf-backup.timer)
-/srv/psf/backups/child-sites/ one folder per child site; each site uploads by SFTP only into its own folder
-/srv/psf/sandbox/<name>/      intern sandboxes: own user, own database, own port, CPU/memory limits
-/srv/psf/shared/              documents for admins
-Manage sandboxes and child-site backups: sudo bash /opt/apps/psf-site/ops/server/sandbox.sh help
+/etc/psf/                     psf settings: go-live date, certificate mode, temporary access (grants/)
+/var/log/psf/                 deploy.log, actions.log (every psf call)
 EOF
 echo
 check

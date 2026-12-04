@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Open psql on the website databases with the address and password from api/.env (laptop or server), so you never
-# type a password or copy a URL by hand. Run from the repository folder (server: sudo -iu psfuser; cd /opt/apps/psf-site).
+# type a password or copy a URL by hand. Run from the repository folder (server: sudo psf app bash tools/psql.sh accounts).
 #   bash tools/psql.sh apex                                   # interactive, psf_apex (articles, events, inbox …)
 #   bash tools/psql.sh accounts                               # interactive, psf_accounts (staff, SMS, access …)
 #   bash tools/psql.sh apex -v slug=… -f tools/set_publish_meta.sql      # any psql options after the name

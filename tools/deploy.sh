@@ -4,7 +4,8 @@
 #   bash tools/deploy.sh rev/revamp      # latest commit of another branch
 #   bash tools/deploy.sh main --all      # rebuild and restart everything, even if nothing changed
 #   bash tools/deploy.sh main --at 1a2b3c4   # put the server on an earlier commit (rollback)
-# Run as psfuser from anywhere inside the repository on the server.
+# Server (psf-base): run "sudo psf deploy" (it builds as psfapp, then restarts the systemd services and runs the smoke
+# test). Laptop or an old pm2 server: run it directly.
 # .env files, uploads and backups are not in git and are never touched.
 set -euo pipefail
 BRANCH=main; ALL=0; AT=""
@@ -41,7 +42,9 @@ CHANGED=$(git diff --name-only "$OLD" "$NEW" 2>/dev/null || true)
 changed(){ [ "$ALL" = 1 ] || echo "$CHANGED" | grep -qE "$1"; }
 
 say "API"
-if [ ! -x api/.venv/bin/python ]; then python3.12 -m venv api/.venv; ALL_PIP=1; else ALL_PIP=0; fi
+if [ ! -x api/.venv/bin/python ]; then
+  if command -v uv >/dev/null; then uv venv -q --seed -p 3.12 api/.venv; else python3.12 -m venv api/.venv; fi; ALL_PIP=1
+else ALL_PIP=0; fi
 if [ "$ALL_PIP" = 1 ] || changed '^api/requirements'; then api/.venv/bin/pip install -q -r api/requirements.txt; else echo "packages unchanged"; fi
 (cd api && .venv/bin/python -c "import app.main") || die "The API does not import (see the error above). Nothing was restarted. Roll back: bash tools/deploy.sh $BRANCH --at $OLD"
 
@@ -64,6 +67,14 @@ say "Restarting"
 RESTART=()
 changed '^(api/|tools/migrate.py)' && RESTART+=(psf-api)
 for app in "${BUILD[@]}"; do [ "$app" = web ] && RESTART+=(accounts-web) || RESTART+=(psf-web); done
+if [ -n "${PSF_RESTART_FILE:-}" ]; then
+  # psf-base: systemd services are restarted by "psf deploy" (root), which also turns maintenance off and runs smoke.
+  printf '%s\n' "${RESTART[@]}" > "$PSF_RESTART_FILE"
+  [ "$MAINT" = 1 ] && touch "$PSF_RESTART_FILE.maint"      # psf deploy switches maintenance off after the restart
+  trap - EXIT
+  echo "Built $NEW (previous: $OLD). To restart: ${RESTART[*]:-nothing}"
+  exit 0
+fi
 if ! pm2 describe psf-api >/dev/null 2>&1; then
   pm2 start ops/pm2/ecosystem.config.cjs && pm2 save
 elif [ ${#RESTART[@]} -gt 0 ]; then

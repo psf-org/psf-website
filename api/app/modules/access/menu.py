@@ -50,7 +50,7 @@ REGISTRY: tuple[Group, ...] = (
         Item("content.announcements", "Top bar announcements", "/dashboard/content/announcements", ("announcement_manage",)),
         Item("content.posters", "Poster studio", "/dashboard/content/posters", ("post_create",)),
         Item("content.partners", "Partners", "/dashboard/content/partners", ("post_create",)),
-        Item("content.clusters", "Clusters & associations", "/dashboard/content/clusters", ("cluster_manage",)),
+        Item("content.clusters", "Clusters", "/dashboard/content/clusters", ("cluster_manage",)),
     )),
     Group("programs", "Programs", "briefcase", (
         Item("engage.missions", "Trade missions", "/dashboard/trade-missions", ("trade_mission_manage",)),
@@ -62,6 +62,7 @@ REGISTRY: tuple[Group, ...] = (
     Group("engage", "Messages", "message", (
         Item("engage.inbox", "Inbox & feedback", "/dashboard/inbox", ("inbox_manage",)),
         Item("engage.feedback", "Assistant questions", "/dashboard/ai-inquiries", ("inbox_manage",)),
+        Item("engage.expo_feedback", "Exhibition feedback", "/dashboard/expo-feedback", ("inbox_manage",)),
         Item("engage.ai_memory", "AI assistant memory", "/dashboard/ai-memory", ("ai_knowledge_manage", "inbox_manage")),
         Item("engage.sms", "SMS campaigns", "/dashboard/sms", ("sms_send",)),
     )),

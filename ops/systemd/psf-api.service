@@ -1,0 +1,33 @@
+# Step 16 (psf-base): the PSF API (FastAPI, 127.0.0.1:8000) as the service user psfapp. Manage with: sudo psf restart api
+[Unit]
+Description=PSF API (FastAPI on 127.0.0.1:8000)
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=psfapp
+Group=psfapp
+WorkingDirectory=/opt/apps/psf-site/api
+Environment=API_WORKERS=2 HOME=/var/lib/psfapp
+ExecStart=/usr/bin/bash /opt/apps/psf-site/api/run.sh
+Restart=always
+RestartSec=3
+MemoryMax=900M
+# hardening: the API can only write to its uploads, the backups it makes and its state
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ReadWritePaths=/opt/apps/psf-site/api/uploads /var/lib/psfapp -/var/lib/psf -/srv/psf/backups/server
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=psf-api
+
+[Install]
+WantedBy=multi-user.target

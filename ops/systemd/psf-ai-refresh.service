@@ -4,6 +4,8 @@ After=postgresql.service
 
 [Service]
 Type=oneshot
-User=psfuser
+User=psfapp
+Group=psfapp
+Environment=HOME=/var/lib/psfapp
 WorkingDirectory=/opt/apps/psf-site
 ExecStart=/opt/apps/psf-site/api/.venv/bin/python tools/ai_refresh.py

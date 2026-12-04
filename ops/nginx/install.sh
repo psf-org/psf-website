@@ -22,7 +22,7 @@ done
 BK="/root/nginx-backup-$(date +%Y%m%d-%H%M%S)"
 cp -a "$NGX" "$BK"
 install -d -m 755 /var/www/letsencrypt /var/www/psf-landing "$NGX/snippets" "$NGX/conf.d" "$NGX/sites-available" "$NGX/sites-enabled"
-install -d -m 755 -o psfuser -g psfuser /var/lib/psf /var/lib/psf/maint
+install -d -m 755 -o "${APP_USER:-psfapp}" -g "${APP_USER:-psfapp}" /var/lib/psf /var/lib/psf/maint
 for f in "$SRC"/snippets/*.conf; do install -m 644 "$f" "$NGX/snippets/"; done
 for f in "$SRC"/conf.d/*.conf; do install -m 644 "$f" "$NGX/conf.d/"; done
 for f in "$SRC"/sites/*.conf; do install -m 644 "$f" "$NGX/sites-available/"; done

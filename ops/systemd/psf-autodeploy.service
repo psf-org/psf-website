@@ -1,16 +1,10 @@
 [Unit]
-Description=PSF: deploy origin/main when it has new commits
+Description=PSF: deploy origin/main when it has new commits (builds as psfapp, restarts as root)
 After=network-online.target postgresql.service
 Wants=network-online.target
 
 [Service]
 Type=oneshot
-User=psfuser
-Group=psfuser
-WorkingDirectory=/opt/apps/psf-site
-Environment=HOME=/home/psfuser
-Environment=PM2_HOME=/home/psfuser/.pm2
-Environment=PATH=/home/psfuser/.local/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=/usr/bin/flock -n /tmp/psf-deploy.lock /usr/bin/bash /opt/apps/psf-site/tools/deploy.sh main
+ExecStart=/usr/bin/flock -n /run/psf-deploy.lock /usr/local/sbin/psf deploy --auto
 TimeoutStartSec=30min
 Nice=5

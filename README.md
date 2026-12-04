@@ -176,3 +176,14 @@ the previous nginx configuration is kept and restored by `off`. `contain` is for
 | Fresh local start (logs, SMS, test messages, views) | `bash tools/clear_data.sh start` (counts) then `bash tools/clear_data.sh start --apply` |
 | Test SMS from the dashboard (always real, one number) | SMS pages → **Send a test SMS** (`POST /api/v1/admin/sms-status/test`) |
 | Gallery cover | Dashboard → Gallery → photo → **Set as cover** (else the first photo) |
+
+## Step 16 (GUIDE-026): psf-base on Ubuntu 26.04
+| What | Where |
+|---|---|
+| Server kit for the bare VM (root only) | laptop: `bash tools/server_kit.sh` → root: `bash psf-kit/base/start.sh` → psfadmin: `start.sh finish` |
+| Build the server | `sudo bash ~/psf-kit/server/bootstrap.sh all ~/psf-data-*.tgz`, then `certs`, `timers` |
+| Run the server | `sudo psf help` (status, deploy, logs, maint, backup, ssl, grant, audit) |
+| Users | psfadmin (sudo) · uploader (limited, `sudo psf grant uploader <h> ops|admin`) · psfapp (service, no login) |
+| Apps | systemd: `psf-api` (8000), `psf-accounts` (3000), `psf-web` (3001) |
+| Paid SSL | `sudo psf golive` → `sudo psf ssl csr` → AOS → `sudo psf ssl install psf.org.rw.crt psf.org.rw.pem` |
+| Staff SMS | `cd api && .venv/bin/python ../tools/staff_sms.py` (preview) · `--file ../tools/sms/staff-02-stories-photos.txt` |

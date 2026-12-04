@@ -6,7 +6,7 @@
 #   bash tools/maintenance.sh on --for 1h --message "Upgrading the staff dashboard and the public site."
 #   bash tools/maintenance.sh off | status | snapshot
 # "on" also refreshes the page's banners and latest news from the database (tools/maint_snapshot.py).
-# Run as psfuser. Files: /var/lib/psf/maintenance.on (the switch), /var/lib/psf/maint/ (state.json, snapshot.json, img/).
+# Server: run through "sudo psf maint on|off" (as psfapp). Laptop: as yourself. Files: /var/lib/psf/maintenance.on (the switch), /var/lib/psf/maint/ (state.json, snapshot.json, img/).
 set -eu
 cd "$(dirname "$0")/.."
 DIR=/var/lib/psf
@@ -26,7 +26,7 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-[ -d "$DIR" ] && [ -w "$DIR" ] || { echo "$DIR is missing or not writable (psfadmin: sudo install -d -o psfuser -g psfuser $DIR $MAINT)"; exit 1; }
+[ -d "$DIR" ] && [ -w "$DIR" ] || { echo "$DIR is missing or not writable (psfadmin: sudo install -d -o psfapp -g psfapp $DIR $MAINT)"; exit 1; }
 mkdir -p "$MAINT"
 
 snapshot(){ [ -x api/.venv/bin/python ] && PSF_MAINT_DIR="$MAINT" api/.venv/bin/python tools/maint_snapshot.py || echo "(snapshot skipped: database not reachable; the page shows its built-in content)"; }

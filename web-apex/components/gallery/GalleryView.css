@@ -6,7 +6,7 @@
   gap: 12px; padding: 14px 18px; background: linear-gradient(0deg, rgba(10, 30, 18, .78), rgba(10, 30, 18, 0)); color: #fff; pointer-events: none; }
 .gv-cover__count { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
 .gv-cover__btn { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; border: 0; cursor: pointer;
-  background: var(--psf-orange, #ee7f24); color: #fff; font-weight: 700; font-size: 13px; padding: 9px 14px; border-radius: 999px; }
+  background: var(--psf-orange, #ee7f24); color: #fff; font-weight: 700; font-size: 12.5px; padding: 7px 12px; border-radius: 999px; }
 .gv-cover__btn:hover { background: var(--psf-orange-deep, #b45a12); }
 
 .gv-grid { display: grid; gap: 10px; }
@@ -29,11 +29,11 @@
 .gv-box__top { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: #fff; }
 .gv-box__title { font-weight: 700; font-size: 14px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gv-box__n { font-size: 13px; opacity: .7; font-variant-numeric: tabular-nums; }
-.gv-box__close { border: 0; background: rgba(255, 255, 255, .1); width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
-.gv-box__stage { margin: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 64px; }
+.gv-box__close { border: 0; background: rgba(255, 255, 255, .1); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
+.gv-box__stage { margin: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 52px; }
 .gv-box__img { max-width: 100%; max-height: calc(100vh - 190px); object-fit: contain; border-radius: 8px; }
 .gv-box__cap { color: #e9efe9; font-size: 14px; margin-top: 10px; text-align: center; max-width: 720px; }
-.gv-box__nav { position: absolute; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; border: 0;
+.gv-box__nav { position: absolute; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; border-radius: 50%; border: 0;
   background: rgba(255, 255, 255, .12); display: grid; place-items: center; cursor: pointer; }
 .gv-box__nav:hover { background: rgba(255, 255, 255, .24); }
 .gv-box__nav--prev { left: 12px; }

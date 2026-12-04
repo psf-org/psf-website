@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
-# Non-regression smoke test. Usage: bash tools/smoke.sh [local|prod]
+# Non-regression smoke test. Usage: bash tools/smoke.sh [local|prod|server]
+#   local  = the laptop dev servers · prod = the public addresses · server = on psf-base, through its own nginx
+#   (the real names, answered by 127.0.0.1: does not depend on office DNS or the NAT)
 set -u
 M=${1:-prod}
+X=()
 if [ "$M" = local ];then A=http://127.0.0.1:8000;W=http://127.0.0.1:3000;P=http://127.0.0.1:3001;else A=https://psf.org.rw;W=https://accounts.psf.org.rw;P=https://psf.org.rw;fi
+[ "$M" = server ] && X=(-k --resolve psf.org.rw:443:127.0.0.1 --resolve accounts.psf.org.rw:443:127.0.0.1)
 pass=0;fail=0
 ok(){ printf '  \033[32mOK\033[0m   %s\n' "$1";pass=$((pass+1)); }
 ko(){ printf '  \033[31mFAIL\033[0m %s  (%s)\n' "$1" "$2";fail=$((fail+1)); }
-code(){ curl -s -o /dev/null -m 15 -w '%{http_code}' "$@"; }
+code(){ curl -s "${X[@]}" -o /dev/null -m 15 -w '%{http_code}' "$@"; }
 st(){ local n=$1 w=$2 c;shift 2;c=$(code "$@");[[ " $w " == *" $c "* ]]&&ok "$n [$c]"||ko "$n" "got $c want $w"; }
-js(){ local b;b=$(curl -s -m 15 "$2");echo "$b"|python3 -c "import sys,json;d=json.load(sys.stdin);$3" 2>/dev/null&&ok "$1"||ko "$1" "$(echo "$b"|head -c 120)"; }
+js(){ local b;b=$(curl -s "${X[@]}" -m 15 "$2");echo "$b"|python3 -c "import sys,json;d=json.load(sys.stdin);$3" 2>/dev/null&&ok "$1"||ko "$1" "$(echo "$b"|head -c 120)"; }
 echo "== API =="
 st health 200 "$A/api/v1/health"
 st health-db 200 "$A/api/v1/health/db"

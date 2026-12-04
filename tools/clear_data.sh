@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Empty test or old records (GUIDE-022: "commands to truncate mails, sms, news, feedback"). Laptop or server
-# (server: sudo -iu psfuser, cd /opt/apps/psf-site). Reads the database addresses from api/.env.
+# (server: sudo psf app bash tools/clear_data.sh …: never "start" on the server). Reads the database addresses from api/.env.
 #
 #   bash tools/clear_data.sh                    # counts only, changes nothing
 #   bash tools/clear_data.sh sms --apply        # SMS campaigns and their recipient lists          (psf_accounts)

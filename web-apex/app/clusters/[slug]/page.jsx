@@ -1,3 +1,4 @@
+// Step 16 (GUIDE-026): leaders from staff accounts, former heads, cluster website / more info.
 import { notFound } from "next/navigation";
 import { shareMeta } from "@/lib/seo";
 import Image from "next/image";
@@ -8,7 +9,7 @@ import Container from "@/components/common/Container";
 import Eyebrow from "@/components/common/Eyebrow";
 import Icon from "@/components/common/Icon";
 import ClusterContent from "@/components/clusters/ClusterContent";
-import ClusterLeadership from "@/components/clusters/LeadershipTimeline";
+import ClusterPeople, { ClusterLinks } from "@/components/clusters/ClusterPeople";
 import AssociationsList from "@/components/clusters/AssociationsList";
 import RequestAssociationsBlock from "@/components/clusters/RequestAssociationsBlock";
 import "@/components/clusters/ClusterDetail.css";
@@ -37,6 +38,8 @@ export default async function ClusterDetailPage({ params }) {
     if (e.status === 404) notFound();
     throw e;
   }
+  // Step 16: leaders follow the staff accounts; links set in Dashboard → Clusters
+  const extras = await api.clusterExtras(slug).catch(() => null);
 
   const accent = cluster.accent_color || "#10b981";
 
@@ -78,9 +81,9 @@ export default async function ClusterDetailPage({ params }) {
         </Container>
       </section>
 
-      {(cluster.current_leader || cluster.leadership_history?.length > 0) && (
+      {extras && (extras.head || extras.chair || extras.past?.length > 0) && (
         <Section variant="tinted" padding="default">
-          <ClusterLeadership current={cluster.current_leader} history={cluster.leadership_history || []} accent={accent} />
+          <ClusterPeople extras={extras} clusterName={cluster.name_en} accent={accent} />
         </Section>
       )}
 
@@ -91,6 +94,12 @@ export default async function ClusterDetailPage({ params }) {
             {cluster.description_en && <div className="cluster-grid__lead">{cluster.description_en}</div>}
             {cluster.content_en && <ClusterContent markdown={cluster.content_en} />}
           </div>
+        </Section>
+      )}
+
+      {extras && (extras.website_url || (extras.show_more_info && extras.more_info_url)) && (
+        <Section padding="tight">
+          <ClusterLinks extras={extras} clusterName={cluster.name_en} />
         </Section>
       )}
 
