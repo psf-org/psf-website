@@ -30,7 +30,7 @@ className="partners__nav partners__nav--prev"
 aria-label="Previous partners"
 onClick={() => nudge(-1)}
 >
-<Icon name="chevronLeft" size={13} />
+<Icon name="chevronLeft" size={10} />
 </button>
 <div className="partners__track" ref={trackRef}>
 {partners.map((p, i) => {
@@ -74,7 +74,7 @@ className="partners__nav partners__nav--next"
 aria-label="Next partners"
 onClick={() => nudge(1)}
 >
-<Icon name="chevronRight" size={13} />
+<Icon name="chevronRight" size={10} />
 </button>
 </div>
 </Section>

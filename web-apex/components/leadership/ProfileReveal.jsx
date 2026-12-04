@@ -4,8 +4,53 @@
 // Journey lists roles first, with the years behind "Show dates". Nothing is deleted: one click shows it.
 import { useState } from "react";
 import Icon from "@/components/common/Icon";
+import { api } from "@/lib/api";
 
-export function RevealEmail({ encoded }) {
+// GUIDE-024: e-mails are not published by default. Visitors say who they are and why; the request goes to the
+// PSF Inbox and staff decide whether to share the address. The address itself never reaches this page.
+export function RequestEmail({ username, name }) {
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ name: "", email: "", organization: "", reason: "", website: "" });
+  const [state, setState] = useState({ busy: false, done: "", err: "" });
+  const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
+  async function send(e) {
+    e.preventDefault();
+    setState({ busy: true, done: "", err: "" });
+    try {
+      const r = await api.requestStaffEmail(username, { ...f, organization: f.organization || null });
+      setState({ busy: false, done: r.message, err: "" });
+    } catch (x) {
+      setState({ busy: false, done: "", err: x.message || "Could not send. Please try again." });
+    }
+  }
+  if (!open) {
+    return (
+      <button type="button" className="prof__social prof__social--reveal" onClick={() => setOpen(true)}>
+        <Icon name="mail" size={18} /> Request e-mail
+      </button>
+    );
+  }
+  if (state.done) return <p className="prof__req-done" role="status">{state.done}</p>;
+  return (
+    <form className="prof__req" onSubmit={send}>
+      <p className="prof__req-lead">
+        E-mails are not public, to avoid spam. Tell us who you are and why; we will share it or reply.
+      </p>
+      <input required minLength={2} maxLength={120} placeholder="Your name" value={f.name} onChange={set("name")} autoComplete="name" />
+      <input required type="email" maxLength={160} placeholder="Your e-mail" value={f.email} onChange={set("email")} autoComplete="email" />
+      <input maxLength={160} placeholder="Organisation (optional)" value={f.organization} onChange={set("organization")} />
+      <textarea required minLength={15} maxLength={1500} rows={3} placeholder={`Why do you want to contact ${name}?`} value={f.reason} onChange={set("reason")} />
+      <input className="prof__hp" tabIndex={-1} autoComplete="off" aria-hidden="true" value={f.website} onChange={set("website")} />
+      {state.err && <p className="prof__req-err" role="alert">{state.err}</p>}
+      <div className="prof__req-actions">
+        <button type="button" className="prof__req-cancel" onClick={() => setOpen(false)}>Cancel</button>
+        <button type="submit" className="prof__req-send" disabled={state.busy}>{state.busy ? "Sending…" : "Send request"}</button>
+      </div>
+    </form>
+  );
+}
+
+export function RevealEmail({ encoded, label = "Show e-mail" }) {
   const [email, setEmail] = useState(null);
   if (!encoded) return null;
   if (email) {
@@ -23,7 +68,7 @@ export function RevealEmail({ encoded }) {
         try { setEmail(atob(encoded).split("").reverse().join("")); } catch { setEmail(""); }
       }}
     >
-      <Icon name="mail" size={18} /> Show e-mail
+      <Icon name="mail" size={18} /> {label}
     </button>
   );
 }

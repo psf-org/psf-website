@@ -94,5 +94,15 @@ async def test_leadership_tiers_and_private_email(client, ids):
     d = (await client.get("/api/v1/public/leadership")).json()
     assert all(p["user_id"] != ids["staff"] for t in d["management"]["tiers"] for p in t["people"])
     staff_ids = [p["user_id"] for g in d["staff"]["groups"] for sg in g["subgroups"] for p in sg["people"]]
-    assert ids["staff"] in staff_ids
+    assert ids["staff"] not in staff_ids            # GUIDE-024: team members are off the website by default
+    async with AccountsSession() as db:
+        await db.execute(text("UPDATE accounts SET metadata = metadata || '{\"public_staff_page\": \"show\"}' WHERE user_id = :u"),
+                         {"u": ids["staff"]})
+        await db.commit()
+    d = (await client.get("/api/v1/public/leadership")).json()
+    staff_ids = [p["user_id"] for g in d["staff"]["groups"] for sg in g["subgroups"] for p in sg["people"]]
+    assert ids["staff"] in staff_ids                # … unless HR shows them
+    async with AccountsSession() as db:
+        await db.execute(text("UPDATE accounts SET metadata = metadata - 'public_staff_page' WHERE user_id = :u"), {"u": ids["staff"]})
+        await db.commit()
     await client.patch("/api/v1/positions/PS30", headers=admin, json={"leadership_tier": "senior", "leadership_order": 3})

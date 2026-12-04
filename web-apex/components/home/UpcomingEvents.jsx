@@ -38,14 +38,14 @@ type="button"
 onClick={() => scrollBy(-1)}
 aria-label="Previous events"
 >
-<Icon name="chevronLeft" size={13} />
+<Icon name="chevronLeft" size={10} />
 </button>
 <button
 type="button"
 onClick={() => scrollBy(1)}
 aria-label="Next events"
 >
-<Icon name="chevronRight" size={13} />
+<Icon name="chevronRight" size={10} />
 </button>
 </div>
 </div>
@@ -93,7 +93,7 @@ className={`event-card${cover ? " event-card--poster" : ""}`}
 href="/events"
 variant="ghost"
 size="md"
-iconRight={<Icon name="arrowRight" size={13} />}
+iconRight={<Icon name="arrowRight" size={10} />}
 >
 View full calendar
 </Button>

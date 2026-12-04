@@ -8,7 +8,7 @@ const fr = {
     "events": "Événements",
     "leadership": "Direction",
     "publications": "Publications",
-    "booking": "Se connecter ou adhérer",
+    "booking": "Connexion",
     "contact": "Contactez-nous",
     "members": "Membres",
     "becomeAMember": "Devenir membre"

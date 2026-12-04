@@ -34,6 +34,7 @@ class Event(ApexBase):
  location_address: Mapped[str | None] = mapped_column(String(500))
  # Contact
  contact_email: Mapped[str | None] = mapped_column(String(200))
+ contact_phone: Mapped[str | None] = mapped_column(String(40))
  # Registration
  registration_url: Mapped[str | None] = mapped_column(String(500))
  # Media

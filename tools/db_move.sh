@@ -66,6 +66,9 @@ import)
   if command -v pm2 >/dev/null && pm2 jlist 2>/dev/null | grep -q '"status":"online"'; then
     die "Apps are running. Stop them first: pm2 stop all   (start again after the import: pm2 start all)"
   fi
+  if [ -z "${PSF_APPS_STOPPED:-}" ] && systemctl is-active -q psf-api 2>/dev/null; then
+    die "The website is running. On the server use: sudo psf data <archive>   (it stops and restarts the apps)"
+  fi
   BK="$HOME/psf-private/move/before-import-$(date +%Y%m%d-%H%M)"; mkdir -p "$BK"; chmod 700 "$BK"; umask 077
   say "Backing up what is here now → $BK"
   pg_dump "$ACC" -Fc -f "$BK/accounts.dump"; pg_dump "$APX" -Fc -f "$BK/apex.dump"
@@ -97,7 +100,7 @@ import)
   done
   [ $bad = 0 ] && echo "All tables match." || echo "Differences above (migrations can add rows to new tables; anything else: stop and check)."
   echo "Data from code version $(cat "$WORK/commit"). Previous data kept in $BK."
-  echo "Now: pm2 start all   and delete the archive: shred -u \"$FILE\""
+  [ -n "${PSF_APPS_STOPPED:-}" ] && echo "Imported." || echo "Now: pm2 start all   and delete the archive: shred -u \"$FILE\""
   ;;
 clean-tests)
   psql "$ACC" -q -v ON_ERROR_STOP=1 -1 \

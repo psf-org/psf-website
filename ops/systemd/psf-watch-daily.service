@@ -1,0 +1,5 @@
+[Unit]
+Description=PSF security daily summary by SMS
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/psf-watch daily

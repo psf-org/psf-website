@@ -4,7 +4,7 @@ import { api } from "@/lib/api";
 import PageHero from "@/components/common/PageHero";
 import Section from "@/components/common/Section";
 import Container from "@/components/common/Container";
-import GalleryLightbox from "@/components/gallery/GalleryLightbox";
+import GalleryView from "@/components/gallery/GalleryView";
 import { resolveMediaUrl } from "@/lib/media";
 import "./../Gallery.css";
 
@@ -53,10 +53,10 @@ export default async function GalleryDetail({ params }) {
         <Container>
           {photos.length === 0 ? (
             <div className="gal-empty">
-              <p>No photos in this gallery yet.</p>
+              <p>Photos from this activity will appear here soon.</p>
             </div>
           ) : (
-            <GalleryLightbox photos={photos} />
+            <GalleryView photos={photos} title={g.title_en} cover={resolveMediaUrl(g.cover_image_path) || photos[0].src} />
           )}
         </Container>
       </Section>

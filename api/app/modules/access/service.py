@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Account, Privilege, Role, RolePrivilege
 from app.models.people import AccessChange, RoleMenu, UserPrivilege, UserRoleGrant
 from app.core.config import settings
-from app.modules.access.menu import ITEMS, build_menu, preview_blocked
+from app.modules.access.menu import ITEMS, REGISTRY, build_menu, preview_blocked
 from app.modules.rbac.service import get_user_privileges, privilege_sources, resolve
 
 MAX_TEMP = timedelta(days=366)
@@ -203,14 +203,99 @@ async def hidden_menus(db: AsyncSession, role_code: str) -> set[str]:
     return set((await db.execute(q)).scalars().all())
 
 
-def blocked_for(account: Account) -> set[str]:
-    return preview_blocked(account.username, settings.PREVIEW_MENU_ITEMS, settings.PREVIEW_USERS)
+SUPER_ADMIN = "R01"
+NOT_IN_ROLLOUT = {"system.rollout", "system.console"}   # super-admin pages: never opened to others
+
+
+async def rollout_rows(db: AsyncSession) -> dict[str, dict]:
+    rows = (await db.execute(text(
+        "SELECT r.menu_key, r.is_open, r.testers, r.departments, r.note, r.updated_at, a.full_name AS updated_by_name "
+        "FROM menu_rollout r LEFT JOIN accounts a ON a.user_id = r.updated_by_user_id"))).mappings().all()
+    return {r["menu_key"]: dict(r) for r in rows}
+
+
+def _closed(key: str, rows: dict[str, dict]) -> bool:
+    """Not open to everyone: the super admin's choice (Menu rollout page) or, when never set there, api/.env."""
+    r = rows.get(key)
+    return (not r["is_open"]) if r else key in settings.PREVIEW_MENU_ITEMS
+
+
+def _who(key: str, rows: dict[str, dict]) -> str:
+    """everyone | departments | hidden"""
+    if not _closed(key, rows):
+        return "everyone"
+    r = rows.get(key)
+    return "departments" if r and r["departments"] else "hidden"
+
+
+async def blocked_for(db: AsyncSession, account: Account) -> set[str]:
+    """Dashboard pages this person may not see yet. Super admins always see everything."""
+    if account.role_code == SUPER_ADMIN:
+        return set()
+    rows = await rollout_rows(db)
+    me = (account.username or "").lower()
+    dept = (account.department_code or "").upper()
+    env_testers = {u.lower() for u in settings.PREVIEW_USERS}
+    out = set()
+    for key in ITEMS:
+        if key in NOT_IN_ROLLOUT or not _closed(key, rows):
+            continue
+        r = rows.get(key)
+        if r and dept and dept in {d.upper() for d in r["departments"]}:
+            continue
+        testers = {t.lower() for t in r["testers"]} if r else env_testers
+        if me not in testers:
+            out.add(key)
+    return out
+
+
+async def rollout_list(db: AsyncSession) -> list[dict]:
+    rows = await rollout_rows(db)
+    groups = {g.key: g.label for g in REGISTRY}
+    out = []
+    for key, item in ITEMS.items():
+        if key in NOT_IN_ROLLOUT:
+            continue
+        r = rows.get(key) or {}
+        out.append({"key": key, "label": item.label, "href": item.href, "group": key.split(".")[0],
+                    "group_label": groups.get(key.split(".")[0], ""), "who": _who(key, rows),
+                    "is_open": not _closed(key, rows), "departments": list(r.get("departments") or []),
+                    "updated_at": r.get("updated_at"), "updated_by_name": r.get("updated_by_name")})
+    return out
+
+
+async def set_rollout(db: AsyncSession, actor: Account, key: str, *, who: str, departments: list[str]) -> dict:
+    """who: everyone | hidden | departments (with the department codes)."""
+    if actor.role_code != SUPER_ADMIN:
+        _fail(403, "Only a super admin can show or hide dashboard pages")
+    if key not in ITEMS or key in NOT_IN_ROLLOUT:
+        _fail(404, "Unknown page")
+    if who not in ("everyone", "hidden", "departments"):
+        _fail(422, "Choose: everyone, hidden or departments")
+    codes = sorted({d.strip().upper() for d in departments if d and d.strip()}) if who == "departments" else []
+    if who == "departments":
+        if not codes:
+            _fail(422, "Choose at least one department")
+        known = set((await db.execute(text("SELECT upper(department_code) FROM departments"))).scalars().all())
+        unknown = [c for c in codes if c not in known]
+        if unknown:
+            _fail(422, f"Unknown department: {', '.join(unknown)}")
+    await db.execute(text(
+        "INSERT INTO menu_rollout (menu_key, is_open, testers, departments, updated_by_user_id, updated_at) "
+        "VALUES (:k, :o, '{}', :d, :u, now()) ON CONFLICT (menu_key) DO UPDATE SET is_open = EXCLUDED.is_open, "
+        "testers = '{}', departments = EXCLUDED.departments, updated_by_user_id = EXCLUDED.updated_by_user_id, "
+        "updated_at = now()"), {"k": key, "o": who == "everyone", "d": codes, "u": actor.user_id})
+    _log(db, role_code=None, actor_user_id=actor.user_id, old_value="rollout", new_value=key,
+         action="menu_shown" if who == "everyone" else "menu_hidden",
+         reason=(who if who != "departments" else "departments: " + ", ".join(codes))[:500])
+    await db.commit()
+    return next(i for i in await rollout_list(db) if i["key"] == key)
 
 
 async def menu_for(db: AsyncSession, account: Account) -> list[dict]:
     effective, extra = resolve(await privilege_sources(db, account.user_id))
     return build_menu(privileges=effective, extra=extra, role_code=account.role_code,
-                      hidden=await hidden_menus(db, account.role_code), preview=blocked_for(account))
+                      hidden=await hidden_menus(db, account.role_code), preview=await blocked_for(db, account))
 
 
 async def role_menu_matrix(db: AsyncSession, role_code: str) -> list[dict]:

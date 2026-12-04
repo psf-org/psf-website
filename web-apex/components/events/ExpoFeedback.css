@@ -1,0 +1,21 @@
+/* Step 16 (GUIDE-026): exhibition feedback form */
+.xf { display: grid; gap: 12px; background: var(--psf-green-50, #eef7f1); border: 1px solid var(--psf-green-100, #d6ecdd); border-radius: 16px;
+  padding: 20px; margin-top: var(--s-6, 32px); }
+.xf h2 { margin: 0; font-size: 20px; }
+.xf__lead { margin: 0; color: var(--psf-ink-600, #4b5b52); font-size: 14px; }
+.xf__kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.xf__kinds button { border: 1px solid var(--psf-green-200, #b7dcc4); background: #fff; color: var(--psf-deep, #0e5128); padding: 6px 12px;
+  border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.xf__kinds button.is-on { background: var(--psf-green, #1a7a3f); color: #fff; border-color: var(--psf-green, #1a7a3f); }
+.xf__stars button { border: 0; background: none; font-size: 24px; color: #cfd8d2; cursor: pointer; padding: 0 2px; }
+.xf__stars button.is-on { color: var(--psf-orange, #ee7f24); }
+.xf textarea, .xf input, .xf select { width: 100%; border: 1px solid #d5e0d9; border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; background: #fff; }
+.xf__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.xf__hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.xf__err { margin: 0; color: #b42318; font-size: 13px; }
+.xf__send { justify-self: start; border: 0; border-radius: 999px; padding: 10px 20px; background: var(--psf-orange, #ee7f24); color: #fff;
+  font-weight: 700; cursor: pointer; }
+.xf__send:disabled { opacity: .55; cursor: not-allowed; }
+.xf--done { display: block; font-size: 15px; }
+.xf--done b { color: var(--psf-green, #1a7a3f); margin-right: 6px; }
+@media (max-width: 560px) { .xf__grid { grid-template-columns: 1fr; } }

@@ -1,0 +1,10 @@
+[Unit]
+Description=PSF certificate guard, every day at 06:40
+
+[Timer]
+OnCalendar=*-*-* 06:40:00
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

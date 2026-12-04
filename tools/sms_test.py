@@ -1,7 +1,9 @@
 """Send ONE test SMS through exactly the code the dashboard uses, and print what InTouch answered.
    cd api && .venv/bin/python ../tools/sms_test.py 0784xxxxxx "Hello from PSF"
    cd api && .venv/bin/python ../tools/sms_test.py 0784xxxxxx "Hello" --dry     (shows the request, sends nothing)
-Reads api/.env. Needs SMS_PROVIDER=intouch and INTOUCH_SMS_USERNAME / INTOUCH_SMS_PASSWORD there."""
+   cd api && .venv/bin/python ../tools/sms_test.py 0784xxxxxx "Hello" --live    (sends through InTouch even when
+                                                                                api/.env says SMS_PROVIDER=log)
+Reads api/.env: INTOUCH_SMS_USERNAME / INTOUCH_SMS_PASSWORD (and SMS_PROVIDER=intouch, unless --live)."""
 import asyncio
 import json
 import sys
@@ -15,7 +17,10 @@ from app.modules.notify.sms import intouch_payload, prepare_message, send_sms_ra
 
 
 def main() -> int:
-    args = [a for a in sys.argv[1:] if a != "--dry"]
+    args = [a for a in sys.argv[1:] if a not in ("--dry", "--live")]
+    if "--live" in sys.argv:
+        # GUIDE-024: one real SMS from the laptop without editing api/.env (the rest of the laptop stays in test mode)
+        settings.SMS_PROVIDER = "intouch"
     if len(args) < 2:
         print(__doc__)
         return 2

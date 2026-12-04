@@ -5,6 +5,7 @@ import Section from "@/components/common/Section";
 import Container from "@/components/common/Container";
 import Eyebrow from "@/components/common/Eyebrow";
 import EventCard from "@/components/events/EventCard";
+import ExpoCard from "@/components/events/ExpoCard";
 import Pager from "@/components/events/Pager";
 import "@/components/events/EventCard.css";
 
@@ -14,6 +15,14 @@ export const metadata = {
 };
 export const revalidate = 120;
 const PER_PAGE = 6;
+// GUIDE-024: the five provincial expos first (four provinces + Kigali City, where RITF is held), then the other expos.
+const MAIN = [
+  ["southern-expo", "Southern Province"],
+  ["ritf-expo", "Kigali City"],
+  ["eastern-expo", "Eastern Province"],
+  ["northern-expo", "Northern Province"],
+  ["western-expo", "Western Province"],
+];
 
 export default async function ExhibitionsPage({ searchParams }) {
   const sp = (await searchParams) || {};
@@ -42,7 +51,22 @@ export default async function ExhibitionsPage({ searchParams }) {
   };
   const day = (e) => new Date(e.start_at).toLocaleDateString("en-GB", e.date_tbc
     ? { month: "long", timeZone: "Africa/Kigali" } : { day: "numeric", month: "short", timeZone: "Africa/Kigali" });
-  const nothing = !now.items.length && !next.items.length && !done.items.length;
+  const nothing = !now.items.length && !next.items.length && !done.items.length && !series.items.length;
+  // per series: the edition happening now / next, otherwise the latest one
+  const pick = (key) => {
+    const evs = (all.items || []).filter((e) => e.series === key && e.start_at);
+    const up = evs.filter((e) => new Date(e.end_at || e.start_at).getTime() >= today)
+      .sort((a, b) => new Date(a.start_at) - new Date(b.start_at));
+    return up[0] || evs.sort((a, b) => new Date(b.start_at) - new Date(a.start_at))[0] || null;
+  };
+  const byKey = Object.fromEntries((series.items || []).map((s) => [s.series_key, s]));
+  const mainKeys = new Set(MAIN.map(([k]) => k));
+  const mainCards = MAIN.filter(([k]) => byKey[k] || pick(k)).map(([k, region]) => ({ key: k, region, series: byKey[k], event: pick(k) }));
+  const otherSeries = (series.items || []).filter((s) => !mainKeys.has(s.series_key))
+    .map((s) => ({ key: s.series_key, series: s, event: pick(s.series_key) }));
+  const loose = (all.items || []).filter((e) => !e.series && e.start_at && new Date(e.end_at || e.start_at).getTime() >= today)
+    .map((e) => ({ key: e.slug, event: e }));
+  const otherCards = [...otherSeries, ...loose];
   return (
     <>
       <PageHero
@@ -51,6 +75,28 @@ export default async function ExhibitionsPage({ searchParams }) {
         subtitle="The Rwanda International Trade Fair, the provincial expos and regional shows: buyers, sellers and partners under one roof."
         breadcrumb={[{ label: "Events", href: "/events" }, { label: "Exhibitions" }]}
       />
+
+      {page === 1 && mainCards.length > 0 && (
+        <Section padding="default">
+          <Container>
+            <div className="evsec__head"><h2>Provincial expos</h2><span className="evsec__count">Four provinces and Kigali City</span></div>
+            <div className="expo-grid">
+              {mainCards.map((c) => <ExpoCard key={c.key} series={c.series} event={c.event} region={c.region} />)}
+            </div>
+          </Container>
+        </Section>
+      )}
+
+      {page === 1 && otherCards.length > 0 && (
+        <Section padding="default" variant="tinted">
+          <Container>
+            <div className="evsec__head"><h2>Other exhibitions</h2></div>
+            <div className="expo-grid">
+              {otherCards.map((c) => <ExpoCard key={c.key} series={c.series} event={c.event} />)}
+            </div>
+          </Container>
+        </Section>
+      )}
 
       {page === 1 && thisYear.length > 0 && (
         <Section padding="tight">
@@ -95,19 +141,6 @@ export default async function ExhibitionsPage({ searchParams }) {
               <div className="evgrid evgrid--two">{next.items.map((ev) => <EventCard key={ev.slug} event={ev} variant="row" />)}</div>
             ) : (
               <p style={{ color: "var(--psf-ink-500)", margin: 0 }}>Dates of the next exhibitions will be published here. Each expo below shows when it usually happens.</p>
-            )}
-            {series.items.length > 0 && (
-              <div style={{ marginTop: "var(--s-6)" }}>
-                <Eyebrow>Our exhibitions</Eyebrow>
-                <div className="evchips" style={{ marginTop: "var(--s-3)" }}>
-                  {series.items.map((s) => (
-                    <Link key={s.series_key} href={s.series_key === "ritf-expo" ? "/events/ritf-expo" : `/events/series/${s.series_key}`} className="evchip">
-                      <strong>{s.short_name || s.name}</strong>
-                      <small>{s.usual_months ? `Usually ${s.usual_months}` : "Dates announced each year"}{s.usual_venue ? ` · ${s.usual_venue}` : ""}</small>
-                    </Link>
-                  ))}
-                </div>
-              </div>
             )}
           </Container>
         </Section>

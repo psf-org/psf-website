@@ -1,0 +1,7 @@
+[Unit]
+Description=PSF: certificates (paid AOS certificate near its end -> switch to Let's Encrypt; remind to install the paid one)
+After=network-online.target nginx.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/psf ssl guard

@@ -10,10 +10,46 @@ clusters: "Clusters", membership: "Membership", about: "About", services: "Servi
 "trade-missions": "Trade missions", gallery: "Gallery", stories: "Success stories", newsletters: "Newsletters",
 staff: "Staff", connect: "Business connect", verify: "Document check",
 };
+// GUIDE-025: the trend is shown per day, week or month (tabs), and the details sit in tabs instead of one long page.
+const PERIODS = [
+{ key: "week", label: "7 days", days: 7, by: "day" },
+{ key: "days", label: "Days", days: 30, by: "day" },
+{ key: "weeks", label: "Weeks", days: 91, by: "week" },
+{ key: "months", label: "Months", days: 365, by: "month" },
+];
+const TABS = [
+{ key: "overview", label: "Overview" },
+{ key: "articles", label: "Articles" },
+{ key: "pages", label: "Pages & sections" },
+{ key: "sources", label: "Sources & countries" },
+];
+function bucket(daily, by) {
+if (by === "day") return daily.map((d) => ({ key: d.date, label: d.date.slice(5), title: d.date, views: d.views }));
+const out = new Map();
+for (const d of daily) {
+const dt = new Date(`${d.date}T00:00:00`);
+let key, label;
+if (by === "month") {
+key = d.date.slice(0, 7);
+label = dt.toLocaleDateString("en-GB", { month: "short", year: "2-digit" });
+} else {
+const monday = new Date(dt);
+monday.setDate(dt.getDate() - ((dt.getDay() + 6) % 7));
+key = monday.toISOString().slice(0, 10);
+label = monday.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+const b = out.get(key) || { key, label, title: by === "month" ? label : `Week of ${label}`, views: 0 };
+b.views += d.views;
+out.set(key, b);
+}
+return [...out.values()];
+}
 export default function AnalyticsViewsPage() {
 const { accessToken } = useAuth();
 const [report, setReport] = useState(null);
-const [days, setDays] = useState(30);
+const [period, setPeriod] = useState(PERIODS[1]);
+const [tab, setTab] = useState("overview");
+const days = period.days;
 const [loading, setLoading] = useState(true);
 const [err, setErr] = useState(null);
 useEffect(() => {
@@ -40,7 +76,9 @@ cancelled = true;
 };
 }, [accessToken, days]);
 const ov = report?.overview;
-const maxDaily = Math.max(1, ...(report?.daily || []).map((d) => d.views));
+const series = bucket(report?.daily || [], period.by);
+const maxDaily = Math.max(1, ...series.map((d) => d.views));
+const show = (k) => tab === k;
 return (
 <div className="an">
 <div className="an__head">
@@ -49,13 +87,13 @@ return (
 <p className="an__sub">{ov?.period_label || "Traffic overview"}</p>
 </div>
 <div className="an__range">
-{[7, 30, 90, 365].map((d) => (
+{PERIODS.map((p) => (
 <button
-key={d}
-className={`an__range-btn ${days === d ? "an__range-btn--active" : ""}`}
-onClick={() => setDays(d)}
+key={p.key}
+className={`an__range-btn ${period.key === p.key ? "an__range-btn--active" : ""}`}
+onClick={() => setPeriod(p)}
 >
-{d === 365 ? "1 year" : `${d} days`}
+{p.label}
 </button>
 ))}
 </div>
@@ -91,6 +129,11 @@ Couldn't load analytics ({err}).
 <span className="an__card-label">Views / session</span>
 </div>
 </div>
+<div className="an__tabs" role="tablist">
+{TABS.map((t) => (
+<button key={t.key} role="tab" aria-selected={tab === t.key} className={`an__tab${tab === t.key ? " is-on" : ""}`} onClick={() => setTab(t.key)}>{t.label}</button>
+))}
+</div>
 {ov.total_views === 0 ? (
 <div className="an__empty">
 No page views recorded in this period yet. Views appear here once
@@ -98,29 +141,30 @@ visitors browse the public site (bots are excluded).
 </div>
 ) : (
 <div className="an__grid">
-{/* Daily bar chart */}
-<div className="an__panel an__panel--wide">
-<h2 className="an__panel-title">Daily views</h2>
-<div className="an__bars">
-{(report.daily || []).map((d) => (
+{/* Trend: per day, week or month */}
+{show("overview") && <div className="an__panel an__panel--wide">
+<h2 className="an__panel-title">Views per {period.by}</h2>
+<div className={`an__bars an__bars--${period.by}`}>
+{series.map((d) => (
 <div
-key={d.date}
+key={d.key}
 className="an__bar-col"
-title={`${d.date}: ${d.views}`}
+title={`${d.title}: ${d.views.toLocaleString()} views`}
 >
 <div
 className="an__bar"
 style={{
-height: `${Math.max(4, (d.views / maxDaily) * 140)}px`,
+height: `${Math.max(4, (d.views / maxDaily) * 125)}px`,
 }}
 />
-<span className="an__bar-label">{d.date.slice(5)}</span>
+<span className="an__bar-value">{d.views > 0 && period.by !== "day" ? d.views.toLocaleString() : ""}</span>
+<span className="an__bar-label">{d.label}</span>
 </div>
 ))}
 </div>
-</div>
+</div>}
 {/* Devices donut */}
-<div className="an__panel">
+{show("overview") && <div className="an__panel">
 <h2 className="an__panel-title">Devices</h2>
 <DonutChart
 data={(report.devices || []).map((d) => ({
@@ -128,9 +172,9 @@ label: d.ua_class,
 value: d.views,
 }))}
 />
-</div>
+</div>}
 {/* Articles: what people read */}
-<div className="an__panel an__panel--wide">
+{show("articles") && <div className="an__panel an__panel--full">
 <h2 className="an__panel-title">Most read articles</h2>
 {(report.top_articles || []).length === 0 ? (
 <p className="an__note">No article was opened in this period.</p>
@@ -154,9 +198,9 @@ value: d.views,
 </tbody>
 </table>
 )}
-</div>
+</div>}
 {/* Sections */}
-<div className="an__panel">
+{show("pages") && <div className="an__panel">
 <h2 className="an__panel-title">Site sections</h2>
 <ul className="an__toplist">
 {(report.sections || []).map((x) => (
@@ -166,9 +210,9 @@ value: d.views,
 </li>
 ))}
 </ul>
-</div>
+</div>}
 {/* Top pages */}
-<div className="an__panel an__panel--wide">
+{show("pages") && <div className="an__panel an__panel--wide">
 <h2 className="an__panel-title">Top pages</h2>
 <ul className="an__toplist">
 {(report.top_pages || []).map((p) => (
@@ -180,9 +224,12 @@ value: d.views,
 </li>
 ))}
 </ul>
-</div>
+</div>}
 {/* Where visitors come from */}
-{(report.referrers || []).length > 0 && (
+{show("sources") && (report.referrers || []).length === 0 && (report.countries || []).length === 0 && (
+<p className="an__note">No referrer or country data in this period.</p>
+)}
+{show("sources") && (report.referrers || []).length > 0 && (
 <div className="an__panel">
 <h2 className="an__panel-title">Coming from</h2>
 <ul className="an__toplist">
@@ -196,7 +243,7 @@ value: d.views,
 </div>
 )}
 {/* Countries */}
-{(report.countries || []).length > 0 && (
+{show("sources") && (report.countries || []).length > 0 && (
 <div className="an__panel">
 <h2 className="an__panel-title">Countries</h2>
 <ul className="an__toplist">

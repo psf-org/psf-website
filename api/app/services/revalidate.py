@@ -17,6 +17,7 @@ TAGS_BY_PREFIX: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("/api/v1/content/newsletters", ("newsletters",)),
     ("/api/v1/content/announcements", ("announcement",)),
     ("/api/v1/content/clusters", ("clusters",)),
+    ("/api/v1/content/cluster-pages", ("clusters",)),
     ("/api/v1/content/trade-missions", ("trade-missions",)),
     ("/api/v1/content/stories", ("stories",)),
     ("/api/v1/content/posters", ("posters",)),

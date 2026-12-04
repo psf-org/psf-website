@@ -4,7 +4,7 @@ The link opens https://accounts.psf.org.rw/setup/<code>: the person sees their n
 and is signed in from then on with their e-mail and that password. No temporary password is ever written down.
 The SMS also points to the staff guide (https://accounts.psf.org.rw/guide).
 
-Run it ON THE SERVER (as psfuser, in /opt/apps/psf-site), where SMS_PROVIDER=intouch, and start with a sample:
+Run it ON THE SERVER (sudo psf app api/.venv/bin/python tools/send_setup_links.py …), where SMS_PROVIDER=intouch, and start with a sample:
   api/.venv/bin/python tools/send_setup_links.py --never-signed-in --limit 3                  # who would get one
   api/.venv/bin/python tools/send_setup_links.py --email gadi@psf.org.rw --email ruthb@psf.org.rw --apply   # 2-3 people first
   api/.venv/bin/python tools/send_setup_links.py --never-signed-in --apply                    # then everyone else

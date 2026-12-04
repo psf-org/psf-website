@@ -1,0 +1,39 @@
+/* Step 16 (GUIDE-026): clusters list + editor */
+.cla-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.cla-card { display: flex; flex-direction: column; border: 1px solid var(--border, #e3ebe6); border-radius: 14px; overflow: hidden;
+  background: var(--surface, #fff); border-top: 4px solid var(--accent); }
+.cla-card__cover { height: 110px; background: color-mix(in srgb, var(--accent) 12%, #fff); display: grid; place-items: center; }
+.cla-card__cover img { width: 100%; height: 100%; object-fit: cover; }
+.cla-card__icon { font-size: 40px; }
+.cla-card__body { padding: 14px 16px 6px; flex: 1; }
+.cla-card__body h2 { margin: 0 0 4px; font-size: 17px; }
+.cla-card__tag { margin: 0 0 10px; font-size: 13px; color: var(--text-2, #5b6b62); min-height: 34px; }
+.cla-card__facts { margin: 0; display: grid; gap: 4px; font-size: 13px; }
+.cla-card__facts div { display: grid; grid-template-columns: 78px 1fr; gap: 6px; }
+.cla-card__facts dt { color: var(--text-2, #5b6b62); }
+.cla-card__facts dd { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cla-card__acts { display: flex; gap: 8px; padding: 12px 16px 14px; }
+.cla-warn { color: #b45a12; font-weight: 600; }
+.cle__head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.cle__head-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.cle__back { font-size: 13px; color: var(--text-2, #5b6b62); }
+.cle__cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.cle__main .fabric-label { display: block; margin: 12px 0 4px; }
+.cle__main .fabric-input { width: 100%; }
+.cle__row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.cle__row label { font-size: 12px; color: var(--text-2, #5b6b62); display: grid; gap: 2px; }
+.cle__cover { aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: var(--fabric-gray-50, #f4f6f5); display: grid; place-items: center;
+  color: var(--text-2, #5b6b62); font-size: 13px; margin-bottom: 8px; }
+.cle__cover img { width: 100%; height: 100%; object-fit: cover; }
+.cle__upload { cursor: pointer; }
+.cle__lab { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-2, #5b6b62); margin-top: 8px; }
+.cle__lead p { margin: 2px 0 6px; font-size: 14px; }
+.cle__past { list-style: none; padding: 0; margin: 6px 0 10px; display: grid; gap: 6px; }
+.cle__past li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border, #e3ebe6); border-radius: 8px; }
+.cle__past li span { display: flex; flex-direction: column; font-size: 13px; }
+.cle__past li small { color: var(--text-2, #5b6b62); }
+.cle__past li button { border: 0; background: none; cursor: pointer; color: #b42318; font-size: 14px; }
+.cle__none { color: var(--text-2, #5b6b62); font-size: 13px; }
+.cle__add { display: grid; gap: 6px; }
+.psf-auth__alert--ok { background: #ecfdf3; color: #0e5128; border: 1px solid #b7e4c7; padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; }
+@media (max-width: 960px) { .cle__cols { grid-template-columns: 1fr; } }

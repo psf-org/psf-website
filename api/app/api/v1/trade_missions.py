@@ -34,6 +34,9 @@ def _detail(m, *, private: bool) -> PublicTradeMissionDetail:
     out.accepts_registrations = svc.accepts_registrations(m)
     out.is_private = private
     out.form_fields = [f for f in fields_for(m) if f["enabled"]]
+    form = (m.extra_metadata or {}).get("form") or {}
+    out.form_mode = "google" if form.get("mode") == "google" and form.get("google_url") else "builtin"
+    out.google_form_url = form.get("google_url") if out.form_mode == "google" else None
     return out
 
 
@@ -124,29 +127,46 @@ import io  # noqa: E402
 from collections import Counter  # noqa: E402
 
 from fastapi import Response  # noqa: E402
-from pydantic import BaseModel  # noqa: E402
+import re  # noqa: E402
+from typing import Literal  # noqa: E402
+
+from fastapi import HTTPException  # noqa: E402
+from pydantic import BaseModel, Field  # noqa: E402
 from sqlalchemy.orm.attributes import flag_modified  # noqa: E402
+
+
+GOOGLE_FORM = re.compile(r"^https://(docs\.google\.com/forms/|forms\.gle/)[\w\-/?=&.%]+$")
 
 
 class FormIn(BaseModel):
     fields: list[dict]
+    # GUIDE-024: our own form (default) or a Google Form for this mission
+    mode: Literal["builtin", "google"] = "builtin"
+    google_url: str | None = Field(None, max_length=500)
 
 
 @admin_router.get("/{mission_id}/form")
 async def get_form(mission_id: int, apex_db: AsyncSession = Depends(get_apex_db), actor: Account = Depends(CanManage)):
     m = await svc.get_mission(apex_db, mission_id)
-    return {"fields": fields_for(m), "is_default": not ((m.extra_metadata or {}).get("form") or {}).get("fields")}
+    form = (m.extra_metadata or {}).get("form") or {}
+    return {"fields": fields_for(m), "is_default": not form.get("fields"), "mode": form.get("mode") or "builtin",
+            "google_url": form.get("google_url")}
 
 
 @admin_router.put("/{mission_id}/form")
 async def put_form(mission_id: int, body: FormIn, apex_db: AsyncSession = Depends(get_apex_db), actor: Account = Depends(CanManage)):
     m = await svc.get_mission(apex_db, mission_id)
+    url = (body.google_url or "").strip() or None
+    if body.mode == "google" and (not url or not GOOGLE_FORM.match(url)):
+        raise HTTPException(status_code=422, detail="Paste the Google Form link (https://docs.google.com/forms/… or https://forms.gle/…)")
+    if url and not GOOGLE_FORM.match(url):
+        url = None
     meta = dict(m.extra_metadata or {})
-    meta["form"] = {"fields": validate_config(body.fields) if body.fields else []}
+    meta["form"] = {"fields": validate_config(body.fields) if body.fields else [], "mode": body.mode, "google_url": url}
     m.extra_metadata = meta
     flag_modified(m, "extra_metadata")
     await apex_db.commit()
-    return {"fields": fields_for(m), "is_default": not body.fields}
+    return {"fields": fields_for(m), "is_default": not body.fields, "mode": body.mode, "google_url": url}
 
 
 def _rows(m, regs) -> tuple[list[str], list[list[str]]]:

@@ -132,6 +132,19 @@ contain)
   ps -u psfuser -o pid,ppid,etime,args > "$EV/psfuser.processes" 2>/dev/null || true
   ls -la /var/tmp/.font-unix /home/psfuser/.tiktouk /home/psfuser/.local/share > "$EV/hidden-folders.txt" 2>&1 || true
   ss -tnp > "$EV/connections.txt" 2>&1 || true
+  # GUIDE-023: a hidden program in ~/.cache/.<hex>/run started on every "sudo -iu psfuser" login, and a
+  # "redis-server" ran inside the psfadmin session: copy them as evidence, then disarm them (nothing is deleted)
+  for f in /home/*/.cache/.*/run /root/.cache/.*/run /tmp/.*/run /var/tmp/.*/run; do
+    [ -e "$f" ] || continue
+    d=$(dirname "$f"); cp -a "$d" "$EV/$(echo "$d" | tr / _)" 2>/dev/null || true; chmod -R a-x "$d"; echo "  disarmed $f"
+  done
+  for rc in /home/*/.bashrc /home/*/.profile /home/*/.bash_profile /root/.bashrc /root/.profile; do
+    [ -f "$rc" ] && grep -qE '\.cache/\.[0-9a-f]{6,}' "$rc" || continue
+    cp -a "$rc" "$EV/$(echo "$rc" | tr / _)"; sed -i -E '/\.cache\/\.[0-9a-f]{6,}/ s/^/# disabled by PSF (evidence kept) # /' "$rc"; echo "  start-up line disabled in $rc"
+  done
+  ps -eo pid=,user=,comm=,args= | awk '$3 ~ /^(redis-server|kworkerds|xmrig|kdevtmpfsi|kinsing)$/ && $2 != "redis"' > "$EV/suspicious-processes.txt" || true
+  while read -r pid _; do ls -l "/proc/$pid/exe" >> "$EV/suspicious-processes.txt" 2>&1 || true; kill -KILL "$pid" 2>/dev/null && echo "  stopped suspicious process $pid"; done < <(awk '{print $1}' "$EV/suspicious-processes.txt")
+  for u in psfuser psfadmin root; do crontab -l -u "$u" > "$EV/$u.crontab" 2>/dev/null || true; done
   crontab -r -u psfuser 2>/dev/null || true
   systemctl stop pm2-psfuser 2>/dev/null || true
   pkill -KILL -u psfuser 2>/dev/null || true

@@ -1,0 +1,30 @@
+/* Step 16 (GUIDE-026): exhibition feedback */
+.xfa-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+.xfa-tab { position: relative; flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  min-width: 190px; max-width: 260px; padding: 10px 12px; border: 1px solid var(--border, #e3ebe6); border-radius: 12px; background: var(--surface, #fff); cursor: pointer; }
+.xfa-tab b { padding-right: 24px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.xfa-tab small, .xfa-total { font-size: 12px; color: var(--text-2, #5b6b62); }
+.xfa-tab.is-on { border-color: var(--brand, #1a7a3f); box-shadow: 0 0 0 2px rgba(26, 122, 63, .18); }
+.xfa-badge { position: absolute; top: 8px; right: 8px; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--psf-orange, #ee7f24);
+  color: #fff; font-size: 11px; font-weight: 700; text-align: center; }
+.xfa-status { display: flex; gap: 4px; border-bottom: 1px solid var(--border, #e3ebe6); margin-bottom: 12px; }
+.xfa-status button { border: 0; background: none; padding: 8px 12px; font-weight: 600; font-size: 13.5px; color: var(--text-2, #5b6b62);
+  border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
+.xfa-status button.is-on { color: var(--brand, #1a7a3f); border-bottom-color: var(--brand, #1a7a3f); }
+.xfa-list { display: grid; gap: 10px; }
+.xfa-item { border: 1px solid var(--border, #e3ebe6); border-left: 4px solid #9fb3a7; border-radius: 10px; padding: 12px 14px; background: var(--surface, #fff); }
+.xfa-item.is-new { background: #fbfdf9; }
+.xfa-item--problem { border-left-color: #b42318; } .xfa-item--praise { border-left-color: #1a7a3f; }
+.xfa-item--idea { border-left-color: #ee7f24; } .xfa-item--exhibitor { border-left-color: #2563eb; }
+.xfa-item header { display: flex; gap: 10px; align-items: center; font-size: 12.5px; }
+.xfa-kind { font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.xfa-stars { color: #ee7f24; letter-spacing: 1px; }
+.xfa-when { margin-left: auto; color: var(--text-2, #5b6b62); }
+.xfa-msg { margin: 6px 0; white-space: pre-wrap; font-size: 14.5px; }
+.xfa-who { margin: 0 0 8px; font-size: 13px; color: var(--text-2, #5b6b62); }
+.xfa-item footer { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.xfa-item footer .fabric-input { flex: 1 1 220px; height: 32px; font-size: 13px; }
+.xfa-item footer button { border: 1px solid var(--border, #d5e0d9); background: var(--surface, #fff); border-radius: 8px; padding: 5px 10px; font-size: 12.5px; cursor: pointer; }
+.xfa-item footer button.is-spam { color: #b42318; }
+.xfa-pager { display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 14px; font-size: 13px; }
+.xfa-pager button { border: 1px solid var(--border, #d5e0d9); background: none; border-radius: 8px; padding: 6px 12px; cursor: pointer; }

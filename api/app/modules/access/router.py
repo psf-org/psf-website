@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy import text
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -57,7 +58,29 @@ async def _audit(actor: Account, action: str, entity: str, entity_id, data: dict
 async def my_menu(user: CurrentUser, db: AsyncSession = Depends(get_accounts_db)):
     # "preview": dashboard pages this user cannot open yet (the dashboard shows "not open yet" there)
     return {"groups": await svc.menu_for(db, user),
-            "preview": sorted(svc.ITEMS[k].href for k in svc.blocked_for(user))}
+            "preview": sorted(svc.ITEMS[k].href for k in await svc.blocked_for(db, user))}
+
+
+class RolloutIn(BaseModel):
+    who: str = Field(pattern="^(everyone|hidden|departments)$")
+    departments: list[str] = Field(default_factory=list, max_length=60)
+
+
+@admin.get("/rollout")
+async def rollout(user: CurrentUser, db: AsyncSession = Depends(get_accounts_db)):
+    if user.role_code != svc.SUPER_ADMIN:
+        svc._fail(403, "Only a super admin can open or close dashboard pages")
+    deps = (await db.execute(text(
+        "SELECT department_code AS code, department_name AS name FROM departments ORDER BY department_name"))).mappings().all()
+    return {"items": await svc.rollout_list(db), "departments": [dict(d) for d in deps]}
+
+
+@admin.put("/rollout/{menu_key}")
+async def set_rollout(menu_key: str, body: RolloutIn, ip: ClientIP, user: CurrentUser,
+                      db: AsyncSession = Depends(get_accounts_db)):
+    item = await svc.set_rollout(db, user, menu_key, **body.model_dump())
+    await _audit(user, "menu_rollout_changed", "menu", menu_key, body.model_dump(), ip)
+    return item
 
 
 @admin.get("/users/{user_id}")

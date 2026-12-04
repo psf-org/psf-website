@@ -4,7 +4,8 @@ import Eyebrow from "@/components/common/Eyebrow";
 import EventCard from "./EventCard";
 import NextEditionCard from "./NextEditionCard";
 import Pager from "./Pager";
-import { eventPhase } from "@/lib/event-dates";
+import Link from "next/link";
+import { eventPhase, feedbackOpen } from "@/lib/event-dates";
 import "./EventCard.css";
 
 /** One recurring event: the edition happening now or coming next, the intro, then past editions (6 per page). */
@@ -21,6 +22,12 @@ export default function SeriesView({ data, basePath, intro, cta }) {
               <Eyebrow>{live ? "Happening now" : "Next edition"}</Eyebrow>
               <h2 style={{ margin: "0 0 var(--s-5)" }}>{live ? `${series.short_name || series.name} is on` : "Coming up"}</h2>
               <EventCard event={next} variant="featured" />
+              {feedbackOpen(next) && (
+                <p className="evsec__fb">
+                  <Link href={`/events/${next.slug}#feedback`}>Give feedback on {series.short_name || series.name} →</Link>
+                  <span>ideas, problems, questions or "I want to exhibit"</span>
+                </p>
+              )}
             </>
           ) : (
             <NextEditionCard series={series} estimate={estimate} lastEvent={past[0]} ctaHref={cta?.href} ctaLabel={cta?.label} />
@@ -51,6 +58,9 @@ export default function SeriesView({ data, basePath, intro, cta }) {
               <span className="evsec__count">{past_total} edition{past_total === 1 ? "" : "s"}</span>
             </div>
             <div className="evgrid evgrid--two">{past.map((ev) => <EventCard key={ev.slug} event={ev} variant="row" />)}</div>
+            {past[0] && feedbackOpen(past[0]) && (
+              <p className="evsec__fb"><Link href={`/events/${past[0].slug}#feedback`}>Were you at {past[0].title_en}? Share your experience →</Link></p>
+            )}
             <Pager page={page} pages={pages} href={(n) => `${basePath}${n > 1 ? `?page=${n}` : ""}`} label="Past editions" />
           </Container>
         </Section>

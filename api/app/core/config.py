@@ -116,6 +116,7 @@ class Settings(BaseSettings):
     # this server writing the reply from them (privacy kept). remote: a separate AI service (AI_ENGINE_URL).
     AI_PROVIDER: str = Field("builtin", pattern="^(builtin|remote|ollama)$")
     AI_MODEL: str = "qwen2.5:1.5b"
+    AI_LLM_TIMEOUT: float = Field(12.0, ge=2, le=60)   # seconds; slower → the visitor gets the fast answer instead
     AI_ENGINE_URL: str = ""
     AI_ENGINE_KEY: SecretStr | None = None
 

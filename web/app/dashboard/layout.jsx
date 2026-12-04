@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/context";
 import { MenuProvider, isPreviewPage, useMenu } from "@/lib/dashboard/menu";
+import SmsMode from "@/components/sms/SmsMode";
 import Sidebar from "@/components/dashboard/Sidebar";
 import Topbar from "@/components/dashboard/Topbar";
 import { RwFieldsScope } from "@/components/forms/RwFields";
@@ -59,7 +60,7 @@ export default function DashboardLayout({ children }) {
         <Sidebar isOpen={drawer} onClose={() => setDrawer(false)} onExpand={() => rail && toggleRail()} />
         <div className="psf-shell__body">
           <Topbar onMenuClick={() => setDrawer(true)} onRailClick={toggleRail} />
-          <main className="psf-shell__main" id="main"><RwFieldsScope /><PreviewGate pathname={pathname}>{children}</PreviewGate></main>
+          <main className="psf-shell__main" id="main"><RwFieldsScope />{pathname.startsWith("/dashboard/sms") && <SmsMode />}<PreviewGate pathname={pathname}>{children}</PreviewGate></main>
         </div>
       </div>
     </MenuProvider>

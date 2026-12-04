@@ -120,3 +120,16 @@
 }
 .prof__tl-toggle:hover { border-color: var(--psf-green-300, #6ee7b7); color: var(--psf-green-700, #047857); }
 .prof__tl-badge--now { background: var(--psf-green-50, #ecfdf5); color: var(--psf-green-700, #047857); }
+
+/* Request e-mail (GUIDE-024) */
+.prof__req { display: grid; gap: 8px; margin-top: 4px; padding: 12px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+.prof__req-lead { margin: 0; font-size: 12.5px; line-height: 1.5; color: #475569; }
+.prof__req input, .prof__req textarea { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-size: 13.5px; background: #fff; color: #0f172a; box-sizing: border-box; }
+.prof__req input:focus, .prof__req textarea:focus { outline: none; border-color: #059669; box-shadow: 0 0 0 3px rgba(5, 150, 105, .15); }
+.prof__hp { position: absolute !important; left: -9999px !important; width: 1px !important; height: 1px !important; opacity: 0; }
+.prof__req-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.prof__req-cancel { border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 8px; padding: 7px 12px; font-weight: 600; cursor: pointer; }
+.prof__req-send { border: 0; background: #059669; color: #fff; border-radius: 8px; padding: 7px 14px; font-weight: 700; cursor: pointer; }
+.prof__req-send:disabled { opacity: .6; }
+.prof__req-err { margin: 0; color: #b42318; font-size: 12.5px; }
+.prof__req-done { margin: 6px 0 0; padding: 10px 12px; border-radius: 10px; background: #ecfdf5; color: #065f46; font-size: 13px; line-height: 1.5; }

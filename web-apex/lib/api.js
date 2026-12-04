@@ -188,6 +188,12 @@ export const api = {
       tags: ["newsletters", `newsletter-${slug}`],
     }),
 
+  // Step 16: feedback on an exhibition (on now or coming up)
+  sendExpoFeedback: (slug, payload) =>
+    apiFetch(`/api/v1/public/expo-feedback/${encodeURIComponent(slug)}`, { method: "POST", body: payload }),
+
+  requestStaffEmail: (username, payload) =>
+    apiFetch(`/api/v1/public/leadership-contact/${encodeURIComponent(username)}`, { method: "POST", body: payload }),
   aiSuggest: (q) =>
     apiFetch(`/api/v1/public/ai/suggest?q=${encodeURIComponent(q)}`, { cache: "no-store", timeout: 4000 }),
 
@@ -233,6 +239,14 @@ export const api = {
       revalidate: 300,
       tags: ["galleries", `gallery-${slug}`],
     }),
+
+  // Step 16: head + chair (live from staff accounts), last 3 former heads, website / more-info links
+  clusterExtras: (slug) =>
+    apiFetch(`/api/v1/public/cluster-extras/${slug}`, { revalidate: 300, tags: ["clusters", `cluster-${slug}`] }),
+
+  // Step 15: chosen cover, else the first photo, per gallery slug
+  galleryCovers: () =>
+    apiFetch(`/api/v1/public/gallery-covers`, { revalidate: 300, tags: ["galleries"] }),
 
   leadership: () =>
     apiFetch(`/api/v1/public/leadership`, {

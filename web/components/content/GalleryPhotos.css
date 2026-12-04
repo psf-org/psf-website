@@ -1,0 +1,37 @@
+/* Step 15 (GUIDE-025): gallery photos panel (dashboard) */
+.gph__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.gph__n { display: inline-block; min-width: 24px; padding: 1px 8px; margin-left: 6px; border-radius: 999px; font-size: 12px;
+  background: var(--fabric-green-50, #eaf5ee); color: var(--fabric-green-700, #0e5128); vertical-align: middle; }
+.gph__view { font-size: 13px; }
+.gph__top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; margin: 10px 0 14px; }
+.gph__cover { position: relative; aspect-ratio: 21 / 9; border-radius: 12px; overflow: hidden; background: var(--psf-deep, #0e5128); }
+.gph__cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gph__cover-empty { height: 100%; display: grid; place-items: center; color: #fff; opacity: .8; font-size: 14px;
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .06) 0 12px, transparent 12px 24px); }
+.gph__cover-tag { position: absolute; left: 10px; bottom: 10px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 12px;
+  font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+.gph__cover-reset { position: absolute; right: 10px; bottom: 10px; border: 0; border-radius: 999px; padding: 5px 10px; font-size: 12px;
+  background: #fff; color: #14201a; cursor: pointer; }
+.gph__drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center;
+  padding: 16px; border: 2px dashed var(--border, #d5e0d9); border-radius: 12px; cursor: pointer; color: var(--text-2, #5b6b62);
+  font-size: 12px; transition: border-color .15s, background .15s; }
+.gph__drop b { font-size: 14px; color: var(--text, #14201a); }
+.gph__drop-icon { font-size: 26px; line-height: 1; color: var(--fabric-green-600, #1a7a3f); }
+.gph__drop:hover, .gph__drop.is-drag { border-color: var(--fabric-green-500, #2e9655); background: var(--fabric-green-50, #eaf5ee); }
+.gph__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.gph__item { margin: 0; border: 1px solid var(--border, #e3ebe6); border-radius: 12px; overflow: hidden; background: var(--surface, #fff); }
+.gph__item.is-cover { border-color: var(--psf-orange, #ee7f24); box-shadow: 0 0 0 2px rgba(238, 127, 36, .25); }
+.gph__img { position: relative; aspect-ratio: 4 / 3; background: var(--fabric-gray-50, #f4f6f5); }
+.gph__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gph__badge { position: absolute; top: 8px; left: 8px; background: var(--psf-orange, #ee7f24); color: #fff; font-size: 11px; font-weight: 700;
+  padding: 2px 8px; border-radius: 999px; }
+.gph__acts { position: absolute; inset: auto 0 0 0; display: flex; gap: 6px; justify-content: flex-end; padding: 8px;
+  background: linear-gradient(0deg, rgba(0, 0, 0, .6), rgba(0, 0, 0, 0)); opacity: 0; transition: opacity .15s; }
+.gph__item:hover .gph__acts, .gph__item:focus-within .gph__acts { opacity: 1; }
+.gph__acts button { border: 0; border-radius: 6px; padding: 4px 8px; font-size: 12px; font-weight: 600; cursor: pointer; background: #fff; color: #14201a; }
+.gph__acts button.is-del { background: #b42318; color: #fff; }
+.gph__cap { width: 100%; border: 0; border-top: 1px solid var(--border, #e3ebe6); padding: 8px 10px; font-size: 12px;
+  background: transparent; color: var(--text, #14201a); }
+.gph__cap:focus { outline: none; background: var(--fabric-green-50, #eaf5ee); }
+@media (hover: none) { .gph__acts { opacity: 1; } }
+@media (max-width: 720px) { .gph__top { grid-template-columns: 1fr; } .gph__grid { grid-template-columns: 1fr 1fr; } }

@@ -33,3 +33,13 @@
 .an__table td a { color: var(--psf-deep, #0e5128); font-weight: 600; }
 .an__table td small { color: var(--text-3, #64748b); }
 @media (max-width: 640px) { .an__table th:nth-child(4), .an__table td:nth-child(4) { display: none; } }
+
+/* GUIDE-025: tabs + day/week/month trend */
+.an__tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 4px 0 14px; border-bottom: 1px solid var(--border, #e3ebe6); }
+.an__tab { border: 0; background: none; padding: 9px 14px; font-size: 14px; font-weight: 600; color: var(--text-2, #5b6b62);
+  cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.an__tab:hover { color: var(--text, #14201a); }
+.an__tab.is-on { color: var(--brand, #1a7a3f); border-bottom-color: var(--brand, #1a7a3f); }
+.an__panel--full { grid-column: 1 / -1; }
+.an__bar-value { font-size: 10px; color: var(--text-2, #5b6b62); min-height: 12px; }
+.an__bars--week .an__bar-col, .an__bars--month .an__bar-col { min-width: 34px; }

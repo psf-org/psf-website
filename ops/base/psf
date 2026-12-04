@@ -1,0 +1,321 @@
+#!/usr/bin/env bash
+# psf: one command to run the PSF server (psf-base). Installed as /usr/local/sbin/psf by "bootstrap.sh cli".
+# Always through sudo. psfadmin can run everything. uploader can run the "everyone" commands, and more only while
+# psfadmin has granted temporary access ("psf grant"). Every call is written to /var/log/psf/actions.log.
+#
+# EVERYONE (psfadmin, uploader)
+#   sudo psf                           = sudo psf status
+#   sudo psf status                    website, services, certificate, backups, disk, last deploy, temporary access
+#   sudo psf logs  api|web|accounts|deploy|nginx|watch|ssl [-f]       last lines (-f: follow live, Ctrl+C to stop)
+#   sudo psf backup list               backups on this server
+#   sudo psf sandbox list              intern sandboxes and child-site backup folders
+#   sudo psf whoami                    your role and any temporary access you hold
+# OPERATIONS (psfadmin; uploader with "psf grant uploader <hours> ops")
+#   sudo psf deploy [--all] [--at <commit>]   update to GitHub main now (the timer does it every 3 minutes)
+#   sudo psf restart api|web|accounts|all
+#   sudo psf maint on [message] | off | status          maintenance page
+#   sudo psf backup now | verify            (clean = delete weekly sets beyond the newest 5: admin, asks first)
+#   sudo psf sandbox add <name> <key.pub> | remove <name> | backup-site <site> <key.pub>
+# ADMIN (psfadmin only; uploader only with "psf grant uploader <hours> admin")
+#   sudo psf env                       edit api/.env safely (backup, permissions, restart the API)
+#   sudo psf app <command…>            run a command as the website user in /opt/apps/psf-site, e.g.
+#                                        sudo psf app bash tools/psql.sh accounts
+#                                        sudo psf app api/.venv/bin/python tools/staff_sms.py
+#   sudo psf data <psf-data-….tgz>     restore databases + uploads exported on the laptop (stops/starts the apps)
+#   sudo psf ssl [status]              which certificate is live, days left, and what to do next
+#   sudo psf ssl csr                   new key + CSR for the paid AOS certificate (send the CSR to AOS)
+#   sudo psf ssl check   <files…>      check what AOS sent (e.g. psf.org.rw.crt psf.org.rw.pem)
+#   sudo psf ssl install <files…>      install it and switch every site (Let's Encrypt stays as backup)
+#   sudo psf ssl free                  back to the free Let's Encrypt certificate (renew/issue if needed)
+#   sudo psf ssl guard                 what the daily timer runs (paid near its end → free, SMS)
+#   sudo psf golive                    record the go-live date: from then on, a daily reminder until the paid SSL is in
+#   sudo psf uploader key <key.pub>    give uploader SSH access with this public key (replaces the old key)
+#   sudo psf uploader off              remove uploader's key (no login)
+#   sudo psf grant <user> <hours> ops|admin  [reason]   temporary extra rights, ended automatically, all logged
+#   sudo psf revoke <user>             end it now
+#   sudo psf audit [user] [today|24h|7d]      what a user ran (auditd), e.g. sudo psf audit uploader
+#   sudo psf watch [status|report|test-alert] security watch (psf-watch)
+#   sudo psf ai on [model]|off         private assistant (Ollama, local only; default qwen2.5:1.5b, bigger: qwen2.5:3b)
+set -uo pipefail
+APP=${PSF_APP:-/opt/apps/psf-site}
+APP_USER=${PSF_APP_USER:-psfapp}
+ETC=/etc/psf
+LOGD=/var/log/psf
+GRANTS=$ETC/grants
+UNITS=(psf-api psf-accounts psf-web)
+G=$'\033[1;32m'; R=$'\033[1;31m'; Y=$'\033[1;33m'; B=$'\033[1m'; N=$'\033[0m'
+ok(){ printf '  %s✓%s %s\n' "$G" "$N" "$*"; }
+bad(){ printf '  %s✗%s %s\n' "$R" "$N" "$*"; }
+warn(){ printf '  %s!%s %s\n' "$Y" "$N" "$*"; }
+die(){ printf '%s%s%s\n' "$R" "$*" "$N" >&2; exit 1; }
+hdr(){ printf '\n%s%s%s\n' "$B" "$*" "$N"; }
+
+[ "$(id -u)" -eq 0 ] || die "Run it with sudo:  sudo psf ${*:-status}"
+install -d -m 750 "$ETC" "$GRANTS" "$LOGD"
+WHO=${SUDO_USER:-root}
+CMD=${1:-status}; shift 2>/dev/null || true
+printf '%s %-10s %s %s\n' "$(date '+%F %T')" "$WHO" "$CMD" "$*" >> "$LOGD/actions.log"
+
+# ---------------------------------------------------------------- who may do what
+is_admin(){ [ "$WHO" = root ] || id -nG "$WHO" 2>/dev/null | tr ' ' '\n' | grep -qx sudo; }
+grant_level(){ # active grant of $WHO: ops|admin|"" (expired grants are removed here too)
+  local f=$GRANTS/$1 level exp
+  [ -f "$f" ] || return 0
+  read -r level exp _ < "$f"
+  if [ "${exp:-0}" -le "$(date +%s)" ]; then end_grant "$1" expired; return 0; fi
+  echo "$level"
+}
+need(){ # need ops|admin
+  is_admin && return 0
+  local have; have=$(grant_level "$WHO")
+  case "$1:$have" in ops:ops|ops:admin|admin:admin) return 0 ;; esac
+  die "Not allowed for $WHO: '$CMD' needs $1 rights. Ask psfadmin:  sudo psf grant $WHO <hours> $1"
+}
+real_admin(){ is_admin || die "Only psfadmin can do '$CMD' (a temporary grant never includes it)."; }
+as_app(){ (cd "$APP" && runuser -u "$APP_USER" -- env HOME=/var/lib/$APP_USER PATH=/usr/local/bin:/usr/bin:/bin "$@"); }
+unit_of(){ case "$1" in api) echo psf-api ;; web|site|public) echo psf-web ;; accounts|dashboard) echo psf-accounts ;;
+  psf-api|psf-web|psf-accounts) echo "$1" ;; accounts-web) echo psf-accounts ;; *) return 1 ;; esac; }
+notify(){ command -v psf-watch >/dev/null && psf-watch notify "$*" >/dev/null 2>&1 || true; }
+
+# ---------------------------------------------------------------- status
+cert_line(){
+  local f=/etc/ssl/managed/live/psf.org.rw/fullchain.pem end days iss mode
+  mode=$(cat "$ETC/ssl-mode" 2>/dev/null || echo "?")
+  [ -f "$f" ] || { bad "certificate: none yet (sudo bash $APP/ops/server/bootstrap.sh certs)"; return; }
+  end=$(openssl x509 -in "$f" -noout -enddate | cut -d= -f2); days=$(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 ))
+  iss=$(openssl x509 -in "$f" -noout -issuer | sed -E 's/.*O ?= ?([^,]+).*/\1/')
+  if [ "$days" -lt 14 ]; then bad "certificate: $iss, $days days left ($mode)"; else ok "certificate: $iss, $days days left ($mode)"; fi
+}
+paid_reminder(){ # after go-live and while the free certificate is live
+  [ -f "$ETC/golive" ] || return 0
+  [ "$(cat "$ETC/ssl-mode" 2>/dev/null)" = paid ] && return 0
+  local d; d=$(( ( $(date +%s) - $(date -d "$(head -c10 "$ETC/golive")" +%s) ) / 86400 ))
+  printf '\n  %s!! PAID SSL NOT INSTALLED (%s days after go-live).%s ' "$R" "$d" "$N"
+  if [ -f /etc/ssl/managed/aos/pending/psf.org.rw.csr ]; then
+    echo "CSR made: when AOS replies, upload the files and run:  sudo psf ssl install ~/psf.org.rw.crt ~/psf.org.rw.pem"
+  else echo "Start now:  sudo psf ssl csr   (then send the CSR to AOS)"; fi
+}
+cmd_status(){
+  hdr "PSF server $(hostname)  ·  $(date '+%a %d %b %Y %H:%M')  ·  up $(uptime -p | sed 's/up //')"
+  local u c
+  for u in "${UNITS[@]}" nginx postgresql; do
+    systemctl is-active -q "$u" && ok "$u running" || bad "$u NOT running  → sudo psf logs ${u#psf-}"
+  done
+  local host path code
+  for c in "psf.org.rw /api/v1/health/db" "psf.org.rw /" "accounts.psf.org.rw /login"; do
+    host=${c%% *}; path=${c#* }
+    code=$(curl -sk -o /dev/null -m 10 -w '%{http_code}' --resolve "$host:443:127.0.0.1" "https://$host$path" || true)
+    [ "$code" = 200 ] && ok "https://$host$path answers 200" || bad "https://$host$path answers ${code:-nothing}"
+  done
+  cert_line
+  if [ -d "$APP/.git" ]; then ok "code: $(as_app git log -1 --format='%h %s (%cr)' 2>/dev/null)"; fi
+  local last; last=$(find /srv/psf/backups/server/weekly /srv/psf/backups/server/daily -maxdepth 1 -name '*.gz' -printf '%T@ %f\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2)
+  [ -n "$last" ] && ok "last backup: $last" || warn "no backup yet (sudo psf backup now)"
+  ok "disk: / $(df -h / | awk 'NR==2{print $5" used, "$4" free"}')  ·  /srv $(df -h /srv | awk 'NR==2{print $5" used"}')  ·  load $(cut -d' ' -f1 /proc/loadavg)"
+  systemctl is-active -q psf-watch.timer && ok "security watch on (sudo psf watch)" || warn "security watch off (bootstrap.sh timers)"
+  local g; for g in "$GRANTS"/*; do [ -f "$g" ] || continue; local lv ex by; read -r lv ex by _ < "$g"
+    warn "temporary access: $(basename "$g") has '$lv' until $(date -d "@$ex" '+%H:%M %d %b') (given by $by)"; done
+  as_app api/.venv/bin/python tools/prod_check.py >/dev/null 2>&1 && ok "no localhost in settings or content" || bad "localhost found: sudo psf app api/.venv/bin/python tools/prod_check.py"
+  paid_reminder
+  echo
+}
+
+# ---------------------------------------------------------------- deploy / restart / logs
+restart_units(){ local u; for u in "$@"; do systemctl restart "$u" && ok "$u restarted" || bad "$u failed: sudo psf logs ${u#psf-}"; done; }
+cmd_deploy(){
+  need ops
+  local rf=/run/psf-deploy.restart auto=0 args=()
+  for a in "$@"; do [ "$a" = --auto ] && auto=1 || args+=("$a"); done
+  if [ "$auto" = 1 ]; then  # timer: stay quiet unless GitHub main has a new commit
+    as_app git fetch -q --prune origin 2>/dev/null || { echo "git fetch failed"; return 1; }
+    [ "$(as_app git rev-parse HEAD)" = "$(as_app git rev-parse origin/main)" ] && return 0
+  fi
+  rm -f "$rf" "$rf.maint"; install -m 644 -o "$APP_USER" -g "$APP_USER" /dev/null "$rf"
+  {
+    echo "== $(date '+%F %T') deploy by $WHO ${args[*]:-}"
+    if ! as_app env PSF_RESTART_FILE="$rf" bash tools/deploy.sh main "${args[@]}"; then
+      echo "deploy FAILED (nothing restarted)"; [ "$auto" = 1 ] && notify "deploy failed: sudo psf logs deploy"; exit 1
+    fi
+    mapfile -t todo < <(grep -v '^$' "$rf" 2>/dev/null)
+    local u list=()
+    for u in "${todo[@]}"; do list+=("$(unit_of "$u")"); done
+    [ ${#list[@]} -gt 0 ] && restart_units "${list[@]}" && sleep 4
+    [ -f "$rf.maint" ] && as_app bash tools/maintenance.sh off && rm -f "$rf.maint"
+    if [ ${#list[@]} -gt 0 ] || [ "${args[*]:-}" != "" ]; then
+      as_app bash tools/smoke.sh server || { [ "$auto" = 1 ] && notify "deploy smoke test FAILED: sudo psf logs deploy"; exit 1; }
+    fi
+  } 2>&1 | tee -a "$LOGD/deploy.log"
+  return "${PIPESTATUS[0]}"
+}
+cmd_restart(){
+  need ops
+  local t=${1:-all} u
+  if [ "$t" = all ]; then restart_units "${UNITS[@]}"; else u=$(unit_of "$t") || die "restart api|web|accounts|all"; restart_units "$u"; fi
+}
+cmd_logs(){
+  local t=${1:-api} f=${2:-}
+  local follow=(); [ "$f" = -f ] && follow=(-f)
+  case "$t" in
+    api|web|accounts) journalctl -u "$(unit_of "$t")" -n 80 --no-pager "${follow[@]}" ;;
+    deploy) [ "$f" = -f ] && tail -f "$LOGD/deploy.log" || tail -n 80 "$LOGD/deploy.log" 2>/dev/null; journalctl -u psf-autodeploy -n 5 --no-pager ;;
+    nginx) tail -n 60 "${follow[@]}" /var/log/nginx/error.log /var/log/nginx/psf-apex-error.log 2>/dev/null ;;
+    watch) tail -n 60 "${follow[@]}" /var/log/psf-watch.log ;;
+    ssl) journalctl -u psf-ssl-guard -u certbot -n 40 --no-pager ;;
+    actions) is_admin || die "admins only"; tail -n 80 "$LOGD/actions.log" ;;
+    *) die "logs api|web|accounts|deploy|nginx|watch|ssl|actions [-f]" ;;
+  esac
+}
+cmd_maint(){
+  case "${1:-status}" in
+    status) [ -f /var/lib/psf/maintenance.on ] && warn "maintenance page is ON" || ok "maintenance page is off" ;;
+    on) need ops; shift; as_app bash tools/maintenance.sh on --message "${*:-The website is being updated. Back in a few minutes.}" ;;
+    off) need ops; as_app bash tools/maintenance.sh off ;;
+    *) die "maint on [message] | off | status" ;;
+  esac
+}
+cmd_backup(){
+  case "${1:-list}" in
+    list) bash "$APP/ops/backup/psf-backup.sh" status; ls -lh /srv/psf/backups/server/weekly 2>/dev/null | tail -25 ;;
+    now) need ops; bash "$APP/ops/backup/psf-backup.sh" manual ;;
+    verify) need ops; bash "$APP/ops/backup/psf-backup.sh" verify ;;
+    clean) need admin; bash "$APP/ops/backup/psf-backup.sh" clean ;;
+    *) die "backup list|now|verify|clean" ;;
+  esac
+}
+cmd_sandbox(){
+  case "${1:-list}" in list) bash "$APP/ops/server/sandbox.sh" list ;; add|remove|backup-site) need ops; bash "$APP/ops/server/sandbox.sh" "$@" ;;
+    *) die "sandbox list|add <name> <key.pub>|remove <name>|backup-site <site> <key.pub>" ;; esac
+}
+
+# ---------------------------------------------------------------- admin
+cmd_env(){
+  need admin
+  local f=$APP/api/.env; cp -p "$f" "/root/psf-env-backup-$(date +%Y%m%d-%H%M%S)"
+  "${EDITOR:-nano}" "$f"
+  chown "$APP_USER:$APP_USER" "$f"; chmod 600 "$f"
+  grep -q '^SIGNING_PEPPER=.\{20,\}' "$f" || warn "SIGNING_PEPPER looks empty: it must never change (backup in /root)"
+  restart_units psf-api
+}
+cmd_app(){ need admin; [ $# -gt 0 ] || die "psf app <command…>"; as_app "$@"; }
+cmd_data(){
+  need admin
+  local f=${1:?psf data <psf-data-….tgz>} tmp=/var/lib/$APP_USER/psf-data-import.tgz
+  [ -f "$f" ] || die "no such file: $f"
+  install -m 600 -o "$APP_USER" -g "$APP_USER" "$f" "$tmp"
+  systemctl stop "${UNITS[@]}"
+  as_app env PSF_APPS_STOPPED=1 bash tools/db_move.sh import "$tmp"; local rc=$?
+  shred -u "$tmp"
+  [ $rc = 0 ] && as_app api/.venv/bin/python tools/prod_check.py --fix   # laptop addresses saved in the content → real ones
+  systemctl start "${UNITS[@]}"
+  [ $rc = 0 ] && ok "data imported; apps started. Delete your uploaded copy:  shred -u $f" || bad "import failed (apps restarted with the previous data)"
+}
+cmd_ssl(){
+  local A="$APP/ops/ssl/aos-cert.sh" F="$APP/ops/ssl/free-ssl.sh"
+  case "${1:-status}" in
+    status)
+      hdr "Certificates"; bash "$A" status; echo "  mode: $(cat "$ETC/ssl-mode" 2>/dev/null || echo unknown) (free = Let's Encrypt, paid = AOS)"
+      [ -f /etc/ssl/managed/aos/pending/psf.org.rw.csr ] && echo "  a CSR is waiting for AOS: /etc/ssl/managed/aos/pending/psf.org.rw.csr"
+      paid_reminder; echo
+      echo "  Paid SSL, in order:  1) sudo psf ssl csr   2) send the CSR text to AOS   3) upload psf.org.rw.crt + psf.org.rw.pem to ~/"
+      echo "                       4) sudo psf ssl check ~/psf.org.rw.crt ~/psf.org.rw.pem   5) sudo psf ssl install ~/psf.org.rw.crt ~/psf.org.rw.pem"
+      ;;
+    csr) need admin; bash "$A" csr && cp /etc/ssl/managed/aos/pending/psf.org.rw.csr "/home/$WHO/psf.org.rw.csr" 2>/dev/null \
+           && chown "$WHO:$WHO" "/home/$WHO/psf.org.rw.csr" && echo && ok "copy for e-mail: ~/psf.org.rw.csr (laptop: scp psf-base:psf.org.rw.csr ~/psf-private/)" ;;
+    check) need admin; shift; bash "$A" check "$@" ;;
+    install) need admin; shift; bash "$A" install "$@" && notify "SSL: the paid AOS certificate is now live on all PSF sites." ;;
+    free|rollback) need admin; bash "$A" rollback; [ "$(cat "$ETC/ssl-mode" 2>/dev/null)" = free ] || bash "$F" fix ;;
+    guard) bash "$A" guard; local r; r=$(paid_reminder); [ -n "$r" ] && echo "$r" ;;
+    *) die "ssl status|csr|check <files>|install <files>|free|guard" ;;
+  esac
+}
+cmd_golive(){
+  need admin
+  [ -f "$ETC/golive" ] && { ok "go-live already recorded: $(cat "$ETC/golive")"; } || { date -Is > "$ETC/golive"; ok "go-live recorded: $(cat "$ETC/golive")"; }
+  [ "$(cat "$ETC/ssl-mode" 2>/dev/null)" = paid ] && { ok "paid certificate already live"; return; }
+  echo; echo "${R}Next, today: start the paid certificate.${N}  sudo psf ssl csr   → send the CSR to AOS."
+  echo "Until it is installed you get a reminder on login (motd), in 'sudo psf status' and in the daily SMS."
+}
+cmd_uploader(){
+  real_admin
+  case "${1:-}" in
+    key) local k=${2:?psf uploader key <key.pub>}; grep -qE '^(ssh-ed25519|ecdsa-sha2-nistp256|ssh-rsa) ' "$k" || die "$k is not a public key"
+         install -d -m 700 -o uploader -g uploader /home/uploader/.ssh
+         install -m 600 -o uploader -g uploader "$k" /home/uploader/.ssh/authorized_keys
+         ok "uploader can log in with that key (ssh -p 2223 uploader@<server>)" ;;
+    off) rm -f /home/uploader/.ssh/authorized_keys; pkill -u uploader 2>/dev/null; ok "uploader key removed, sessions closed" ;;
+    *) die "uploader key <key.pub> | off" ;;
+  esac
+}
+end_grant(){ # end_grant <user> [expired]
+  local u=$1 f=$GRANTS/$1
+  [ -f "$f" ] || return 0
+  rm -f "$f" "/etc/sudoers.d/45-psf-grant-$u"
+  systemctl stop "psf-grant-expire-$u.timer" >/dev/null 2>&1 || true
+  printf '%s %-10s grant-end %s %s\n' "$(date '+%F %T')" "${WHO:-system}" "$u" "${2:-revoked}" >> "$LOGD/actions.log"
+  notify "temporary access of $u ended (${2:-revoked}). Review: sudo psf audit $u"
+}
+cmd_grant(){
+  real_admin
+  local u=${1:?psf grant <user> <hours> ops|admin [reason]} h=${2:?hours} lv=${3:?ops or admin}; shift 3 || true
+  local reason=${*:-no reason given}
+  id "$u" >/dev/null 2>&1 || die "no user $u"
+  id -nG "$u" | tr ' ' '\n' | grep -qx sudo && die "$u is already an admin"
+  [[ "$h" =~ ^[0-9]+$ ]] && [ "$h" -ge 1 ] && [ "$h" -le 72 ] || die "hours: 1 to 72"
+  case "$lv" in ops|admin) ;; *) die "level: ops (deploy, restart, maintenance, backups, sandboxes) or admin (everything, full sudo)";; esac
+  local exp=$(( $(date +%s) + h * 3600 ))
+  echo "$lv $exp $WHO $reason" > "$GRANTS/$u"; chmod 640 "$GRANTS/$u"
+  if [ "$lv" = admin ]; then
+    local tmp; tmp=$(mktemp); echo "$u ALL=(ALL:ALL) NOPASSWD: ALL" > "$tmp"
+    if visudo -cf "$tmp" >/dev/null 2>&1; then install -m 440 "$tmp" "/etc/sudoers.d/45-psf-grant-$u"; else rm -f "$tmp"; end_grant "$u" failed; die "sudoers check failed: nothing granted"; fi
+    rm -f "$tmp"
+  fi
+  systemctl stop "psf-grant-expire-$u.timer" >/dev/null 2>&1 || true
+  systemd-run --quiet --unit="psf-grant-expire-$u" --on-active="${h}h" --timer-property=AccuracySec=1min \
+    /usr/local/sbin/psf revoke "$u" --expired >/dev/null 2>&1 || warn "timer not set: the grant still ends at the time below (checked on every psf call)"
+  ok "$u has '$lv' rights until $(date -d "@$exp" '+%H:%M on %a %d %b'). Every command is recorded: sudo psf audit $u"
+  notify "temporary '$lv' access for $u, $h h, by $WHO: $reason"
+}
+cmd_revoke(){
+  local u=${1:?psf revoke <user>}
+  [ "${2:-}" = --expired ] || real_admin
+  [ -f "$GRANTS/$u" ] || { ok "$u has no temporary access"; return; }
+  end_grant "$u" "${2:+expired}"; ok "temporary access of $u ended"
+}
+cmd_audit(){
+  real_admin
+  local u=${1:-uploader} p=${2:-today} uid ts
+  uid=$(id -u "$u" 2>/dev/null) || die "no user $u"
+  case "$p" in today) ts=(-ts today) ;; 24h) ts=(-ts "$(date -d '-24 hours' '+%m/%d/%Y %H:%M:%S')") ;; 7d) ts=(-ts week-ago) ;; *) ts=(-ts today) ;; esac
+  hdr "Commands run by $u ($p)"
+  ausearch -ua "$uid" -m EXECVE "${ts[@]}" -i 2>/dev/null | awk '/^type=EXECVE/{sub(/.*argc=[0-9]+ /,""); gsub(/a[0-9]+=/,""); print}' | tail -200 || true
+  hdr "psf calls by $u"; grep " $u " "$LOGD/actions.log" | tail -40
+  hdr "Logins"; last -w "$u" | head -10
+}
+cmd_whoami(){
+  if is_admin; then ok "$WHO: admin (all psf commands)"; else
+    local lv; lv=$(grant_level "$WHO"); ok "$WHO: ${lv:-limited} rights"
+    [ -f "$GRANTS/$WHO" ] && { local l e _r; read -r l e _r < "$GRANTS/$WHO"; ok "temporary '$l' until $(date -d "@$e" '+%H:%M %d %b')"; }
+  fi
+}
+cmd_motd(){ # called by /etc/update-motd.d/99-psf (as root)
+  echo; echo "=== PSF server $(hostname) === $(date '+%Y-%m-%d %H:%M')  load $(cut -d' ' -f1-3 /proc/loadavg)"
+  local u down=(); for u in "${UNITS[@]}"; do systemctl is-active -q "$u" 2>/dev/null || down+=("$u"); done
+  [ ${#down[@]} -gt 0 ] && echo "  NOT RUNNING: ${down[*]}   → sudo psf status"
+  paid_reminder
+  echo "  Commands: sudo psf help   |   Authorised use only: every command is recorded."
+}
+
+case "$CMD" in
+  status) cmd_status ;; deploy) cmd_deploy "$@" ;; restart) cmd_restart "$@" ;; logs) cmd_logs "$@" ;;
+  maint) cmd_maint "$@" ;; backup) cmd_backup "$@" ;; sandbox) cmd_sandbox "$@" ;;
+  env) cmd_env ;; app) cmd_app "$@" ;; data) cmd_data "$@" ;; ssl) cmd_ssl "$@" ;; golive) cmd_golive ;;
+  uploader) cmd_uploader "$@" ;; grant) cmd_grant "$@" ;; revoke) cmd_revoke "$@" ;; audit) cmd_audit "$@" ;;
+  whoami) cmd_whoami ;; motd) cmd_motd ;;
+  watch) real_admin; psf-watch "${@:-status}" ;;
+  ai) need admin; case "${1:-}" in on) m="${2:-qwen2.5:1.5b}"; [[ "$m" =~ ^[a-z0-9._-]+(:[a-z0-9._-]+)?$ ]] || die "model name like qwen2.5:3b"
+        AI_MODEL="$m" bash "$APP/ops/server/bootstrap.sh" ai ;; off)
+        sed -i 's/^AI_PROVIDER=.*/AI_PROVIDER=builtin/' "$APP/api/.env"; systemctl disable --now ollama 2>/dev/null; restart_units psf-api ;;
+        *) die "ai on|off" ;; esac ;;
+  help|-h|--help) sed -n '2,42p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) die "unknown command '$CMD'. See: sudo psf help" ;;
+esac

@@ -56,6 +56,7 @@ class EventDetail(BaseModel):
  location_name: str | None = None
  location_address: str | None = None
  contact_email: str | None = None
+ contact_phone: str | None = Field(default=None, max_length=40)
  registration_url: str | None = None
  cover_image_path: str | None = None
  status: str
@@ -92,6 +93,7 @@ class EventCreate(BaseModel):
  location_name: str | None = None
  location_address: str | None = None
  contact_email: str | None = None
+ contact_phone: str | None = Field(default=None, max_length=40)
  registration_url: str | None = None
  cover_image_path: str | None = None
  is_featured: bool = False
@@ -119,6 +121,7 @@ class EventUpdate(BaseModel):
  location_name: str | None = None
  location_address: str | None = None
  contact_email: str | None = None
+ contact_phone: str | None = Field(default=None, max_length=40)
  registration_url: str | None = None
  is_featured: bool | None = None
  is_publicly_visible: bool | None = None
@@ -166,6 +169,7 @@ class PublicEventSummary(BaseModel):
  venue: str | None = Field(default=None, validation_alias="location_name")
  location_summary: str | None = None
  contact_email: str | None = None
+ contact_phone: str | None = Field(default=None, max_length=40)
  cover_image_path: str | None = None
  registration_url: str | None = None
  is_featured: bool = False

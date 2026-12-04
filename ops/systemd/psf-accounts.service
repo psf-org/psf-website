@@ -1,0 +1,32 @@
+# Step 16 (psf-base): PSF dashboard (accounts.psf.org.rw, Next.js on 127.0.0.1:3000) as the service user psfapp. Manage with: sudo psf restart accounts
+[Unit]
+Description=PSF dashboard (accounts.psf.org.rw, Next.js on 127.0.0.1:3000)
+After=network-online.target psf-api.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=psfapp
+Group=psfapp
+WorkingDirectory=/opt/apps/psf-site/web
+Environment=NODE_ENV=production HOME=/var/lib/psfapp NEXT_TELEMETRY_DISABLED=1
+ExecStart=/usr/bin/node /opt/apps/psf-site/web/node_modules/next/dist/bin/next start -p 3000 -H 127.0.0.1
+Restart=always
+RestartSec=3
+MemoryMax=800M
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ReadWritePaths=/opt/apps/psf-site/web/.next /var/lib/psfapp
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=psf-accounts
+
+[Install]
+WantedBy=multi-user.target

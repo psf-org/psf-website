@@ -7,93 +7,86 @@ import Container from "@/components/common/Container";
 import Icon from "@/components/common/Icon";
 import { resolveMediaUrl } from "@/lib/media";
 import "./Newsletters.css";
-
 export const metadata = {
-  title: "Newsletters",
-  description:
-    "Read and download PSF newsletters — monthly updates on private sector news, advocacy, and events.",
+title: "Newsletters",
+description:
+"Read and download PSF newsletters — monthly updates on private sector news, advocacy, and events.",
 };
-
 function isUsable(p) {
-  return typeof p === "string" && p.length > 1;
+return typeof p === "string" && p.length > 1;
 }
 function fmtMonth(iso) {
-  if (!iso) return "";
-  return new Date(iso).toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-  });
+if (!iso) return "";
+return new Date(iso).toLocaleDateString("en-US", {
+month: "long",
+year: "numeric",
+});
 }
-
 export default async function NewslettersIndex() {
-  const data = await api
-    .newsletters({ limit: 24 })
-    .catch(() => ({ items: [] }));
-  const items = data.items || [];
-
-  return (
-    <>
-      <PageHero
-        title="Newsletters"
-        kicker="PSF Media"
-        subtitle="Monthly updates on private-sector news, advocacy wins, and member opportunities. Read online or download."
-        breadcrumb={[{ label: "Newsletters" }]}
-      />
-
-      <Section padding="default">
-        <Container>
-          {items.length === 0 ? (
-            <div className="nl-empty">
-              <Icon name="book" size={40} color="#94a3b8" />
-              <p>No newsletters published yet.</p>
-            </div>
-          ) : (
-            <div className="nl-grid">
-              {items.map((n) => {
-                const thumb = resolveMediaUrl(n.thumbnail_path);
-                return (
-                  <Link
-                    key={n.newsletter_id || n.slug}
-                    href={`/newsletters/${n.slug}`}
-                    className="nl-card"
-                  >
-                    <div className="nl-card__cover">
-                      {isUsable(thumb) ? (
-                        <Image
-                          src={thumb}
-                          alt={n.title_en || ""}
-                          fill
-                          sizes="(max-width:768px) 100vw, 33vw"
-                          style={{ objectFit: "cover" }}
-                        />
-                      ) : (
-                        <div className="nl-card__cover-fallback">
-                          <Icon name="file" size={36} />
-                        </div>
-                      )}
-                      {n.is_featured && (
-                        <span className="nl-card__badge">Featured</span>
-                      )}
-                    </div>
-                    <div className="nl-card__body">
-                      <div className="nl-card__month">
-                        {fmtMonth(n.publication_month)}
-                      </div>
-                      <h3 className="nl-card__title">{n.title_en}</h3>
-                      {n.description_en && (
-                        <p className="nl-card__desc">{n.description_en}</p>
-                      )}
-                      <span className="nl-card__cta">
-                        Read newsletter <Icon name="arrowRight" size={14} />
-                      </span>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-        </Container>
-      </Section>
-    </>
-  );
+const data = await api
+.newsletters({ limit: 24 })
+.catch(() => ({ items: [] }));
+const items = data.items || [];
+return (
+<>
+<PageHero
+title="Newsletters"
+kicker="PSF Media"
+subtitle="Monthly updates on private-sector news, advocacy wins, and member opportunities. Read online or download."
+breadcrumb={[{ label: "Newsletters" }]}
+/>
+<Section padding="default">
+<Container>
+{items.length === 0 ? (
+<div className="nl-empty">
+<Icon name="book" size={40} color="#94a3b8" />
+<p>No newsletters published yet.</p>
+</div>
+) : (
+<div className="nl-grid">
+{items.map((n) => {
+const thumb = resolveMediaUrl(n.thumbnail_path);
+return (
+<Link
+key={n.newsletter_id || n.slug}
+href={`/newsletters/${n.slug}`}
+className="nl-card"
+>
+<div className="nl-card__cover">
+{isUsable(thumb) ? (
+<>
+{/* GUIDE-026U: same rectangle for every cover; the whole cover shows, a soft blur fills the sides */}
+<Image src={thumb} alt="" aria-hidden="true" fill sizes="10vw" className="nl-card__blur" style={{ objectFit: "cover" }} />
+<Image src={thumb} alt={n.title_en || ""} fill sizes="(max-width:768px) 100vw, 33vw" className="nl-card__img" style={{ objectFit: "contain" }} />
+</>
+) : (
+<div className="nl-card__cover-fallback">
+<Icon name="file" size={36} />
+</div>
+)}
+{n.is_featured && (
+<span className="nl-card__badge">Featured</span>
+)}
+</div>
+<div className="nl-card__body">
+<div className="nl-card__month">
+{fmtMonth(n.publication_month)}
+</div>
+<h3 className="nl-card__title">{n.title_en}</h3>
+{n.description_en && (
+<p className="nl-card__desc">{n.description_en}</p>
+)}
+<span className="nl-card__cta">
+Read newsletter <Icon name="arrowRight" size={14} />
+</span>
+</div>
+</Link>
+);
+})}
+</div>
+)}
+</Container>
+</Section>
+</>
+);
 }

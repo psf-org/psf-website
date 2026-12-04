@@ -149,3 +149,41 @@ the previous nginx configuration is kept and restored by `off`. `contain` is for
 - Secrets live only in `.env` files on the machine. Only `*.example` files are committed.
 - Database dumps, cookies, uploads and staff lists never enter git (see `.gitignore`); keep them in `~/psf-private`.
 - Content (news, photos, staff profiles) lives in the databases and `api/uploads/`, not in git: it moves with a database dump and the uploads folder.
+
+## Step 13 tools
+
+| Task | Command |
+|---|---|
+| psql on a website database without typing a password (laptop or server) | `bash tools/psql.sh apex` · `bash tools/psql.sh accounts` · `bash tools/psql.sh apex -f tools/set_publish_meta.sql -v …` |
+| Is this server clean enough for real data? | `sudo bash bootstrap.sh preflight` (also run first by `all` and `data`) |
+| Private PSF AI (Ollama, local only, no internet for the model) | `sudo bash bootstrap.sh ai` |
+| Open dashboard pages to staff one by one | Dashboard → Security & system → **Menu rollout** (super admin) |
+| Disarm the hidden start-up program on the OLD server (evidence kept) | `sudo bash ~/maintenance-now.sh contain` |
+
+## Step 14 tools (server rebuild)
+
+| Task | Command |
+|---|---|
+| Full backup of the old server (read-only) | `sudo bash ~/backup-old-server.sh` then on the laptop `bash tools/pull_old_backup.sh` |
+| Harden a fresh server | `sudo bash ~/harden.sh` (also part of `bootstrap.sh all`) · check: `sudo bash harden.sh check` |
+| Security watch | `sudo psf-watch status` · `report 24h` · `baseline` · `test-alert` |
+| Intern sandboxes / child-site backups | `sudo bash ops/server/sandbox.sh add|remove|list|backup-site` |
+| One real SMS from the laptop | `cd api && .venv/bin/python ../tools/sms_test.py 07xxxxxxxx "test" --live` |
+
+## Step 15 (GUIDE-025)
+| What | Where |
+|---|---|
+| Fresh local start (logs, SMS, test messages, views) | `bash tools/clear_data.sh start` (counts) then `bash tools/clear_data.sh start --apply` |
+| Test SMS from the dashboard (always real, one number) | SMS pages → **Send a test SMS** (`POST /api/v1/admin/sms-status/test`) |
+| Gallery cover | Dashboard → Gallery → photo → **Set as cover** (else the first photo) |
+
+## Step 16 (GUIDE-026): psf-base on Ubuntu 26.04
+| What | Where |
+|---|---|
+| Server kit for the bare VM (root only) | laptop: `bash tools/server_kit.sh` → root: `bash psf-kit/base/start.sh` → psfadmin: `start.sh finish` |
+| Build the server | `sudo bash ~/psf-kit/server/bootstrap.sh all ~/psf-data-*.tgz`, then `certs`, `timers` |
+| Run the server | `sudo psf help` (status, deploy, logs, maint, backup, ssl, grant, audit) |
+| Users | psfadmin (sudo) · uploader (limited, `sudo psf grant uploader <h> ops|admin`) · psfapp (service, no login) |
+| Apps | systemd: `psf-api` (8000), `psf-accounts` (3000), `psf-web` (3001) |
+| Paid SSL | `sudo psf golive` → `sudo psf ssl csr` → AOS → `sudo psf ssl install psf.org.rw.crt psf.org.rw.pem` |
+| Staff SMS | `cd api && .venv/bin/python ../tools/staff_sms.py` (preview) · `--file ../tools/sms/staff-02-stories-photos.txt` |

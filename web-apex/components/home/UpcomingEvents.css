@@ -3,9 +3,9 @@ display: flex; justify-content: space-between; align-items: flex-end;
 margin-bottom: var(--s-6);
 flex-wrap: wrap; gap: var(--s-4);
 }
-.upc-events__nav { display: flex; gap: 8px; }
+.upc-events__nav { display: flex; gap: 4px; }
 .upc-events__nav button {
-width: 30px; height: 30px;
+width: 22px; height: 22px;
 border-radius: 50%;
 background: white;
 border: 1px solid var(--psf-ink-200);

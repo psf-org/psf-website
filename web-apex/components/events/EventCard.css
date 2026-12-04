@@ -106,3 +106,9 @@
 .ev-year__pill--now { background: #fff7ed; color: #b45a12; }
 .ev-year__item--done .ev-year__title { color: var(--psf-ink-600, #475569); }
 @media (max-width: 560px) { .ev-year__item { grid-template-columns: 70px minmax(0, 1fr); } .ev-year__pill { grid-column: 2; grid-row: auto; justify-self: start; } }
+
+/* GUIDE-026U: link to the exhibition feedback form */
+.evsec__fb { margin: var(--s-4, 16px) 0 0; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+.evsec__fb a { display: inline-flex; padding: 8px 16px; border-radius: 999px; background: var(--psf-orange, #ee7f24); color: #fff; font-weight: 700; font-size: 14px; }
+.evsec__fb a:hover { background: var(--psf-orange-deep, #b45a12); }
+.evsec__fb span { font-size: 13px; color: var(--psf-ink-500, #5b6b62); }
