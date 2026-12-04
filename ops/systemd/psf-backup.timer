@@ -1,5 +1,5 @@
 [Unit]
-Description=Run the PSF backup every night
+Description=PSF nightly backup (databases + uploads, last 7 nights kept)
 
 [Timer]
 OnCalendar=*-*-* 02:30:00 Africa/Kigali

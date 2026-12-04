@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import Icon from "@/components/common/Icon";
 import { resolveMediaUrl } from "@/lib/media";
-import { eventWhen } from "@/lib/event-dates";
+import { eventWhen, eventPhase, feedbackOpen } from "@/lib/event-dates";
 import "./ExpoCard.css";
 
 const isUsable = (p) => typeof p === "string" && p.length > 1 && (p.startsWith("/") || p.startsWith("http"));
@@ -27,7 +27,8 @@ export default function ExpoCard({ series, event, region }) {
           <span className="expo__fallback"><Icon name="calendar" size={26} color="#10b981" /></span>
         )}
         {region && <span className="expo__region">{region}</span>}
-        {ev.date_tbc && <span className="expo__tbc">Date to be confirmed</span>}
+        {(ev.date_tbc || ev.metadata?.placeholder) && <span className="expo__tbc">Details being confirmed</span>}
+        {event && eventPhase(ev) === "ongoing" && <span className="expo__live">On now</span>}
       </Link>
       <div className="expo__body">
         <h3 className="expo__title"><Link href={href}>{title}</Link></h3>
@@ -38,7 +39,14 @@ export default function ExpoCard({ series, event, region }) {
           <li><Icon name="mail" size={14} /><a href={`mailto:${mail}`}>{mail}</a></li>
           {ev.contact_phone && <li><Icon name="phone" size={14} /><a href={`tel:${ev.contact_phone.replace(/\s+/g, "")}`}>{ev.contact_phone}</a></li>}
         </ul>
-        <Link href={href} className="expo__cta">Details <Icon name="arrowRight" size={13} /></Link>
+        <div className="expo__ctas">
+          <Link href={href} className="expo__cta">Details <Icon name="arrowRight" size={13} /></Link>
+          {event && feedbackOpen(ev) && (
+            <Link href={`/events/${ev.slug}#feedback`} className="expo__fb">
+              <Icon name="chat" size={13} /> {eventPhase(ev) === "past" ? "Share your experience" : "Give feedback"}
+            </Link>
+          )}
+        </div>
       </div>
     </article>
   );

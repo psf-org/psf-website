@@ -3,7 +3,7 @@
 Public:
   POST /public/expo-feedback/{slug}     kind, message, rating 1-5, optional name / e-mail / phone / organization, role.
                                         Only for published exhibitions (expo types) from 60 days before the start until
-                                        14 days after the end. 5 per address per hour; hidden "website" field traps bots.
+                                        30 days after the end. 5 per address per hour; hidden "website" field traps bots.
 Staff (inbox_manage), one exhibition at a time so nothing loads all at once:
   GET   /admin/expo-feedback/expos      the exhibitions that have feedback (or are open now), with new/total counts
   GET   /admin/expo-feedback?event_id=&status=&kind=&page=&size=
@@ -58,7 +58,7 @@ async def give_feedback(slug: str, body: FeedbackIn, request: Request, db: Async
     ev = (await db.execute(text(
         "SELECT event_id, title_en FROM events WHERE slug = :s AND status = 'published' AND is_publicly_visible "
         "AND event_type = ANY(:t) AND starts_at <= now() + interval '60 days' "
-        "AND coalesce(ends_at, starts_at) >= now() - interval '14 days'"), {"s": slug, "t": list(EXPO_TYPES)})).first()
+        "AND coalesce(ends_at, starts_at) >= now() - interval '30 days'"), {"s": slug, "t": list(EXPO_TYPES)})).first()
     if ev is None:
         raise HTTPException(404, "Feedback is open for exhibitions that are on now or coming up.")
     salt = settings.SECRET_KEY
@@ -79,11 +79,11 @@ async def expos(db: AsyncSession = Depends(get_apex_db), _: Account = Depends(re
         "SELECT e.event_id, e.slug, e.title_en, e.starts_at, e.ends_at, "
         "  count(f.feedback_id) AS total, count(f.feedback_id) FILTER (WHERE f.status = 'new') AS new, "
         "  round(avg(f.rating)::numeric, 1) AS rating, "
-        "  (e.starts_at <= now() + interval '60 days' AND coalesce(e.ends_at, e.starts_at) >= now() - interval '14 days') AS open "
+        "  (e.starts_at <= now() + interval '60 days' AND coalesce(e.ends_at, e.starts_at) >= now() - interval '30 days') AS open "
         "FROM events e LEFT JOIN expo_feedback f ON f.event_id = e.event_id AND f.status <> 'spam' "
         "WHERE e.event_type = ANY(:t) AND e.status = 'published' "
         "GROUP BY e.event_id HAVING count(f.feedback_id) > 0 "
-        "   OR (e.starts_at <= now() + interval '60 days' AND coalesce(e.ends_at, e.starts_at) >= now() - interval '14 days') "
+        "   OR (e.starts_at <= now() + interval '60 days' AND coalesce(e.ends_at, e.starts_at) >= now() - interval '30 days') "
         "ORDER BY open DESC, e.starts_at DESC LIMIT 40"), {"t": list(EXPO_TYPES)})).mappings().all()
     return [{**dict(r), "starts_at": r["starts_at"].isoformat(), "ends_at": r["ends_at"].isoformat() if r["ends_at"] else None,
              "rating": float(r["rating"]) if r["rating"] is not None else None} for r in rows]

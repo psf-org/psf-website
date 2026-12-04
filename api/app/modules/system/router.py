@@ -114,7 +114,8 @@ def os_info() -> dict:
             "hostname": socket.gethostname(), "python": platform.python_version(), "uptime_seconds": int(uptime),
             "updates_pending": pending, "security_updates": security,
             "reboot_required": Path("/var/run/reboot-required").exists(),
-            "release_eol_hint": "Ubuntu 24.04 LTS is supported until 2029" if "24.04" in rel.get("VERSION_ID", "") else None}
+            "release_eol_hint": {"24.04": "Ubuntu 24.04 LTS is supported until 2029", "26.04": "Ubuntu 26.04 LTS is supported until 2031"}
+            .get(rel.get("VERSION_ID", "").strip('"'))}
 
 
 def backups() -> dict:

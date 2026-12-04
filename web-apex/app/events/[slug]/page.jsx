@@ -10,7 +10,7 @@ import Button from "@/components/common/Button";
 import Icon from "@/components/common/Icon";
 import ContentArticle from "@/components/common/ContentArticle";
 import { resolveMediaUrl, resolveMarkdownMedia } from "@/lib/media";
-import { eventWhen, eventPhase } from "@/lib/event-dates";
+import { eventWhen, eventPhase, feedbackOpen } from "@/lib/event-dates";
 import ExpoFeedback from "@/components/events/ExpoFeedback";
 
 const TYPE_LABEL = { exhibition: "Exhibition", ritf_expo: "RITF Expo", gbf: "Business forum", forum: "Business forum", conference: "Conference",
@@ -223,6 +223,14 @@ export default async function EventDetailPage({ params }) {
                   </Button>
                 </div>
               )}
+              {feedbackOpen(ev) && (
+                <div style={{ marginTop: "var(--s-5)", paddingTop: "var(--s-4)", borderTop: "1px solid var(--psf-ink-100)" }}>
+                  <Button href="#feedback" variant={registrationUrl ? "outline" : "primary"} size="md" fullWidth iconRight={<Icon name="chat" size={16} />}>
+                    {eventPhase(ev) === "past" ? "Share your experience" : "Give feedback"}
+                  </Button>
+                  <p style={{ fontSize: 12, color: "var(--psf-ink-500)", margin: "8px 0 0" }}>Ideas, praise, problems or questions: the organising team reads every message.</p>
+                </div>
+              )}
               {posters.length > 0 && (
                 <div style={{ marginTop: "var(--s-5)", paddingTop: "var(--s-4)", borderTop: "1px solid var(--psf-ink-100)", display: "grid", gap: 8 }}>
                   <div style={{ fontSize: 12, color: "var(--psf-ink-500)" }}>POSTER</div>
@@ -236,7 +244,7 @@ export default async function EventDetailPage({ params }) {
             </aside>
           </div>
           {/* Step 16 (GUIDE-026): feedback on exhibitions that are on now or coming up */}
-          {["exhibition", "ritf_expo"].includes(ev.event_type) && eventPhase(ev) !== "past" && (
+          {feedbackOpen(ev) && (
             <ExpoFeedback slug={ev.slug} title={ev.title_en || ev.title} phase={eventPhase(ev)} />
           )}
         </Container>

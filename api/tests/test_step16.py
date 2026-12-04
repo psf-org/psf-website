@@ -134,3 +134,33 @@ def test_menu_has_exhibition_feedback():
     from app.modules.access.menu import REGISTRY
     keys = {i.key for g in REGISTRY for i in g.items}
     assert "engage.expo_feedback" in keys and "content.clusters" in keys
+
+
+async def test_backups_listed_downloaded_and_cleaned_only_on_confirm(client, users, tmp_path, monkeypatch):
+    """GUIDE-026U: weekly sets kept until the super admin confirms; only R01 sees them."""
+    from app.core.config import settings
+    w = tmp_path / "weekly"
+    w.mkdir()
+    stamps = [f"2026110{d}-030000" for d in range(1, 8)]              # 7 weekly sets
+    for st in stamps:
+        for part in ("psf_accounts", "psf_apex"):
+            (w / f"{part}-{st}.sql.gz").write_bytes(b"x" * 10)
+        (w / f"uploads-{st}.tar.gz").write_bytes(b"y" * 5)
+    (tmp_path / "daily").mkdir()
+    (tmp_path / "daily" / "psf_accounts-20261108-023000.sql.gz").write_bytes(b"z")
+    monkeypatch.setattr(settings, "BACKUP_DIR", str(tmp_path))
+    staff = H(await login(client, "staff"))
+    assert (await client.get("/api/v1/admin/backups", headers=staff)).status_code == 403
+    h = H(await login(client, "admin"))
+    d = (await client.get("/api/v1/admin/backups", headers=h)).json()
+    assert d["weekly_count"] == 7 and len(d["excess"]) == 2 and d["sets"][0]["kind"] in ("weekly", "daily")
+    assert {e["stamp"] for e in d["excess"]} == set(stamps[:2])
+    r = await client.get("/api/v1/admin/backups/download", params={"name": f"weekly/psf_apex-{stamps[-1]}.sql.gz"}, headers=h)
+    assert r.status_code == 200 and r.content == b"x" * 10
+    assert (await client.get("/api/v1/admin/backups/download", params={"name": "weekly/../../etc/passwd"}, headers=h)).status_code == 400
+    assert (await client.post("/api/v1/admin/backups/cleanup", json={}, headers=h)).status_code == 400
+    r = (await client.post("/api/v1/admin/backups/cleanup", json={"confirm": True}, headers=h)).json()
+    assert len(r["deleted"]) == 6 and not r["failed"]
+    d = (await client.get("/api/v1/admin/backups", headers=h)).json()
+    assert d["weekly_count"] == 5 and d["excess"] == []
+    assert (tmp_path / "daily" / "psf_accounts-20261108-023000.sql.gz").exists()

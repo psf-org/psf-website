@@ -37,6 +37,7 @@ cmd_start(){
   echo "  cpu/ram: $(nproc) CPU, $(free -h | awk '/Mem:/{print $2}') RAM   disk /: $(df -h / | awk 'NR==2{print $2" ("$4" free)"}')"
   echo "  address: $(ip -4 -br addr | awk '$1!="lo"{print $1" "$3}' | tr '\n' ' ')"
   echo "  sudo   : $(sudo -V 2>/dev/null | head -1)"
+  echo "  users  : $(awk -F: '$3>=1000 && $3<65534{printf "%s ", $1}' /etc/passwd)(sudo group: $(getent group sudo | cut -d: -f4))"
 
   say "2/6 name, time zone, updates"
   hostnamectl set-hostname "$HOST"
@@ -66,6 +67,11 @@ cmd_start(){
 
   say "4/6 SSH on $SSH_PORT (22 stays open until 'finish')"
   install -d /etc/ssh/sshd_config.d
+  # AOS edited the main sshd_config by hand: its Port / root / password lines would add to or override ours.
+  # Keep a copy, then turn those lines into comments (our file below decides).
+  [ -f /root/sshd_config.from-aos ] || cp -p /etc/ssh/sshd_config /root/sshd_config.from-aos
+  sed -i -E 's/^[[:space:]]*(Port|PermitRootLogin|PasswordAuthentication|KbdInteractiveAuthentication|ListenAddress)[[:space:]]/# psf-base (start.sh): &/' /etc/ssh/sshd_config
+  grep -q '^Include /etc/ssh/sshd_config.d/\*.conf' /etc/ssh/sshd_config || sed -i '1i Include /etc/ssh/sshd_config.d/*.conf' /etc/ssh/sshd_config
   cat > /etc/ssh/sshd_config.d/00-psf-hardening.conf <<EOF
 # psf-base, temporary (start.sh). "start.sh finish" and harden.sh replace this file.
 Port 22
@@ -121,9 +127,20 @@ EOF
   grep -l 'PasswordAuthentication yes' /etc/ssh/sshd_config.d/*.conf 2>/dev/null | grep -v 00-psf | xargs -r sed -i 's/^PasswordAuthentication yes/PasswordAuthentication no/'
   ssh_reload
   ss -Htln | grep -q ":$SSH_PORT " || die "sshd does not listen on $SSH_PORT"
-  say "2/3 root: password removed, no SSH"
+  local eff; eff=$(sshd -T 2>/dev/null)
+  echo "$eff" | grep -qx 'permitrootlogin no' || die "sshd still allows root ($(grep -rn PermitRootLogin /etc/ssh/sshd_config /etc/ssh/sshd_config.d/ | grep -v '^.*:#' | head -3)). Nothing locked; fix that line and run finish again."
+  echo "$eff" | grep -qx 'passwordauthentication no' || die "sshd still allows passwords: check /etc/ssh/sshd_config.d/*.conf. Nothing locked."
+  [ "$(echo "$eff" | awk '$1=="port"' | wc -l)" = 1 ] || die "sshd listens on more than port $SSH_PORT: $(echo "$eff" | awk '$1=="port"{print $2}' | tr '\n' ' ')"
+  echo "  sshd: port $SSH_PORT only, root no, passwords no"
+  say "2/3 root: password removed, no SSH; other admin accounts locked"
   passwd -l root >/dev/null
   rm -f /root/.ssh/authorized_keys
+  local u
+  for u in $(getent group sudo | cut -d: -f4 | tr ',' ' '); do       # e.g. "user", made by the AOS installer
+    [ "$u" = "$ADMIN" ] && continue
+    gpasswd -d "$u" sudo >/dev/null; usermod -L -e 1 "$u"; pkill -KILL -u "$u" 2>/dev/null || true
+    echo "  $u: removed from sudo and locked (not deleted: AOS created it). Delete later if AOS agrees: sudo userdel -r $u"
+  done
   say "3/3 firewall: port 22 closed"
   while ufw status numbered | grep -q ' 22/tcp '; do
     ufw --force delete "$(ufw status numbered | awk -F'[][]' '/ 22\/tcp /{print $2; exit}')" >/dev/null
@@ -137,6 +154,8 @@ cmd_check(){
   echo "  ssh      : $(sshd -T 2>/dev/null | grep -E '^(port|permitrootlogin|passwordauthentication) ' | tr '\n' ' ')"
   echo "  root     : $(passwd -S root | awk '{print ($2=="L") ? "locked" : "HAS A PASSWORD"}')"
   echo "  $ADMIN : $(id -nG $ADMIN)"
+  echo "  sudo     : $(getent group sudo | cut -d: -f4)  (only $ADMIN expected after finish)"
+  echo "  listening: $(ss -Htln | awk '{print $4}' | grep -vE '^(127\.|\[::1\]|::1)' | tr '\n' ' ')"
   echo "  $UPLOADER : $(id -nG $UPLOADER 2>/dev/null)  key: $([ -s /home/$UPLOADER/.ssh/authorized_keys ] && echo yes || echo 'none yet')"
   echo "  firewall : $(ufw status | head -1)"
 }

@@ -48,6 +48,9 @@ else ALL_PIP=0; fi
 if [ "$ALL_PIP" = 1 ] || changed '^api/requirements'; then api/.venv/bin/pip install -q -r api/requirements.txt; else echo "packages unchanged"; fi
 (cd api && .venv/bin/python -c "import app.main") || die "The API does not import (see the error above). Nothing was restarted. Roll back: bash tools/deploy.sh $BRANCH --at $OLD"
 
+say "Production settings"     # GUIDE-026U: never build the live site with a localhost address in its settings
+if [ -f tools/prod_check.py ]; then api/.venv/bin/python tools/prod_check.py --env-only || die "A settings file points at localhost (above). Fix it (server: sudo psf env), then deploy again. Nothing was changed."; fi
+
 say "Database migrations"
 api/.venv/bin/python tools/migrate.py up
 

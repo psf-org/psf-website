@@ -25,7 +25,7 @@ export default function ExpoFeedback({ slug, title, phase }) {
   if (state?.ok) return <div className="xf xf--done" id="feedback"><b>✓</b> {state.ok}</div>;
   return (
     <form className="xf" id="feedback" onSubmit={send}>
-      <h2>{phase === "ongoing" ? "You are at the expo? Tell us how it is going" : "Help us shape this expo"}</h2>
+      <h2>{phase === "ongoing" ? "You are at the expo? Tell us how it is going" : phase === "past" ? "Were you there? Tell us how it went" : "Help us shape this expo"}</h2>
       <p className="xf__lead">Ideas, praise, problems or questions about <b>{title}</b>. The organising team reads every message.</p>
       <div className="xf__kinds" role="radiogroup" aria-label="Type of feedback">
         {KINDS.map(([k, l]) => (
@@ -33,7 +33,7 @@ export default function ExpoFeedback({ slug, title, phase }) {
             onClick={() => setF({ ...f, kind: k, role: k === "exhibitor" ? "exhibitor" : f.role })}>{l}</button>
         ))}
       </div>
-      {phase === "ongoing" && (
+      {phase !== "upcoming" && (
         <div className="xf__stars" aria-label="Your rating">
           {[1, 2, 3, 4, 5].map((n) => (
             <button type="button" key={n} className={n <= f.rating ? "is-on" : ""} onClick={() => setF({ ...f, rating: n })} aria-label={`${n} star${n > 1 ? "s" : ""}`}>★</button>

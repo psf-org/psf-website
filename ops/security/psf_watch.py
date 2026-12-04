@@ -371,6 +371,11 @@ def cmd_daily() -> None:
     rem = paid_ssl_reminder()
     if rem:
         msg += " | " + rem
+    weekly = Path("/srv/psf/backups/server/weekly")    # GUIDE-026U: old weekly backups wait for the super admin
+    if weekly.is_dir():
+        sets = {p.name.rsplit("-", 2)[-2] + p.name.rsplit("-", 2)[-1][:6] for p in weekly.glob("psf_accounts-*.sql.gz")}
+        if len(sets) > 5:
+            msg += f" | {len(sets)} weekly backups: delete old ones in Dashboard > System > Backups"
     log("SMS", f"{send_sms(msg)}: {msg}")
 
 

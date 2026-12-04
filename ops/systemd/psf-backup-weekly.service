@@ -1,0 +1,9 @@
+[Unit]
+Description=PSF weekly full backup (both databases, uploads, logs); never deleted without the super admin
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/apps/psf-site/ops/backup/psf-backup.sh weekly
+Nice=10
+IOSchedulingClass=idle

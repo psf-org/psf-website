@@ -3,12 +3,12 @@
 # base/start.sh. Every step checks what is already done and skips it, so you can run any step again.
 #
 #   [PSFADMIN]  sudo bash ~/psf-kit/server/bootstrap.sh all ~/psf-data-<date>.tgz
-#                 preflight → harden → system → db → key → code → env → data → start → web → cli → check
+#                 preflight → harden → system → db → key → code → env → data → start → web → cli → tune → check
 #   then        sudo bash /opt/apps/psf-site/ops/server/bootstrap.sh certs     free Let's Encrypt for the 6 names
 #               sudo bash /opt/apps/psf-site/ops/server/bootstrap.sh timers    backups, auto-deploy, watch, SSL guard
 #   optional    sudo bash /opt/apps/psf-site/ops/server/bootstrap.sh ai        private assistant model (Ollama)
 #   any time    sudo bash /opt/apps/psf-site/ops/server/bootstrap.sh check
-#   One step:   sudo bash bootstrap.sh <preflight|harden|system|db|key|code|env|data <tgz>|start|web|cli|certs|timers|ai|check>
+#   One step:   sudo bash bootstrap.sh <preflight|harden|system|db|key|code|env|data <tgz>|start|web|cli|tune|certs|timers|ai|check>
 #
 # Users: psfadmin (you, sudo) · uploader (limited, see "sudo psf help") · psfapp (the website's service user: no
 # password, no shell, no SSH; this script and "psf" run things as it). The apps are systemd services:
@@ -83,6 +83,7 @@ step_system(){
   fi
   id "$APP_USER" >/dev/null 2>&1 || useradd --system --home-dir "$APP_HOME" --create-home --shell /usr/sbin/nologin "$APP_USER"
   install -d -m 750 -o "$APP_USER" -g "$APP_USER" "$APP_HOME"
+  getent group psf-backup >/dev/null && usermod -aG psf-backup "$APP_USER"   # dashboard: list/download backups
   install -d -m 755 -o "$APP_USER" -g "$APP_USER" /opt/apps /var/lib/psf /var/lib/psf/maint
   install -d -m 755 /var/www/letsencrypt /var/www/psf-landing
   install -d -m 750 -o root -g psf-backup /srv/psf/backups/server 2>/dev/null || install -d -m 750 /srv/psf/backups/server
@@ -114,6 +115,71 @@ step_db(){
   done
   grep -qE "^listen_addresses" /etc/postgresql/*/main/postgresql.conf || true
   echo "PostgreSQL listens on 127.0.0.1 only (Ubuntu default); passwords in $SECRETS (root only)"
+}
+
+step_tune(){
+  say "tune: PostgreSQL, nginx, kernel and workers sized to this server ($(nproc) CPU, $(free -g | awk '/Mem:/{print $2+1}') GB)"
+  local mem_mb cpus pgv conf sb ecs ngx tmp d
+  mem_mb=$(free -m | awk '/Mem:/{print $2}'); cpus=$(nproc)
+  sb=$(( mem_mb / 5 )); [ "$sb" -gt 4096 ] && sb=4096           # shared_buffers ≈ 20 % of RAM, at most 4 GB
+  ecs=$(( mem_mb * 55 / 100 ))                                    # effective_cache_size ≈ 55 % of RAM
+  pgv=$(ls /etc/postgresql 2>/dev/null | sort -V | tail -1)
+  if [ -n "$pgv" ]; then
+    conf=/etc/postgresql/$pgv/main/conf.d; install -d "$conf"
+    cat > "$conf/90-psf.conf" <<EOF
+# psf-base (bootstrap.sh tune): sized for ${mem_mb} MB RAM, ${cpus} CPU, SSD. Local connections only (Ubuntu default).
+listen_addresses = 'localhost'
+max_connections = 100
+shared_buffers = ${sb}MB
+effective_cache_size = ${ecs}MB
+work_mem = 16MB
+maintenance_work_mem = 512MB
+random_page_cost = 1.1
+effective_io_concurrency = 200
+wal_compression = on
+checkpoint_completion_target = 0.9
+max_wal_size = 2GB
+max_worker_processes = ${cpus}
+max_parallel_workers = ${cpus}
+max_parallel_workers_per_gather = 2
+log_min_duration_statement = 1000
+EOF
+    systemctl restart "postgresql" && echo "  PostgreSQL $pgv: shared_buffers ${sb} MB, cache ${ecs} MB, slow queries (>1 s) logged"
+  fi
+  # nginx: compression + open-file cache, only the directives the system nginx.conf does not already set
+  ngx=$(nginx -T 2>/dev/null | grep -vE '^\s*#' || true); tmp=$(mktemp)
+  echo "# psf-base (bootstrap.sh tune): compression and file cache" > "$tmp"
+  for d in "gzip_vary on" "gzip_proxied any" "gzip_comp_level 5" "gzip_min_length 1024" \
+           "gzip_types text/plain text/css application/json application/javascript text/xml application/xml image/svg+xml" \
+           "open_file_cache max=10000 inactive=60s" "open_file_cache_valid 120s" "open_file_cache_errors on" "server_tokens off"; do
+    echo "$ngx" | grep -qE "^\s*${d%% *}\s" || echo "$d;" >> "$tmp"
+  done
+  install -m 644 "$tmp" /etc/nginx/conf.d/psf-perf.conf; rm -f "$tmp"
+  if nginx -t >/dev/null 2>&1; then systemctl reload nginx 2>/dev/null || true; echo "  nginx: $(grep -c ';' /etc/nginx/conf.d/psf-perf.conf) settings added"; else rm -f /etc/nginx/conf.d/psf-perf.conf; warn "  nginx tuning skipped (nginx -t refused it)"; fi
+  cat > /etc/sysctl.d/91-psf-perf.conf <<'EOF'
+# psf-base (bootstrap.sh tune): more simultaneous connections, faster reuse
+net.core.somaxconn = 4096
+net.ipv4.tcp_max_syn_backlog = 4096
+net.ipv4.ip_local_port_range = 10240 65000
+net.ipv4.tcp_fin_timeout = 15
+net.core.netdev_max_backlog = 4096
+vm.swappiness = 10
+fs.inotify.max_user_watches = 524288
+EOF
+  sysctl -q --system >/dev/null 2>&1 || true
+  # API workers: one per CPU, at most 4 (each ~150 MB)
+  if [ -f /etc/systemd/system/psf-api.service ]; then
+    local w=$(( cpus > 4 ? 4 : cpus )); [ "$w" -lt 2 ] && w=2
+    sed -i "s/^Environment=API_WORKERS=[0-9]* /Environment=API_WORKERS=$w /" /etc/systemd/system/psf-api.service
+    systemctl daemon-reload; systemctl restart psf-api 2>/dev/null || true; echo "  API: $w workers"
+  fi
+  # services a VMware server never uses (no modem, no USB disks, no battery, no firmware updates inside a VM)
+  local s off=()
+  for s in ModemManager.service udisks2.service upower.service fwupd.service; do
+    systemctl list-unit-files "$s" >/dev/null 2>&1 && systemctl is-enabled -q "$s" 2>/dev/null && { systemctl disable --now "$s" >/dev/null 2>&1 && off+=("${s%.service}"); }
+  done
+  [ "${#off[@]}" -gt 0 ] && echo "  switched off (unused in a VM): ${off[*]}"
+  return 0
 }
 
 step_key(){
@@ -234,6 +300,7 @@ step_data(){
   systemctl stop "${UNITS[@]}" 2>/dev/null || true
   as_app "PSF_APPS_STOPPED=1 bash tools/db_move.sh import $tmp"
   shred -u "$tmp"
+  as_app "api/.venv/bin/python tools/prod_check.py --fix" || warn "some laptop addresses remain in the content (listed above): correct them in the dashboard"
   systemctl start "${UNITS[@]}" 2>/dev/null || true
   echo "Imported. Delete the uploaded copy:  shred -u $f"
 }
@@ -293,10 +360,10 @@ step_certs(){
 }
 
 step_timers(){
-  say "timers: backups 02:30, auto-deploy every 3 min, AI memory, security watch, certificate guard"
+  say "timers: backups (nightly 02:30, full on Sundays 03:00), auto-deploy every 3 min, AI memory, security watch, certificate guard"
   [ -d "$APP_DIR/ops/systemd" ] || die "no $APP_DIR/ops/systemd: run step code first"
   local t
-  for t in psf-backup psf-autodeploy psf-ai-refresh psf-watch psf-watch-daily psf-ssl-guard; do
+  for t in psf-backup psf-backup-weekly psf-autodeploy psf-ai-refresh psf-watch psf-watch-daily psf-ssl-guard; do
     install -m 644 "$APP_DIR/ops/systemd/$t.service" "$APP_DIR/ops/systemd/$t.timer" /etc/systemd/system/
   done
   [ -f /etc/psf-backup.env ] || install -m 600 "$APP_DIR/ops/backup/psf-backup.env.example" /etc/psf-backup.env
@@ -308,7 +375,7 @@ step_timers(){
       grep -E '^INTOUCH_SMS_(USERNAME|PASSWORD|SENDER|API_URL)=' "$APP_DIR/api/.env" 2>/dev/null || true; } >> /etc/psf-watch.env
   fi
   systemctl daemon-reload
-  systemctl enable --now psf-backup.timer psf-autodeploy.timer psf-ai-refresh.timer psf-watch.timer psf-watch-daily.timer psf-ssl-guard.timer >/dev/null
+  systemctl enable --now psf-backup.timer psf-backup-weekly.timer psf-autodeploy.timer psf-ai-refresh.timer psf-watch.timer psf-watch-daily.timer psf-ssl-guard.timer >/dev/null
   /usr/local/sbin/psf-watch baseline >/dev/null && echo "psf-watch: baseline taken. Set ALERT_PHONES: sudo nano /etc/psf-watch.env, then: sudo psf watch test-alert"
   systemctl list-timers 'psf-*' --no-pager
 }
@@ -335,7 +402,7 @@ step_ai(){
 
 step_check(){
   say "check"
-  local row; row(){ printf '  %-34s %s\n' "$1" "$2"; }
+  row(){ printf '  %-34s %s\n' "$1" "$2"; }
   yes(){ printf '%sdone%s' "$G" "$N"; }; no(){ printf '%smissing%s  → %s' "$R" "$N" "$1"; }
   id "$APP_USER" >/dev/null 2>&1 && [ "$(getent passwd "$APP_USER" | cut -d: -f7)" = /usr/sbin/nologin ] && row "service user $APP_USER (no login)" "$(yes)" || row "service user $APP_USER" "$(no 'step system')"
   id uploader >/dev/null 2>&1 && row "uploader (limited)" "$(yes)" || row "uploader" "$(no 'step harden')"
@@ -352,6 +419,7 @@ step_check(){
   local iss; iss=$(openssl x509 -noout -issuer -in /etc/ssl/managed/live/psf.org.rw/fullchain.pem 2>/dev/null | sed -E 's/.*CN ?= ?//')
   case "$iss" in ""|psf.org.rw) row "real certificate" "$(no 'step certs')" ;; *) row "real certificate" "$(yes) ($iss, $(cat /etc/psf/ssl-mode 2>/dev/null))" ;; esac
   systemctl is-active -q psf-autodeploy.timer 2>/dev/null && row "timers (deploy, backup, watch, ssl)" "$(yes)" || row "timers" "$(no 'step timers')"
+  as_app "api/.venv/bin/python tools/prod_check.py" >/dev/null 2>&1 && row "no localhost in settings/content" "$(yes)" || row "no localhost in settings/content" "$(no 'sudo psf app api/.venv/bin/python tools/prod_check.py --fix')"
   local h; h=$(curl -sk -m 8 --resolve psf.org.rw:443:127.0.0.1 https://psf.org.rw/api/v1/health/db || true)
   echo "$h" | grep -q '"ok"' && row "API + database via nginx" "$(yes)" || row "API + database via nginx" "$(no 'sudo psf logs api')"
 }
@@ -359,11 +427,11 @@ step_check(){
 cmd=${1:-check}; shift || true
 case "$cmd" in
   preflight) step_preflight ;; harden) step_harden ;; system) step_system ;; db) step_db ;; key) step_key ;;
-  code) step_code ;; env) step_env ;; data) step_data "${1:-}" ;; start) step_start ;; web) step_web ;; cli) step_cli ;;
+  code) step_code ;; env) step_env ;; data) step_data "${1:-}" ;; start) step_start ;; web) step_web ;; cli) step_cli ;; tune) step_tune ;;
   certs) step_certs ;; timers) step_timers ;; ai) step_ai ;; check) step_check ;;
   all) step_preflight; step_harden; step_system; step_db; step_key; step_code; step_env
        if [ -n "${1:-}" ]; then step_data "$1"; else warn "no data archive given: the site starts empty (later: sudo psf data <archive>)"; fi
-       step_start; step_web; step_cli; step_check
+       step_start; step_web; step_cli; step_tune; step_check
        echo; echo "Next: sudo bash $APP_DIR/ops/server/bootstrap.sh certs   then   ... timers" ;;
   *) sed -n 2,19p "$0"; exit 1 ;;
 esac

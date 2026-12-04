@@ -4,6 +4,8 @@ import { useState } from "react";
 import { fmtBytes, fmtDateTime, useApi } from "@/lib/api";
 import { Alert, Loading, Meter, useLoad } from "@/components/ui/kit";
 import Icon from "@/components/ui/Icon";
+import BackupsPanel from "@/components/system/BackupsPanel";
+import { useAuth } from "@/lib/auth/context";
 
 const SEV = { info: "blue", low: "", medium: "orange", high: "red", critical: "red" };
 const days = (s) => `${Math.floor(s / 86400)} d ${Math.floor((s % 86400) / 3600)} h`;
@@ -62,7 +64,7 @@ function Health() {
                 <div style={{ display: "flex", justifyContent: "space-between" }}><span>Uploaded files</span><span>{h.uploads.files.toLocaleString()} files · {fmtBytes(h.uploads.bytes)}</span></div>
               </section>
               <section className="ui-card">
-                <div className="ui-card__head"><div><h2>Backups</h2><p>Nightly at 02:30, kept 14 days plus 12 monthly copies.</p></div></div>
+                <div className="ui-card__head"><div><h2>Backups</h2><p>Nightly at 02:30 (7 kept) and a full backup every Sunday. Super admin: Backups tab.</p></div></div>
                 <div className="ui-grid ui-grid--3" style={{ marginBottom: 12 }}>
                   <div><div className="ui-muted">Copies</div><b>{b.count}</b></div>
                   <div><div className="ui-muted">Total size</div><b>{fmtBytes(b.bytes)}</b></div>
@@ -178,6 +180,8 @@ function Knowledge() {
 
 export default function SystemPage() {
   const [tab, setTab] = useState("health");
+  const { user } = useAuth();
+  const isSuper = user?.role_code === "R01";   // GUIDE-026U: backups tab for the super admin
   return (
     <div className="ui-page">
       <header className="ui-head">
@@ -188,11 +192,12 @@ export default function SystemPage() {
         </div>
       </header>
       <div className="ui-tabs" role="tablist">
-        {[["health", "Server & backups"], ["security", "Security"], ["knowledge", "Data for AI"]].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}
+        {[["health", "Server & backups"], ["security", "Security"], ["knowledge", "Data for AI"], ...(isSuper ? [["backups", "Backups"]] : [])].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}
       </div>
       {tab === "health" && <Health />}
       {tab === "security" && <Security />}
       {tab === "knowledge" && <Knowledge />}
+      {tab === "backups" && isSuper && <BackupsPanel />}
     </div>
   );
 }

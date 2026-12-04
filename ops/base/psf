@@ -14,7 +14,7 @@
 #   sudo psf deploy [--all] [--at <commit>]   update to GitHub main now (the timer does it every 3 minutes)
 #   sudo psf restart api|web|accounts|all
 #   sudo psf maint on [message] | off | status          maintenance page
-#   sudo psf backup now | verify
+#   sudo psf backup now | verify            (clean = delete weekly sets beyond the newest 5: admin, asks first)
 #   sudo psf sandbox add <name> <key.pub> | remove <name> | backup-site <site> <key.pub>
 # ADMIN (psfadmin only; uploader only with "psf grant uploader <hours> admin")
 #   sudo psf env                       edit api/.env safely (backup, permissions, restart the API)
@@ -35,7 +35,7 @@
 #   sudo psf revoke <user>             end it now
 #   sudo psf audit [user] [today|24h|7d]      what a user ran (auditd), e.g. sudo psf audit uploader
 #   sudo psf watch [status|report|test-alert] security watch (psf-watch)
-#   sudo psf ai on|off                 private assistant model (Ollama, local only)
+#   sudo psf ai on [model]|off         private assistant (Ollama, local only; default qwen2.5:1.5b, bigger: qwen2.5:3b)
 set -uo pipefail
 APP=${PSF_APP:-/opt/apps/psf-site}
 APP_USER=${PSF_APP_USER:-psfapp}
@@ -109,12 +109,13 @@ cmd_status(){
   done
   cert_line
   if [ -d "$APP/.git" ]; then ok "code: $(as_app git log -1 --format='%h %s (%cr)' 2>/dev/null)"; fi
-  local last; last=$(ls -1t /srv/psf/backups/server/daily 2>/dev/null | head -1)
+  local last; last=$(find /srv/psf/backups/server/weekly /srv/psf/backups/server/daily -maxdepth 1 -name '*.gz' -printf '%T@ %f\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2)
   [ -n "$last" ] && ok "last backup: $last" || warn "no backup yet (sudo psf backup now)"
   ok "disk: / $(df -h / | awk 'NR==2{print $5" used, "$4" free"}')  ·  /srv $(df -h /srv | awk 'NR==2{print $5" used"}')  ·  load $(cut -d' ' -f1 /proc/loadavg)"
   systemctl is-active -q psf-watch.timer && ok "security watch on (sudo psf watch)" || warn "security watch off (bootstrap.sh timers)"
   local g; for g in "$GRANTS"/*; do [ -f "$g" ] || continue; local lv ex by; read -r lv ex by _ < "$g"
     warn "temporary access: $(basename "$g") has '$lv' until $(date -d "@$ex" '+%H:%M %d %b') (given by $by)"; done
+  as_app api/.venv/bin/python tools/prod_check.py >/dev/null 2>&1 && ok "no localhost in settings or content" || bad "localhost found: sudo psf app api/.venv/bin/python tools/prod_check.py"
   paid_reminder
   echo
 }
@@ -174,10 +175,11 @@ cmd_maint(){
 }
 cmd_backup(){
   case "${1:-list}" in
-    list) ls -lh /srv/psf/backups/server/{daily,manual,monthly} 2>/dev/null | tail -40 ;;
+    list) bash "$APP/ops/backup/psf-backup.sh" status; ls -lh /srv/psf/backups/server/weekly 2>/dev/null | tail -25 ;;
     now) need ops; bash "$APP/ops/backup/psf-backup.sh" manual ;;
     verify) need ops; bash "$APP/ops/backup/psf-backup.sh" verify ;;
-    *) die "backup list|now|verify" ;;
+    clean) need admin; bash "$APP/ops/backup/psf-backup.sh" clean ;;
+    *) die "backup list|now|verify|clean" ;;
   esac
 }
 cmd_sandbox(){
@@ -202,7 +204,9 @@ cmd_data(){
   install -m 600 -o "$APP_USER" -g "$APP_USER" "$f" "$tmp"
   systemctl stop "${UNITS[@]}"
   as_app env PSF_APPS_STOPPED=1 bash tools/db_move.sh import "$tmp"; local rc=$?
-  shred -u "$tmp"; systemctl start "${UNITS[@]}"
+  shred -u "$tmp"
+  [ $rc = 0 ] && as_app api/.venv/bin/python tools/prod_check.py --fix   # laptop addresses saved in the content → real ones
+  systemctl start "${UNITS[@]}"
   [ $rc = 0 ] && ok "data imported; apps started. Delete your uploaded copy:  shred -u $f" || bad "import failed (apps restarted with the previous data)"
 }
 cmd_ssl(){
@@ -308,7 +312,8 @@ case "$CMD" in
   uploader) cmd_uploader "$@" ;; grant) cmd_grant "$@" ;; revoke) cmd_revoke "$@" ;; audit) cmd_audit "$@" ;;
   whoami) cmd_whoami ;; motd) cmd_motd ;;
   watch) real_admin; psf-watch "${@:-status}" ;;
-  ai) need admin; case "${1:-}" in on) bash "$APP/ops/server/bootstrap.sh" ai ;; off)
+  ai) need admin; case "${1:-}" in on) m="${2:-qwen2.5:1.5b}"; [[ "$m" =~ ^[a-z0-9._-]+(:[a-z0-9._-]+)?$ ]] || die "model name like qwen2.5:3b"
+        AI_MODEL="$m" bash "$APP/ops/server/bootstrap.sh" ai ;; off)
         sed -i 's/^AI_PROVIDER=.*/AI_PROVIDER=builtin/' "$APP/api/.env"; systemctl disable --now ollama 2>/dev/null; restart_units psf-api ;;
         *) die "ai on|off" ;; esac ;;
   help|-h|--help) sed -n '2,42p' "$0" | sed 's/^# \{0,1\}//' ;;
