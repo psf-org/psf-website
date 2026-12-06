@@ -283,7 +283,7 @@ PSF server folders (sudo psf help: every command)
 /srv/psf/drop/                files uploader brings to the server (group psf-ops)
 /srv/psf/admin/               admins' documents
 /srv/psf/containers/          reserved for Docker/Podman apps later (one folder per app)
-/var/www/psf-placeholder/     branded pages for booking., ai., members. until their apps exist
+/var/www/psf-sites/<folder>    "coming soon" pages (psf-booking, psf-members, ai-engine) → psf.org.rw; apps later in /opt/apps/<folder>
 /etc/psf/                     psf settings: go-live date, certificate mode, temporary access (grants/)
 /var/log/psf/                 deploy.log, actions.log (every psf call)
 EOF

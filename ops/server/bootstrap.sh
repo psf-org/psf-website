@@ -35,6 +35,7 @@ say(){ printf '\n%s== %s%s\n' "$G" "$*" "$N"; }
 warn(){ printf '%s%s%s\n' "$Y" "$*" "$N"; }
 die(){ printf '%sERROR: %s%s\n' "$R" "$*" "$N" >&2; exit 1; }
 # run as the website user, in the repository (no login shell: psfapp has none)
+pg_q(){ runuser -u postgres -- psql -tAX -d "$1" -c "$2" 2>/dev/null || true; }   # one value from a database, empty on error
 as_app(){ (cd "$APP_DIR" 2>/dev/null || cd "$APP_HOME"; runuser -u "$APP_USER" -- env HOME="$APP_HOME" UV_PYTHON_INSTALL_DIR="$UV_PY_DIR" \
   PATH=/usr/local/bin:/usr/bin:/bin bash -c "$*"); }
 trap 'printf "%sSTOPPED at line %s: %s (exit %s). Fix it and run the same command again: finished steps are skipped.%s\n" "$R" "$LINENO" "$BASH_COMMAND" "$?" "$N" >&2' ERR
@@ -287,7 +288,12 @@ print("api/.env ready" + (f" (still CHANGE_ME: {', '.join(left)})" if left else 
 PY
   )
   unset ACC_PW APX_PW SMS_USER SMS_PW
-  as_app "api/.venv/bin/python tools/migrate.py up && (cd api && .venv/bin/python -c 'import app.main' && echo 'API imports OK')"
+  if [ -f "$BOOT/data-imported" ]; then
+    as_app "api/.venv/bin/python tools/migrate.py up"
+  else   # new server: the databases come from your laptop archive in step data (which migrates after restoring)
+    echo "databases: filled from your laptop archive in the data step (migrations run there)"
+  fi
+  as_app "cd api && .venv/bin/python -c 'import app.main' && echo 'API imports OK'"
   grep -q '^SMS_PROVIDER=intouch' "$APP_DIR/api/.env" && echo "SMS: InTouch (real messages)" || warn "SMS: log only. Add the account later: sudo psf env"
   warn "Copy SIGNING_PEPPER from $APP_DIR/api/.env into the PSF password file now (sudo psf env shows it): it must never change."
 }
@@ -299,7 +305,20 @@ step_data(){
   local tmp=$APP_HOME/psf-data-import.tgz
   install -m 600 -o "$APP_USER" -g "$APP_USER" "$f" "$tmp"
   systemctl stop "${UNITS[@]}" 2>/dev/null || true
+  # First import on a new server: start from two EMPTY databases, so nothing a half-finished earlier run created can
+  # clash with the restore. Only when nothing was imported before AND there are no accounts (never touches real data).
+  local n_acc=0 pair role db
+  [ "$(pg_q psf_accounts "SELECT to_regclass('public.accounts') IS NOT NULL")" = t ] && n_acc=$(pg_q psf_accounts "SELECT count(*) FROM accounts")
+  if [ ! -f "$BOOT/data-imported" ] && [ "$n_acc" = 0 ]; then
+    for pair in accounts_app:psf_accounts apex_app:psf_apex; do
+      IFS=: read -r role db <<<"$pair"
+      runuser -u postgres -- psql -q -c "DROP DATABASE IF EXISTS $db WITH (FORCE)" -c "CREATE DATABASE $db OWNER $role"
+      runuser -u postgres -- psql -q -d "$db" -c "CREATE EXTENSION IF NOT EXISTS citext" -c "CREATE EXTENSION IF NOT EXISTS pgcrypto"
+    done
+    echo "  first import: psf_accounts and psf_apex reset to empty (they held no data)"
+  fi
   as_app "PSF_APPS_STOPPED=1 bash tools/db_move.sh import $tmp"
+  date '+%F %T' > "$BOOT/data-imported"
   shred -u "$tmp"
   as_app "api/.venv/bin/python tools/prod_check.py --fix" || warn "some laptop addresses remain in the content (listed above): correct them in the dashboard"
   systemctl start "${UNITS[@]}" 2>/dev/null || true
