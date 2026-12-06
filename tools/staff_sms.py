@@ -11,6 +11,7 @@ replaced for each person:
     {name}    "Mr. Jean UWASE" / "Ms. Alice MUKAMANA" (from the gender in HR; "Jean UWASE" when not set)
     {first}   first name only          {time}  e.g. 18:42          {date}  e.g. 4 Dec 2026
 Options:
+    --text "…"      a one-off message typed on the command line (same {greet} {name} {first} words), instead of a file
     --send          really send (default: preview only)
     --live          on the laptop: send through InTouch even though api/.env says SMS_PROVIDER=log
     --to 07xxxxxxxx only this number (uses the matching staff name, or yours from --as)
@@ -67,13 +68,16 @@ async def staff(department: str | None) -> list[dict]:
 
 async def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--file"); ap.add_argument("--send", action="store_true"); ap.add_argument("--live", action="store_true")  # noqa: E702
+    ap.add_argument("--file"); ap.add_argument("--text")
+    ap.add_argument("--send", action="store_true"); ap.add_argument("--live", action="store_true")  # noqa: E702
     ap.add_argument("--to"); ap.add_argument("--as", dest="as_name"); ap.add_argument("--gender", default="")  # noqa: E702
     ap.add_argument("--department"); ap.add_argument("--limit", type=int)  # noqa: E702
     a = ap.parse_args()
     if a.live:
         settings.SMS_PROVIDER = "intouch"
-    template = Path(a.file).read_text(encoding="utf-8").strip() if a.file else DEFAULT
+    if a.file and a.text:
+        sys.exit("Use --file or --text, not both.")
+    template = a.text.strip() if a.text else Path(a.file).read_text(encoding="utf-8").strip() if a.file else DEFAULT
     template = "\n".join(line for line in template.splitlines() if not line.lstrip().startswith("#")).strip()
     people = await staff(a.department)
     if a.to:
@@ -122,7 +126,7 @@ async def main() -> int:
 
     logdir = Path(os.path.expanduser("~/psf-private/sms-logs")); logdir.mkdir(parents=True, exist_ok=True)  # noqa: E702
     os.chmod(logdir, 0o700)
-    log = logdir / f"{now:%Y%m%d-%H%M}-{Path(a.file).stem if a.file else 'staff-01-welcome'}.csv"
+    log = logdir / f"{now:%Y%m%d-%H%M}-{Path(a.file).stem if a.file else 'custom-text' if a.text else 'staff-01-welcome'}.csv"
     ok = 0
     with log.open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh); w.writerow(["number", "name", "result", "status", "messageid", "parts"])  # noqa: E702
