@@ -65,6 +65,7 @@ step_harden(){
 step_system(){
   say "1/9 system: packages, Python $PY_VERSION (uv), Node 22, folders"
   export DEBIAN_FRONTEND=noninteractive
+  printf 'DPkg::Lock::Timeout "600";\n' > /etc/apt/apt.conf.d/90psf-lock-wait   # wait (up to 10 min) for the automatic updates instead of failing
   apt-get update -q
   apt-get -y -q full-upgrade
   apt-get install -y -q git nginx postgresql postgresql-contrib build-essential pkg-config curl ca-certificates certbot \
@@ -190,7 +191,7 @@ step_key(){
     || printf 'Host github.com\n  IdentityFile ~/.ssh/github_deploy\n  IdentitiesOnly yes\n' > "$APP_HOME/.ssh/config"
   grep -q '^github.com ' "$APP_HOME/.ssh/known_hosts" 2>/dev/null || ssh-keyscan -t ed25519 github.com 2>/dev/null >> "$APP_HOME/.ssh/known_hosts"
   chown -R "$APP_USER:$APP_USER" "$APP_HOME/.ssh"; chmod 600 "$APP_HOME/.ssh/config"
-  until as_app "ssh -o BatchMode=yes -T git@github.com 2>&1" | grep -q "successfully authenticated"; do
+  until as_app "ssh -o BatchMode=yes -T git@github.com 2>&1 || true" | grep -q "successfully authenticated"; do  # ssh -T exits 1 even when accepted
     echo
     echo "Add this key on GitHub: psf-org/psf-website → Settings → Deploy keys → Add deploy key"
     echo "Title: psf-base · leave \"Allow write access\" UNticked · paste this line:"
@@ -430,6 +431,7 @@ case "$cmd" in
   code) step_code ;; env) step_env ;; data) step_data "${1:-}" ;; start) step_start ;; web) step_web ;; cli) step_cli ;; tune) step_tune ;;
   certs) step_certs ;; timers) step_timers ;; ai) step_ai ;; check) step_check ;;
   all) step_preflight; step_harden; step_system; step_db; step_key; step_code; step_env
+       if [ $# -gt 1 ]; then warn "several archives given: using the newest, $(printf '%s\n' "$@" | sort | tail -1)"; set -- "$(printf '%s\n' "$@" | sort | tail -1)"; fi
        if [ -n "${1:-}" ]; then step_data "$1"; else warn "no data archive given: the site starts empty (later: sudo psf data <archive>)"; fi
        step_start; step_web; step_cli; step_tune; step_check
        echo; echo "Next: sudo bash $APP_DIR/ops/server/bootstrap.sh certs   then   ... timers" ;;
