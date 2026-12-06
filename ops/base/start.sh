@@ -44,6 +44,7 @@ cmd_start(){
   grep -q "127.0.1.1 $HOST" /etc/hosts || echo "127.0.1.1 $HOST" >> /etc/hosts
   timedatectl set-timezone Africa/Kigali
   export DEBIAN_FRONTEND=noninteractive
+  printf 'DPkg::Lock::Timeout "600";\n' > /etc/apt/apt.conf.d/90psf-lock-wait   # wait (up to 10 min) for the automatic updates instead of failing
   apt-get update -q && apt-get -y -q full-upgrade
   apt-get install -y -q openssh-server ufw curl ca-certificates sudo acl
   echo "  ok: $(hostname), $(date '+%H:%M %Z')"
@@ -63,7 +64,7 @@ cmd_start(){
   chmod 750 "/home/$ADMIN" "/home/$UPLOADER"
   # copy the kit to psfadmin so the next steps run from there
   rm -rf "/home/$ADMIN/psf-kit"; cp -a "$KIT" "/home/$ADMIN/psf-kit"; chown -R "$ADMIN:$ADMIN" "/home/$ADMIN/psf-kit"
-  echo "  $ADMIN: sudo, key from psf_account.pub · $UPLOADER: no login yet (later: sudo psf uploader key <key.pub>)"
+  echo "  $ADMIN: sudo, key $(ssh-keygen -lf "$KIT/psf_account.pub" | awk '{print $2, $3, $4, $5}') · $UPLOADER: no login yet (later: sudo psf uploader key <key.pub>)"
 
   say "4/6 SSH on $SSH_PORT (22 stays open until 'finish')"
   install -d /etc/ssh/sshd_config.d
@@ -124,7 +125,10 @@ MaxAuthTries 3
 LoginGraceTime 20
 X11Forwarding no
 EOF
-  grep -l 'PasswordAuthentication yes' /etc/ssh/sshd_config.d/*.conf 2>/dev/null | grep -v 00-psf | xargs -r sed -i 's/^PasswordAuthentication yes/PasswordAuthentication no/'
+  local f
+  for f in $(grep -l '^PasswordAuthentication yes' /etc/ssh/sshd_config.d/*.conf 2>/dev/null || true); do  # e.g. 50-cloud-init.conf
+    case "$f" in *00-psf*) ;; *) sed -i 's/^PasswordAuthentication yes/PasswordAuthentication no/' "$f" ;; esac
+  done
   ssh_reload
   ss -Htln | grep -q ":$SSH_PORT " || die "sshd does not listen on $SSH_PORT"
   local eff; eff=$(sshd -T 2>/dev/null)

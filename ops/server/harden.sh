@@ -56,6 +56,7 @@ hostnamectl set-hostname "$HOSTNAME_NEW"
 grep -q "127.0.1.1 $HOSTNAME_NEW" /etc/hosts || echo "127.0.1.1 $HOSTNAME_NEW" >> /etc/hosts
 timedatectl set-timezone Africa/Kigali
 export DEBIAN_FRONTEND=noninteractive
+printf 'DPkg::Lock::Timeout "600";\n' > /etc/apt/apt.conf.d/90psf-lock-wait   # wait (up to 10 min) for the automatic updates instead of failing
 apt-get update -q
 apt-get install -y -q ufw fail2ban auditd unattended-upgrades apt-listchanges needrestart python3-systemd acl rsync
 # things an attacker could use and nobody needs here
@@ -123,7 +124,9 @@ Match Group psf-backup
     AllowTcpForwarding no
 EOF
 rm -f /etc/ssh/sshd_config.d/50-cloud-init.conf.disabled
-grep -l 'PasswordAuthentication yes' /etc/ssh/sshd_config.d/*.conf 2>/dev/null | grep -v 00-psf | xargs -r sed -i 's/^PasswordAuthentication yes/PasswordAuthentication no/'
+for f in $(grep -l '^PasswordAuthentication yes' /etc/ssh/sshd_config.d/*.conf 2>/dev/null || true); do  # e.g. 50-cloud-init.conf
+  case "$f" in *00-psf*) ;; *) sed -i 's/^PasswordAuthentication yes/PasswordAuthentication no/' "$f" ;; esac
+done
 sshd -t || die "sshd rejected the configuration: nothing restarted"
 systemctl disable --now ssh.socket >/dev/null 2>&1 || true   # Ubuntu 24.04 socket activation ignores Port
 systemctl enable ssh.service >/dev/null 2>&1; systemctl restart ssh.service
@@ -177,8 +180,12 @@ port = http,https
 logpath = /var/log/nginx/*error.log
 maxretry = 20
 EOF
-install -d /var/log/nginx; touch /var/log/nginx/access.log /var/log/nginx/error.log
-systemctl enable fail2ban >/dev/null; systemctl restart fail2ban
+install -d /var/log/nginx; touch /var/log/nginx/access.log /var/log/nginx/error.log /var/log/fail2ban.log
+if ! fail2ban-client -t >/dev/null 2>&1; then   # a filter this fail2ban version lacks: keep the SSH jails only
+  echo "  fail2ban: web jails not accepted by $(fail2ban-client --version 2>/dev/null | head -1); SSH jails only"
+  sed -i '/^\[nginx-/,$d' /etc/fail2ban/jail.d/psf.conf
+fi
+systemctl enable fail2ban >/dev/null; systemctl restart fail2ban || { echo "  fail2ban did not start (see: journalctl -u fail2ban): continuing"; true; }
 
 say "6/9 automatic security updates"
 cat > /etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
