@@ -21,6 +21,8 @@ trap 'printf "%sSTOPPED at line %s: %s. Fix it and run the same command again.%s
 
 ssh_reload(){
   sshd -t || die "sshd rejected the configuration (nothing restarted)"
+  local eff; eff=$(sshd -T -C "user=$ADMIN,host=check,addr=10.10.0.1" 2>/dev/null | grep -Ei '^(forcecommand|chrootdirectory) ' | grep -vi ' none$' || true)
+  [ -z "$eff" ] || die "sshd would limit $ADMIN ($eff): nothing restarted"
   # one SSH service, no socket activation: the port in the config is the port it listens on (no surprises)
   systemctl disable --now ssh.socket >/dev/null 2>&1 || true
   systemctl enable ssh.service >/dev/null 2>&1 || true
@@ -50,7 +52,7 @@ cmd_start(){
   echo "  ok: $(hostname), $(date '+%H:%M %Z')"
 
   say "3/6 groups and users"
-  local g; for g in psf-ssh psf-ops psf-backup psf-sandbox; do getent group "$g" >/dev/null || groupadd "$g"; done
+  local g; for g in psf-ssh psf-ops psf-backup psf-sandbox psf-sftp; do getent group "$g" >/dev/null || groupadd "$g"; done
   if ! id "$ADMIN" >/dev/null 2>&1; then useradd -m -s /bin/bash -c "PSF administrator" "$ADMIN"; fi
   usermod -aG sudo,adm,psf-ssh,psf-ops,psf-backup "$ADMIN"
   install -d -m 700 -o "$ADMIN" -g "$ADMIN" "/home/$ADMIN/.ssh"
@@ -120,7 +122,7 @@ PasswordAuthentication no
 KbdInteractiveAuthentication no
 PubkeyAuthentication yes
 AuthenticationMethods publickey
-AllowGroups psf-ssh psf-sandbox psf-backup
+AllowGroups psf-ssh psf-sandbox psf-sftp
 MaxAuthTries 3
 LoginGraceTime 20
 X11Forwarding no
@@ -136,8 +138,15 @@ EOF
   echo "$eff" | grep -qx 'passwordauthentication no' || die "sshd still allows passwords: check /etc/ssh/sshd_config.d/*.conf. Nothing locked."
   [ "$(echo "$eff" | awk '$1=="port"' | wc -l)" = 1 ] || die "sshd listens on more than port $SSH_PORT: $(echo "$eff" | awk '$1=="port"{print $2}' | tr '\n' ' ')"
   echo "  sshd: port $SSH_PORT only, root no, passwords no"
-  say "2/3 root: password removed, no SSH; other admin accounts locked"
-  passwd -l root >/dev/null
+  say "2/3 root: no SSH, console only (emergency); other admin accounts locked"
+  # GUIDE-028B lesson: never lock root completely. SSH refuses root (above); the VMware console still accepts it,
+  # so a broken SSH setting can be fixed from the console without recovery mode.
+  if [ "$(passwd -S root | awk '{print $2}')" = P ]; then
+    echo "  root already has a console password (keep it in the password manager)"
+  else
+    echo "  Choose an EMERGENCY root password (console only; SSH never accepts root). Password manager, section 2."
+    until passwd root; do echo "  try again"; done
+  fi
   rm -f /root/.ssh/authorized_keys
   local u
   for u in $(getent group sudo | cut -d: -f4 | tr ',' ' '); do       # e.g. "user", made by the AOS installer
@@ -156,7 +165,7 @@ EOF
 cmd_check(){
   echo "  host     : $(hostname)  ($(. /etc/os-release; echo "$PRETTY_NAME"))"
   echo "  ssh      : $(sshd -T 2>/dev/null | grep -E '^(port|permitrootlogin|passwordauthentication) ' | tr '\n' ' ')"
-  echo "  root     : $(passwd -S root | awk '{print ($2=="L") ? "locked" : "HAS A PASSWORD"}')"
+  echo "  root     : $(passwd -S root | awk '{print ($2=="L") ? "locked (no console fallback: sudo passwd root)" : "console password set, no SSH"}')"
   echo "  $ADMIN : $(id -nG $ADMIN)"
   echo "  sudo     : $(getent group sudo | cut -d: -f4)  (only $ADMIN expected after finish)"
   echo "  listening: $(ss -Htln | awk '{print $4}' | grep -vE '^(127\.|\[::1\]|::1)' | tr '\n' ' ')"

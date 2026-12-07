@@ -10,8 +10,8 @@
 #             uploader = SSH key only, no sudo except "sudo psf" (limited commands; more only while psfadmin grants
 #             temporary access, which ends by itself and is recorded). psfapp = the website's service user: no
 #             password, no shell, no SSH; nobody logs in as it (psf runs things as it). No psfuser, no "runner".
-#             Groups decide who may SSH: psf-ssh (psfadmin, uploader), psf-sandbox (interns), psf-backup (child sites:
-#             SFTP only, locked in a folder).
+#             Groups decide who may SSH: psf-ssh (psfadmin, uploader), psf-sandbox (interns), psf-sftp (child sites:
+#             SFTP only, locked in a folder). psf-backup only lets people READ backups: it never limits SSH.
 #   ssh       port 2223, keys only, no root, 3 tries, modern ciphers, no agent/X11 forwarding, socket activation off,
 #             reachable only from the PSF/VPN private networks (SSH_ALLOW_FROM).
 #   firewall  in: SSH (private networks only), 80, 443. Everything else closed (databases, AI, app ports stay local).
@@ -43,7 +43,7 @@ check(){
   echo "auditd      $(systemctl is-active auditd)   journald: $(journalctl --disk-usage 2>/dev/null | grep -oE '[0-9.]+[KMG]' | head -1)"
   echo "sudo users  $(getent group sudo | cut -d: -f4)"
   echo "uploader    key: $([ -s /home/uploader/.ssh/authorized_keys ] && echo yes || echo 'none yet (sudo psf uploader key <file.pub>)')"
-  echo "ssh groups  psf-ssh=$(getent group psf-ssh | cut -d: -f4)  psf-sandbox=$(getent group psf-sandbox | cut -d: -f4)  psf-backup=$(getent group psf-backup | cut -d: -f4)"
+  echo "ssh groups  psf-ssh=$(getent group psf-ssh | cut -d: -f4)  psf-sandbox=$(getent group psf-sandbox | cut -d: -f4)  psf-sftp=$(getent group psf-sftp | cut -d: -f4)"
   echo "psf-watch   $(systemctl is-active psf-watch.timer 2>/dev/null || echo 'not yet (bootstrap.sh timers)')"
 }
 [ "${1:-}" = check ] && { check; exit 0; }
@@ -64,7 +64,7 @@ for p in telnet rsh-client rsh-redone-client talk ftp; do dpkg -s "$p" >/dev/nul
 true
 
 say "2/9 users and groups"
-for g in psf-ssh psf-ops psf-sandbox psf-backup; do getent group "$g" >/dev/null || groupadd "$g"; done
+for g in psf-ssh psf-ops psf-sandbox psf-backup psf-sftp; do getent group "$g" >/dev/null || groupadd "$g"; done
 # the website's service user: system account, no password, no shell, no SSH, no sudo
 id "$APP_USER" >/dev/null 2>&1 || useradd --system --home-dir "/var/lib/$APP_USER" --create-home --shell /usr/sbin/nologin \
   --comment "PSF website (service)" "$APP_USER"
@@ -100,7 +100,7 @@ KbdInteractiveAuthentication no
 PubkeyAuthentication yes
 AuthenticationMethods publickey
 PermitEmptyPasswords no
-AllowGroups psf-ssh psf-sandbox psf-backup
+AllowGroups psf-ssh psf-sandbox psf-sftp
 MaxAuthTries 3
 MaxSessions 4
 LoginGraceTime 20
@@ -118,7 +118,7 @@ MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
 HostKeyAlgorithms ssh-ed25519,rsa-sha2-512,rsa-sha2-256
 Match Group psf-ssh
     AllowTcpForwarding local
-Match Group psf-backup
+Match Group psf-sftp
     ForceCommand internal-sftp
     ChrootDirectory /srv/psf/backups/child-sites/%u
     AllowTcpForwarding no
@@ -128,6 +128,11 @@ for f in $(grep -l '^PasswordAuthentication yes' /etc/ssh/sshd_config.d/*.conf 2
   case "$f" in *00-psf*) ;; *) sed -i 's/^PasswordAuthentication yes/PasswordAuthentication no/' "$f" ;; esac
 done
 sshd -t || die "sshd rejected the configuration: nothing restarted"
+# GUIDE-028B: never restart SSH with a rule that would lock the admins into SFTP or a chroot (it happened once)
+for u in "$ADMIN" "$UPLOADER"; do
+  eff=$(sshd -T -C "user=$u,host=check,addr=10.10.0.1" 2>/dev/null | grep -Ei '^(forcecommand|chrootdirectory) ' | grep -vi ' none$' || true)
+  [ -z "$eff" ] || die "sshd would limit $u ($eff): nothing restarted, your access is unchanged"
+done
 systemctl disable --now ssh.socket >/dev/null 2>&1 || true   # Ubuntu 24.04 socket activation ignores Port
 systemctl enable ssh.service >/dev/null 2>&1; systemctl restart ssh.service
 sleep 1; ss -Htln | grep -q ":$SSH_PORT " || die "sshd is not listening on $SSH_PORT"

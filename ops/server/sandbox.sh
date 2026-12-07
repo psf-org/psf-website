@@ -76,7 +76,7 @@ remove(){
 backup_site(){
   local s=$1 kf=$2 u="bk-$1"; valid "$s"; key "$kf"
   id "$u" >/dev/null 2>&1 && die "$u already exists"
-  useradd -M -d "/" -s /usr/sbin/nologin -G psf-backup -c "Backups of $s" "$u"
+  useradd -M -d "/" -s /usr/sbin/nologin -G psf-sftp -c "Backups of $s" "$u"
   passwd -l "$u" >/dev/null
   install -d -m 755 -o root -g root "$CHILD/$u"                     # chroot: root-owned
   install -d -m 700 -o "$u" -g "$u" "$CHILD/$u/incoming" "$CHILD/$u/.ssh"
