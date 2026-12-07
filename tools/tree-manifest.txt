@@ -293,7 +293,7 @@ f0b961ed62df521f22ce4520635a86a3b9986d18b76f208e6853636bf82ad34e  api/tests/test
 ee7e753cfb7290214d37887a803ea2108f306ba9499bed79c251357c71b42abb  ops/backup/psf-backup.env.example  Step 17: claude/APEX-REV-STEP17-final.md
 f5f5cd5a92030fdd03bc85766f2827b73ca6902c4a6731f5229c7a4b2baa89af  ops/backup/psf-backup.sh  Step 17: claude/APEX-REV-STEP17-final.md
 54820024a4d294e5243ea227b1e17fdd79fbef361b4a55bbc83213f56ffda57d  ops/base/psf  Step 17: claude/APEX-REV-STEP17-final.md
-3c9c03fd99c83af0e0e4151c6100e9bbbe383dbb6a09aae51b3bbbd8cce89407  ops/base/start.sh  Step 18: claude/APEX-REV-STEP18-server-fix.md
+6b18029ecdc29d2918d5d8571aabf8f818084bf27da4b924391c3b2c5500c633  ops/base/start.sh  Step 21: claude/APEX-REV-STEP21-finish.md
 5faab116f6d63ff5dff1988ed6263ba2e9e309a95f6063daeb2eabcbf3951b70  ops/emergency/maintenance-now.sh  Step 13: claude/APEX-REV-STEP13-final.md
 ee0bc33a7f16851a2770a6ab18fa05eb3bb4d60b72a6d44ae71b9ca0c0d8cfb9  ops/landing/build.py  Step 1: claude/APEX-REV-STEP1-clean-and-landing.md
 4c373ce3c1cca41c864eb3e27c059a59fc6310547ab9c9b6cd780d387ba24206  ops/landing/fonts/bricolage-grotesque-latin-700-normal.woff2  Step 1: claude/APEX-REV-STEP1-clean-and-landing.md
@@ -329,8 +329,8 @@ d1034460cfffcc9d463c4e35b35939038204eff9fcf1765aabe3f33426f87b68  ops/pm2/ecosys
 5fccc1a6d481048f30dcd9dccbbaeecb3b465fe6b6b8188dffdbc9a574143d57  ops/security/psf_watch.py  Step 17: claude/APEX-REV-STEP17-final.md
 25e80a228f3c5c7c7f92b8180e72c15c73af6013f9372e590ec9ead6b31ed974  ops/server/backup-old-server.sh  Step 14: claude/APEX-REV-STEP14-final.md
 05a8ea2f85decaa3d3ba7169512e4c3b00122a11e05f821191904c457c2dc87e  ops/server/bootstrap.sh  Step 19: claude/APEX-REV-STEP19-server-fix2.md
-0f82de3602652a89af7542be230972777c7c61b320a49f2149b4d4229c3e80de  ops/server/harden.sh  Step 19: claude/APEX-REV-STEP19-server-fix2.md
-76f8ac4ffeb905b91b029e960b85e25c00f390e014299f60aa2482121ae3784f  ops/server/sandbox.sh  Step 14: claude/APEX-REV-STEP14-final.md
+98795092ef4c5be9fb8229fecf355e8e4e238b54e9b633f5cd40d24d28cdda94  ops/server/harden.sh  Step 21: claude/APEX-REV-STEP21-finish.md
+fd4816701abb7e5e3c1dfa82e2204727f0be78bf099a7af4561e61e3cd0b5b11  ops/server/sandbox.sh  Step 21: claude/APEX-REV-STEP21-finish.md
 28d1f0e07b5d6355cd17b6c43a4b173b42037062c2825c2323b065041ea2d614  ops/ssl/aos-cert.sh  Step 16: claude/APEX-REV-STEP16-final.md
 1d133b894b0b82ce9b122e755c4b852745d3f0260c3c617b9455e499711c5bb4  ops/ssl/free-ssl.sh  Step 16: claude/APEX-REV-STEP16-final.md
 d17c1904830bdf571aa10ba242fbb78e9965e7aa3cfedb7501e5f0c9acd9cceb  ops/ssl/site-check.sh  Step 11: claude/APEX-REV-STEP11-final.md
