@@ -1,0 +1,2 @@
+# Share the site
+{greet} {first}, the new PSF website is worth sharing: https://psf.org.rw. Send it to members, partners and friends! - PSF IT

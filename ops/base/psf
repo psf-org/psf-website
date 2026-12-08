@@ -14,6 +14,7 @@
 #   sudo psf deploy [--all] [--at <commit>]   update to GitHub main now (the timer does it every 3 minutes)
 #   sudo psf restart api|web|accounts|all
 #   sudo psf maint on [message] | off | status          maintenance page
+#   sudo psf maint on --for 3h --message "…"            with a countdown (or --until "22:00"); switch off yourself
 #   sudo psf backup now | verify            (clean = delete weekly sets beyond the newest 5: admin, asks first)
 #   sudo psf sandbox add <name> <key.pub> | remove <name> | backup-site <site> <key.pub>
 # ADMIN (psfadmin only; uploader only with "psf grant uploader <hours> admin")
@@ -22,6 +23,7 @@
 #                                        sudo psf app bash tools/psql.sh accounts
 #                                        sudo psf app api/.venv/bin/python tools/staff_sms.py
 #   sudo psf data <psf-data-….tgz>     restore databases + uploads exported on the laptop (stops/starts the apps)
+#   sudo psf export                    the server's databases + uploads as one file in your home (to pull to the laptop)
 #   sudo psf ssl [status]              which certificate is live, days left, and what to do next
 #   sudo psf ssl csr                   new key + CSR for the paid AOS certificate (send the CSR to AOS)
 #   sudo psf ssl check   <files…>      check what AOS sent (e.g. psf.org.rw.crt psf.org.rw.pem)
@@ -168,9 +170,11 @@ cmd_logs(){
 cmd_maint(){
   case "${1:-status}" in
     status) [ -f /var/lib/psf/maintenance.on ] && warn "maintenance page is ON" || ok "maintenance page is off" ;;
-    on) need ops; shift; as_app bash tools/maintenance.sh on --message "${*:-The website is being updated. Back in a few minutes.}" ;;
+    on) need ops; shift
+        if [[ "${1:-}" == --* ]]; then as_app bash tools/maintenance.sh on "$@"   # --for 3h / --until "22:00" / --message "…"
+        else as_app bash tools/maintenance.sh on --message "${*:-The website is being updated. Back in a few minutes.}"; fi ;;
     off) need ops; as_app bash tools/maintenance.sh off ;;
-    *) die "maint on [message] | off | status" ;;
+    *) die "maint on [message] | on --for 3h --message \"…\" | off | status" ;;
   esac
 }
 cmd_backup(){
@@ -208,6 +212,17 @@ cmd_data(){
   [ $rc = 0 ] && as_app api/.venv/bin/python tools/prod_check.py --fix   # laptop addresses saved in the content → real ones
   systemctl start "${UNITS[@]}"
   [ $rc = 0 ] && ok "data imported; apps started. Delete your uploaded copy:  shred -u $f" || bad "import failed (apps restarted with the previous data)"
+}
+cmd_export(){ # GUIDE-029: the server's data (both databases + uploads) as one file for the laptop
+  need admin
+  local who=${SUDO_USER:-psfadmin} f
+  as_app bash tools/db_move.sh export >/dev/null || die "export failed"
+  f=$(ls -t "/var/lib/$APP_USER/psf-private/move/"psf-data-*.tgz 2>/dev/null | head -1)
+  [ -n "$f" ] || die "no export file found"
+  install -m 600 -o "$who" -g "$who" "$f" "/home/$who/" && shred -u "$f"
+  ok "/home/$who/$(basename "$f")  ($(du -h "/home/$who/$(basename "$f")" | cut -f1))"
+  echo "  laptop:  scp psf-base:$(basename "$f") ~/psf-private/move/   then   bash tools/db_move.sh import ~/psf-private/move/$(basename "$f")"
+  echo "  then on the server:  shred -u ~/$(basename "$f")"
 }
 cmd_ssl(){
   local A="$APP/ops/ssl/aos-cert.sh" F="$APP/ops/ssl/free-ssl.sh"
@@ -308,7 +323,7 @@ cmd_motd(){ # called by /etc/update-motd.d/99-psf (as root)
 case "$CMD" in
   status) cmd_status ;; deploy) cmd_deploy "$@" ;; restart) cmd_restart "$@" ;; logs) cmd_logs "$@" ;;
   maint) cmd_maint "$@" ;; backup) cmd_backup "$@" ;; sandbox) cmd_sandbox "$@" ;;
-  env) cmd_env ;; app) cmd_app "$@" ;; data) cmd_data "$@" ;; ssl) cmd_ssl "$@" ;; golive) cmd_golive ;;
+  env) cmd_env ;; app) cmd_app "$@" ;; data) cmd_data "$@" ;; export) cmd_export ;; ssl) cmd_ssl "$@" ;; golive) cmd_golive ;;
   uploader) cmd_uploader "$@" ;; grant) cmd_grant "$@" ;; revoke) cmd_revoke "$@" ;; audit) cmd_audit "$@" ;;
   whoami) cmd_whoami ;; motd) cmd_motd ;;
   watch) real_admin; psf-watch "${@:-status}" ;;
@@ -316,6 +331,6 @@ case "$CMD" in
         AI_MODEL="$m" bash "$APP/ops/server/bootstrap.sh" ai ;; off)
         sed -i 's/^AI_PROVIDER=.*/AI_PROVIDER=builtin/' "$APP/api/.env"; systemctl disable --now ollama 2>/dev/null; restart_units psf-api ;;
         *) die "ai on|off" ;; esac ;;
-  help|-h|--help) sed -n '2,42p' "$0" | sed 's/^# \{0,1\}//' ;;
+  help|-h|--help) awk 'NR>1 && /^#/{sub(/^# ?/,""); print; next} NR>1{exit}' "$0" ;;
   *) die "unknown command '$CMD'. See: sudo psf help" ;;
 esac

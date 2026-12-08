@@ -1,0 +1,2 @@
+# We are back online (with the link)
+{greet} {name}, we are back online! The new PSF website is live: https://psf.org.rw. Your staff space: https://accounts.psf.org.rw. Done by Gad, PSF IT at {time}.

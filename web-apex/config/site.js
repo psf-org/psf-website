@@ -13,7 +13,7 @@ export const SITE = {
     members: { label: "Members Portal", url: process.env.NEXT_PUBLIC_MEMBERS_URL || "https://members.psf.org.rw", live: process.env.NEXT_PUBLIC_MEMBERS_LIVE === "true" },
     booking: { label: "Expo Stand Booking", url: process.env.NEXT_PUBLIC_BOOKING_URL || "https://booking.psf.org.rw", live: process.env.NEXT_PUBLIC_BOOKING_LIVE === "true" },
     business: { label: "Business Portal", url: process.env.NEXT_PUBLIC_BUSINESS_URL || "https://business.psf.org.rw", live: process.env.NEXT_PUBLIC_BUSINESS_LIVE === "true" },
-    financing: { label: "Financing Gateway", url: "https://financing.psf.org.rw", live: true },
+    financing: { label: "Financing Gateway", url: "https://rwanda.financinggateway.org/en", live: true },
     brc: { label: "Business Research Centre (BRC)", url: "https://brc.psf.org.rw", live: true },
     ibi: { label: "Imanzi Business Institute (IBI)", url: "https://www.ibi.org.rw/", live: true },
     specialized: { label: "Specialized Cluster (PSF-SC)", url: "https://psf-sc.com/", live: true },

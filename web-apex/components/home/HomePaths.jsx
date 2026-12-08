@@ -14,8 +14,11 @@ const PATHS = [
     ["Get advice and services", "Business development, training and dispute help.", "/services"],
   ] },
   { key: "member", label: "I am already a member", items: [
-    ["Meet buyers and partners", "Book B2B meetings through Business Connect.", "/connect"],
-    ["Join a trade mission", "Travel with PSF to new markets in the region and beyond.", "/trade-missions"],
+    // GUIDE-029: hidden for now (pages still work by address)
+    // ["Meet buyers and partners", "Book B2B meetings through Business Connect.", "/connect"],
+    // ["Join a trade mission", "Travel with PSF to new markets in the region and beyond.", "/trade-missions"],
+    ["Book an expo stand", "Exhibit at RITF and the provincial expos.", "/events/exhibitions"],
+    ["Read the newsletter", "News, opportunities and PSF positions every month.", "/newsletters"],
     ["Raise an issue", "Tell PSF what blocks your business; we take it to government.", "/feedback"],
   ] },
   { key: "partner", label: "I am an investor or partner", items: [

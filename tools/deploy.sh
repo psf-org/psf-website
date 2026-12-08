@@ -57,7 +57,8 @@ api/.venv/bin/python tools/migrate.py up
 BUILD=()
 for app in web web-apex; do changed "^$app/" && BUILD+=("$app"); done
 MAINT=0
-if [ ${#BUILD[@]} -gt 0 ] && [ -d /var/lib/psf ] && [ -w /var/lib/psf ]; then bash tools/maintenance.sh on --for 10m --message "Installing an update. The website is back in a few minutes."; MAINT=1; fi
+# GUIDE-029: when the maintenance page is already on (planned work), leave it on: never switch it off at the end
+if [ ${#BUILD[@]} -gt 0 ] && [ -d /var/lib/psf ] && [ -w /var/lib/psf ] && [ ! -f /var/lib/psf/maintenance.on ]; then bash tools/maintenance.sh on --for 10m --message "Installing an update. The website is back in a few minutes."; MAINT=1; fi
 trap '[ "$MAINT" = 1 ] && bash tools/maintenance.sh off' EXIT
 for app in "${BUILD[@]}"; do
   say "Building $app"

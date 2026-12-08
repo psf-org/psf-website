@@ -17,6 +17,7 @@ from app.models import (
 )
 from app.services.password import hash_password
 from app.services.audit import write_audit
+from app.core.config import settings
 
 
 def _now() -> datetime:
@@ -494,7 +495,7 @@ async def reset_staff_password(
     now_ts = _now()
 
     account.password_hash = hash_password(new_password)
-    account.must_change_password = True
+    account.must_change_password = not password_pause_active()   # GUIDE-029: no forced change during the pause
     account.password_changed_at = now_ts
     account.failed_login_count = 0
     account.locked_until = None
@@ -518,3 +519,47 @@ async def reset_staff_password(
         extra_metadata={"forced_change_required": True},
     )
     return new_password
+
+
+# ---------------------------------------------------------------- GUIDE-029: IT sets passwords in the first months
+def password_pause_active() -> bool:
+    """True before PASSWORD_SELF_CHANGE_FROM: staff cannot change their own password, IT sets it for them."""
+    from datetime import date
+    try:
+        until = date.fromisoformat(settings.PASSWORD_SELF_CHANGE_FROM) if settings.PASSWORD_SELF_CHANGE_FROM else None
+    except ValueError:
+        return False
+    return until is not None and _now().date() < until
+
+
+def is_password_admin(account) -> bool:
+    """Super admin, and listed in PASSWORD_ADMINS when that list is set."""
+    if getattr(account, "role_code", None) != "R01":
+        return False
+    allowed = {e.strip().lower() for e in settings.PASSWORD_ADMINS.split(",") if e.strip()}
+    return not allowed or (account.email or "").lower() in allowed
+
+
+async def set_staff_password(db, *, user_id: int, actor, password: str, ip: str | None, user_agent: str | None) -> None:
+    if not is_password_admin(actor):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the IT super admin can set a password for someone.")
+    if len(password) < settings.PASSWORD_MIN_LENGTH:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                            detail=f"Use at least {settings.PASSWORD_MIN_LENGTH} characters.")
+    account = await get_staff(db, user_id)
+    now_ts = _now()
+    account.password_hash = hash_password(password)
+    account.must_change_password = False
+    account.password_changed_at = now_ts
+    account.failed_login_count = 0
+    account.locked_until = None
+    account.updated_at = now_ts
+    await db.execute(
+        sql_update(SessionModel)
+        .where(SessionModel.user_id == user_id, SessionModel.revoked_at.is_(None))
+        .values(revoked_at=now_ts, revoked_reason="password_set_by_it")
+    )
+    await db.commit()
+    await write_audit(user_id=actor.user_id, action_type="staff_password_set", entity_type="account",
+                      entity_id=str(account.user_id), ip_address=ip, user_agent=user_agent,
+                      extra_metadata={"by": "it_super_admin"})

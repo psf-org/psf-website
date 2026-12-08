@@ -63,7 +63,7 @@ ENTRIES: tuple[Entry, ...] = (
           {"en": "The PSF Financing Gateway connects members to financing opportunities from banks, funds and programmes.",
            "fr": "Le Financing Gateway de la PSF met les membres en relation avec des opportunités de financement.",
            "rw": "Financing Gateway ya PSF ihuza abanyamuryango n'amahirwe yo kubona inguzanyo n'inkunga."},
-          (("Financing Gateway", "https://financing.psf.org.rw"),)),
+          (("Financing Gateway", "https://rwanda.financinggateway.org/en"),)),
     Entry("advocacy", ("advocacy", "policy", "tax", "taxes", "rra", "regulation", "law", "problem", "issue", "barrier", "complaint about government", "plaidoyer", "politique", "impôt", "ubuvugizi", "imisoro", "ikibazo"),
           {"en": "PSF advocates for the private sector in public-private dialogue. If something blocks your business (tax, permits, regulation), report it through the feedback page or your cluster; PSF raises recurring issues with government.",
            "fr": "La PSF défend le secteur privé dans le dialogue public-privé. Signalez tout obstacle via la page Avis ou votre cluster.",

@@ -7,6 +7,10 @@ M=${1:-prod}
 X=()
 if [ "$M" = local ];then A=http://127.0.0.1:8000;W=http://127.0.0.1:3000;P=http://127.0.0.1:3001;else A=https://psf.org.rw;W=https://accounts.psf.org.rw;P=https://psf.org.rw;fi
 [ "$M" = server ] && X=(-k --resolve psf.org.rw:443:127.0.0.1 --resolve accounts.psf.org.rw:443:127.0.0.1)
+if [ "$M" != local ] && [ -f /var/lib/psf/maintenance.on ]; then   # GUIDE-029: maintenance page on → test the apps behind it
+  echo "(maintenance page is on: testing the apps directly on 127.0.0.1)"
+  A=http://127.0.0.1:8000;W=http://127.0.0.1:3000;P=http://127.0.0.1:3001;X=()
+fi
 pass=0;fail=0
 ok(){ printf '  \033[32mOK\033[0m   %s\n' "$1";pass=$((pass+1)); }
 ko(){ printf '  \033[31mFAIL\033[0m %s  (%s)\n' "$1" "$2";fail=$((fail+1)); }
