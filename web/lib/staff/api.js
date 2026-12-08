@@ -79,6 +79,15 @@ token,
 );
 }
 
+// GUIDE-029: IT types a password for someone (super admin; listed in PASSWORD_ADMINS when set). No forced change.
+export async function setStaffPassword(token, userId, password) {
+return request(
+`/api/v1/staff/${userId}/set-password`,
+{ method: "POST", body: JSON.stringify({ password }) },
+token,
+);
+}
+
 // GUIDE-022: a one-time link (SMS + WhatsApp backup) to set a new password; no temporary password to pass around.
 export async function sendSetupLink(token, userId, sendSms = true) {
   const res = await request(

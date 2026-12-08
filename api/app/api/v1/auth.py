@@ -110,8 +110,16 @@ async def _complete_login(db, response, account, ip, ua):
         access_token=access_token,
         expires_in=expires_in,
         user=user_data,
-        requires_password_change=account.must_change_password or _renewal_due(account),
+        requires_password_change=_must_change(account),
     )
+
+
+def _must_change(account) -> bool:
+    """GUIDE-029: never ask for a change while self-change is paused (the change would be refused)."""
+    from app.services.staff import password_pause_active
+    if password_pause_active():
+        return False
+    return bool(account.must_change_password) or _renewal_due(account)
 
 
 def _renewal_due(account) -> bool:
@@ -215,6 +223,10 @@ async def password_change(
     db: AsyncSession = Depends(get_db),
     account: Account = Depends(get_current_user),
 ):
+    from app.services.staff import is_password_admin, password_pause_active
+    if password_pause_active() and not is_password_admin(account):   # GUIDE-029
+        raise HTTPException(status_code=403, detail=f"Password changes are paused until {settings.PASSWORD_SELF_CHANGE_FROM} "
+                            "while the new site settles. PSF IT sets passwords for now.")
     ip = get_client_ip(request)
     ua = request.headers.get("user-agent")
     current_raw = request.cookies.get(settings.REFRESH_TOKEN_COOKIE_NAME)

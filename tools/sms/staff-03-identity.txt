@@ -1,0 +1,2 @@
+# Identity: PSF knows you (send first)
+{greet} {name}, PSF knows you! Your profile is now in the new PSF staff system and helps train PSF's own AI assistant, still growing. Check it soon at https://accounts.psf.org.rw - Gad, PSF IT

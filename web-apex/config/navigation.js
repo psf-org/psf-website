@@ -60,8 +60,10 @@ export const TOP_NAV = [
           { label: "Exhibitions", href: "/events/exhibitions" },
           { label: "RITF Expo", href: "/events/ritf-expo" },
           { label: "Business forums", href: "/events/forums" },
-          { label: "Calendar", href: "/events/calendar" },
-          { label: "Trade Missions", href: "/trade-missions" },
+          // GUIDE-029: hidden from the menu for now (the page still works by its address)
+          // { label: "Calendar", href: "/events/calendar" },
+          // GUIDE-029: hidden from the menu for now (the page still works by its address)
+          // { label: "Trade Missions", href: "/trade-missions" },
         ],
       },
     ],
@@ -94,7 +96,8 @@ export const TOP_NAV = [
           { label: "Newsletters", href: "/newsletters" },
           { label: "Gallery", href: "/gallery" },
           { label: "Success stories", href: "/stories" },
-          { label: "Testimonials", href: "/testimonials" },
+          // GUIDE-029: hidden from the menu for now (the page still works by its address)
+          // { label: "Testimonials", href: "/testimonials" },
         ],
       },
     ],
@@ -111,7 +114,8 @@ export const TOP_NAV = [
           { label: "Become a Member", href: SITE.portals.members.url, external: true, portal: "members" },
           { label: "Book Expo Stand", href: SITE.portals.booking.url, external: true, portal: "booking" },
           { label: "Business Portal", href: SITE.portals.business.url, external: true, portal: "business" },
-          { label: "Business Connect", href: "/connect" },
+          // GUIDE-029: hidden from the menu for now (the page still works by its address)
+          // { label: "Business Connect", href: "/connect" },
           { label: "Membership categories", href: "/membership" },
         ],
       },
@@ -142,7 +146,7 @@ export const FOOTER = {
     title: "PSF Links",
     items: [
       { label: "Press Releases", href: "/publications", external: false },
-      { label: "Financing Gateway", href: "https://financing.psf.org.rw", external: true },
+      { label: "Financing Gateway", href: "https://rwanda.financinggateway.org/en", external: true },
       { label: "Imanzi Business Institute (IBI)", href: "https://www.ibi.org.rw/", external: true },
       { label: "Book Expo Stand", href: SITE.portals.booking.url, external: true, portal: "booking" },
       { label: "BRC Site", href: "https://brc.psf.org.rw", external: true },

@@ -26,6 +26,7 @@ import subprocess
 import sys
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 from base64 import b64encode
 from datetime import datetime, timedelta
@@ -241,9 +242,15 @@ def send_sms(text: str) -> str:
                                      f"{e['INTOUCH_SMS_USERNAME']}:{e['INTOUCH_SMS_PASSWORD']}".encode()).decode()})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
-            return "sent" if json.loads(r.read() or b"{}").get("success") else "refused by InTouch"
+            body = json.loads(r.read() or b"{}")
+            return "sent" if body.get("success") else f"refused by InTouch: {str(body)[:200]}"
+    except urllib.error.HTTPError as ex:   # GUIDE-029: say why (401 = username/password, 403 = this server's address not allowed)
+        detail = ex.read()[:200].decode("utf-8", "replace").strip()
+        hint = {401: "username/password wrong in /etc/psf-watch.env",
+                403: "InTouch refuses this server: ask InTouch to allow its public address"}.get(ex.code, "")
+        return f"SMS error: HTTP {ex.code} {detail} {('(' + hint + ')') if hint else ''}".strip()
     except Exception as ex:  # noqa: BLE001
-        return f"SMS error: {type(ex).__name__}"
+        return f"SMS error: {type(ex).__name__}: {str(ex)[:120]}"
 
 
 def alert(items: list[str]) -> None:

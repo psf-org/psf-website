@@ -14,7 +14,7 @@ fd55fb85393df62f54db5bfe270e686bf0e12d80d2bae5df294d00592a2ed17f  api/app/api/v1
 1e61bf5ca36f96f18dc429f3f04c91f962c3fe8389332f3230ee0bd2f15a0ce2  api/app/api/v1/announcements.py  Step 12: claude/APEX-REV-STEP12-final.md
 051926e39589cf0d387e97f2d12aa1cf289b62aaef214f00659ef38acb13432f  api/app/api/v1/articles.py  Step 2: claude/APEX-REV-STEP2-CODE.md
 8cf57dac26bf146be6a7a7f8aa60c44766eb36ffd3f0b914de2ccbf5ec8139c7  api/app/api/v1/audit.py  original repository (unchanged since before Step 1)
-2adf9a0ce05c272cfee41743b9bf30a8cf61a362517f7d30336856f8d5c11499  api/app/api/v1/auth.py  Step 12: claude/APEX-REV-STEP12-final.md
+fb56551164ad9dcc48def3fb2cc3757000f4475ecd9f4744bd427dfbf4194887  api/app/api/v1/auth.py  Step 23: claude/APEX-REV-STEP23-content-night.md
 be0c7e12155238e41d46ddb5f9357f26925443a28acca5a40d7fb7263bc370a7  api/app/api/v1/backup_admin.py  Step 17: claude/APEX-REV-STEP17-final.md
 5d27fe6153f94223b51e295a460c64b7259c30182e096ed5f98f8b731aaec7ea  api/app/api/v1/banners.py  original repository (unchanged since before Step 1)
 a09795cd8bc82da6c188864a91456cb481ce350c28580852cbacbd0399700fc7  api/app/api/v1/business_connect_admin.py  original repository (unchanged since before Step 1)
@@ -34,20 +34,20 @@ a7ce61c83a3869f01aad04a8a287c1bebbcf00cb684e4a29591882fb2c9d4aa3  api/app/api/v1
 fe151442caf08bc27527410e101b940e068e5696d321d1bebf56e7bbf90b7d80  api/app/api/v1/lookups.py  original repository (unchanged since before Step 1)
 76b221c8811ac3d7d9348d00c0bf6f9c4142dd6dd2bb15a677d7d5f4469669d6  api/app/api/v1/newsletters.py  original repository (unchanged since before Step 1)
 9ef8e1f61871c150c0d4ee542a5484de68890b478299a52c1ecee6a4303276f0  api/app/api/v1/partners.py  original repository (unchanged since before Step 1)
-fb4d19486ecb2746850d508cf0557f5012e8b6eac2e3c467c8022ca7c0140d1c  api/app/api/v1/profile.py  original repository (unchanged since before Step 1)
+5f2ff7264c373265c5cb0c03366bda87def8feb9e99393acbce9cb2f0f4a1362  api/app/api/v1/profile.py  Step 23: claude/APEX-REV-STEP23-content-night.md
 1f6198da43ff9f314fcd1dd37a4d023a127b896430760b8fa2e431d2443f7292  api/app/api/v1/public_extras.py  Step 3: claude/APEX-REV-STEP3-CODE.md
 6a2eb62932df2ac11c2ff69440f93d999d2b9402f8ffda9a17b84201023d1871  api/app/api/v1/public_homepage.py  Step 9: claude/APEX-REV-STEP9-part1.md
 2f66d92f0cc1927e0db0f2a550d197f214c7eb2e967d8fce618e1464810e3218  api/app/api/v1/reference.py  original repository (unchanged since before Step 1)
 022a0097386d199db18c2f27749b2056c3b849e543e2e85edc17389828d99c54  api/app/api/v1/setup_links.py  Step 12: claude/APEX-REV-STEP12-final.md
 4fc2559eb6bc7adcbc75c2964f92b361ed940cd8705abc96e85fbb6045559559  api/app/api/v1/sms.py  original repository (unchanged since before Step 1)
 09f265a4ae4b58e11365286f47eb9755d0f26a6160539b66d436f0aa6aeab486  api/app/api/v1/sms_status.py  Step 15: claude/APEX-REV-STEP15-final.md
-5bdaa8e69f800bd784c1f53994a0101e43403866871763dd62edc6c237ed5e03  api/app/api/v1/staff.py  original repository (unchanged since before Step 1)
+8b7d7714cf36cc14d4c6a1d4254cf5a36575adcedd6d9dd384ff7ed80fff9cd9  api/app/api/v1/staff.py  Step 23: claude/APEX-REV-STEP23-content-night.md
 71f74f19d9c418514d10ab631bd250464c08d603225f6e1f63848eeeb6264048  api/app/api/v1/tools.py  Step 12: claude/APEX-REV-STEP12-final.md
 441b57798d4552e817a8d85a56ec9918348076594f165f2c9386550e4bb608bc  api/app/api/v1/trade_missions.py  Step 14: claude/APEX-REV-STEP14-final.md
 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b  api/app/common/__init__.py  Step 2: claude/APEX-REV-STEP2-CODE.md
 cbc679a62f1259ff219e167d5d86d721683a73b506067eb43c492a8adda1674f  api/app/common/media.py  Step 10: claude/APEX-REV-STEP10-golive.md
 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b  api/app/core/__init__.py  original repository (unchanged since before Step 1)
-1ee5d25b0cddf6a54814b49536d7ebcd0fd656d28e1ea8d7a20818bdddd1bf3a  api/app/core/config.py  Step 13: claude/APEX-REV-STEP13-final.md
+abb072c0f9553956f0401412ea37a81d07d1e4f7e8d2e0e49d2bf6d0078951bd  api/app/core/config.py  Step 23: claude/APEX-REV-STEP23-content-night.md
 b33f189c005fb251305fdf2b2f0f90e7c58e57a1201c96133baf0edb0c683844  api/app/core/errors.py  Step 2: claude/APEX-REV-STEP2-CODE.md
 930f26822ae015aabb43a4e20174af3aae969a056ab9ffd330ab925b7c4a46c7  api/app/core/logging.py  Step 2: claude/APEX-REV-STEP2-CODE.md
 2e43bf1a9c50e6f41e7ace9c33507dfd2d2f716c4cbf15da20d00d5f93c56d7c  api/app/core/security.py  Step 2: claude/APEX-REV-STEP2-CODE.md
@@ -95,7 +95,7 @@ cd4dc0660515475d78791c31b20d0eebb1f761a62e5e7f900e1fa85c97fae68a  api/app/models
 0da419af2ed49916ac26aaa656139e59a62a2088fd6ffb6880ea4d2c648b55dc  api/app/modules/access/service.py  Step 14: claude/APEX-REV-STEP14-final.md
 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b  api/app/modules/assistant/__init__.py  Step 5: claude/APEX-REV-STEP5-CODE-part1.md / part2.md
 deed11f539f65973b1a260d66c3981badb42a53573462ab0a00bd0ec1c482b4d  api/app/modules/assistant/engine.py  Step 16: claude/APEX-REV-STEP16-final.md
-c3c61acea9f0d20a52a3af105d2c6a231010cb8b6f4358068c0ee05b6090ec53  api/app/modules/assistant/knowledge.py  Step 6: claude/APEX-REV-STEP6-*.md
+c4ddebcd4ab29f82491342d54afe358c0bbaea5cb43d8926d016be9e9cd10de5  api/app/modules/assistant/knowledge.py  Step 23: claude/APEX-REV-STEP23-content-night.md
 9e6ccda781d8f0dde390378da76a75e8b3a8dbac3d205be3d7956180b2a37f04  api/app/modules/assistant/memory.py  Step 12: claude/APEX-REV-STEP12-final.md
 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b  api/app/modules/integrations/__init__.py  Step 4: claude/APEX-REV-STEP4-CODE-part1.md / part2.md
 a81e6b241f10020f542c165ebe566055e6ac86676fb71a56dd8d11976d09f77e  api/app/modules/integrations/m365.py  Step 4: claude/APEX-REV-STEP4-CODE-part1.md / part2.md
@@ -119,7 +119,7 @@ f55d60ac48cf96c52f4dfe1d5232761833e8b19459abd3832084e6ab6a1a294c  api/app/module
 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b  api/app/modules/stories/__init__.py  Step 4: claude/APEX-REV-STEP4-CODE-part1.md / part2.md
 40bfd0eeed20be7ed09264a6290727f530a99dabd44de1ddaca39627928e918c  api/app/modules/stories/router.py  Step 4: claude/APEX-REV-STEP4-CODE-part1.md / part2.md
 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b  api/app/modules/system/__init__.py  Step 4: claude/APEX-REV-STEP4-CODE-part1.md / part2.md
-a955b5874b28ed4ebfdbf4b69681fc11f04ca3d68a4319b2d0538c091fae73fd  api/app/modules/system/router.py  Step 17: claude/APEX-REV-STEP17-final.md
+dad5a19abc9ef64c064b59eeb1f78c78fdfd241bee581405f4587798a0f9d4d3  api/app/modules/system/router.py  Step 23: claude/APEX-REV-STEP23-content-night.md
 92b6fa5d38398c47b79ee4f0dca76aab4a46b9941dd52274f2928b7d06bd06a3  api/app/modules/trade_forms.py  Step 12: claude/APEX-REV-STEP12-final.md
 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b  api/app/modules/work/__init__.py  Step 4: claude/APEX-REV-STEP4-CODE-part1.md / part2.md
 bbccdf3491f56731f1052fcb3992ab912fbff08572467ada4d033a7f6b7347ab  api/app/modules/work/periods.py  Step 6: claude/APEX-REV-STEP6-*.md
@@ -177,7 +177,7 @@ bf527d68a234d9d4e35be45efc7ef244e66e40bc751548ce6bade435031436a9  api/app/servic
 265de3a6a5fddaf3b8b7ca99818b77b42e914003da3772339e5f5aa1aa0f5ca5  api/app/services/revalidate.py  Step 16: claude/APEX-REV-STEP16-final.md
 a80d9ed233a35e1481729bfd3b17193887efdecb02bc74bdefed102d64f2cd30  api/app/services/sms.py  Step 2: claude/APEX-REV-STEP2-CODE.md
 55cd90baecdecd9dd8e609a8cd508a0d986dbfc5e8105e8a0dec820207aac505  api/app/services/sms_campaigns.py  Step 9: claude/APEX-REV-STEP9-part1.md
-b7a47240edff3d520fb8592ce5f5c8e2eb830736a14bbc9b0cee6b69a98e0154  api/app/services/staff.py  Step 4: claude/APEX-REV-STEP4-CODE-part1.md / part2.md
+92f6e433eb72cfeff503e6951b18a3458c51cb0f42ce174790dbffd73b5e6d06  api/app/services/staff.py  Step 23: claude/APEX-REV-STEP23-content-night.md
 423fd2be699ba0885f486e4ba8a4e453833eb1330f5a67a8279f1dd03aea8494  api/app/services/staff_lifecycle.py  Step 4: claude/APEX-REV-STEP4-CODE-part1.md / part2.md
 7e24b315e9d2b267419d776f3bb5022e73e9b24774969c6072592e745c07648a  api/app/services/timeline_text.py  original repository (unchanged since before Step 1)
 0ed581eb6ef9061c4fdff8b8a7fa3a3982411f3277721e6255b096a051affa67  api/app/services/trade_missions.py  Step 12: claude/APEX-REV-STEP12-final.md
@@ -286,13 +286,14 @@ d114a96ec08756f9787819a3054fe2fa30113d31e02d26d38f738f2d5c8a50b7  api/tests/test
 eec8aaec6e68c1fb6c7231d47b4ffcdf59c04a59383b1376f4d62e2ac6c942a3  api/tests/test_step14.py  Step 15: claude/APEX-REV-STEP15-final.md
 35a1be20c9b89eb3596e7e779eb21c8aae1575464e1a0baa03e984854a88ec34  api/tests/test_step15.py  Step 15: claude/APEX-REV-STEP15-final.md
 5967bec804aaafd894ff3c2aa347ffbb0500bdbd59df91ae96751053bc784b4b  api/tests/test_step16.py  Step 17: claude/APEX-REV-STEP17-final.md
+9fd0d95ab605530b8893b1f12125fe43c2336cdd1f36aa4b183b0499cc8ad75a  api/tests/test_step22.py  Step 23: claude/APEX-REV-STEP23-content-night.md
 cbd57a7578c1a459296ecbce5583706ee51818b86f319f3757a6dfc378c4b8dd  api/tests/test_step5.py  Step 5: claude/APEX-REV-STEP5-CODE-part1.md / part2.md
 f0b961ed62df521f22ce4520635a86a3b9986d18b76f208e6853636bf82ad34e  api/tests/test_step6.py  Step 14: claude/APEX-REV-STEP14-final.md
 249a421429bf82feb734c3c2aee392359f66ecb5942f40716cb2238d8dcbd1ed  api/tests/test_step8.py  Step 8: claude/APEX-REV-STEP8-part1-complete.md
 84994be8ffa572041d8ab3daf3303fe62db41e61fb9b790016c99b6be5ddf1c1  api/tests/test_step9_events.py  Step 9: claude/APEX-REV-STEP9-part1.md
 ee7e753cfb7290214d37887a803ea2108f306ba9499bed79c251357c71b42abb  ops/backup/psf-backup.env.example  Step 17: claude/APEX-REV-STEP17-final.md
 f5f5cd5a92030fdd03bc85766f2827b73ca6902c4a6731f5229c7a4b2baa89af  ops/backup/psf-backup.sh  Step 17: claude/APEX-REV-STEP17-final.md
-54820024a4d294e5243ea227b1e17fdd79fbef361b4a55bbc83213f56ffda57d  ops/base/psf  Step 17: claude/APEX-REV-STEP17-final.md
+e40cd709fcb115421c52246be523da8c7899233426b698419286515ab198a768  ops/base/psf  Step 23: claude/APEX-REV-STEP23-content-night.md
 6b18029ecdc29d2918d5d8571aabf8f818084bf27da4b924391c3b2c5500c633  ops/base/start.sh  Step 21: claude/APEX-REV-STEP21-finish.md
 5faab116f6d63ff5dff1988ed6263ba2e9e309a95f6063daeb2eabcbf3951b70  ops/emergency/maintenance-now.sh  Step 13: claude/APEX-REV-STEP13-final.md
 ee0bc33a7f16851a2770a6ab18fa05eb3bb4d60b72a6d44ae71b9ca0c0d8cfb9  ops/landing/build.py  Step 1: claude/APEX-REV-STEP1-clean-and-landing.md
@@ -326,7 +327,7 @@ e5da17196308baac2cb9f4130a634f513f169d435a8382662957c008581ccf12  ops/nginx/snip
 6c6aec8b35b6019f13b7178a882c32670db0a6cca5455ded5a0472ab30af0d47  ops/placeholder/install.sh  Step 19: claude/APEX-REV-STEP19-server-fix2.md
 0643a9508e7b84177297c52ae8fb61557c7725647da77e92fe1bb37da6208cce  ops/placeholder/template.html  Step 19: claude/APEX-REV-STEP19-server-fix2.md
 d1034460cfffcc9d463c4e35b35939038204eff9fcf1765aabe3f33426f87b68  ops/pm2/ecosystem.config.cjs  Step 7: claude/APEX-REV-STEP7-*.md
-5fccc1a6d481048f30dcd9dccbbaeecb3b465fe6b6b8188dffdbc9a574143d57  ops/security/psf_watch.py  Step 17: claude/APEX-REV-STEP17-final.md
+928679bf0e0f753c96c5d7fd62b304168f98fc4d7e001b6444f2e0a13b538555  ops/security/psf_watch.py  Step 23: claude/APEX-REV-STEP23-content-night.md
 25e80a228f3c5c7c7f92b8180e72c15c73af6013f9372e590ec9ead6b31ed974  ops/server/backup-old-server.sh  Step 14: claude/APEX-REV-STEP14-final.md
 05a8ea2f85decaa3d3ba7169512e4c3b00122a11e05f821191904c457c2dc87e  ops/server/bootstrap.sh  Step 19: claude/APEX-REV-STEP19-server-fix2.md
 98795092ef4c5be9fb8229fecf355e8e4e238b54e9b633f5cd40d24d28cdda94  ops/server/harden.sh  Step 21: claude/APEX-REV-STEP21-finish.md
@@ -355,8 +356,9 @@ be7f385dc6ff9b474c43f6c7372aed1aedff9b0d9e6a111567cecbc0f3067516  ops/systemd/ps
 4d2a74fb7ada69e1de1381434c00029e8b9daf6f189a8e65b5a1d31e9b99e068  tools/ai_refresh.py  Step 12: claude/APEX-REV-STEP12-final.md
 f92463494be4b136d92b346704b31ecb91ecfd7bba64406321eb7ca86474509c  tools/cleanup_demo.sql  Step 8: claude/APEX-REV-STEP8-part1-complete.md
 4a9406982c68dc79a68e88de7b27d5c48b8f8a0d083613483eb56ab6f68b8bea  tools/clear_data.sh  Step 16: claude/APEX-REV-STEP16-final.md
+6e06350facd18381ac61d5094edb17eb68ac06eb95266358dae910a99a09577c  tools/content_reset.py  Step 23: claude/APEX-REV-STEP23-content-night.md
 0a9404e9a30a941ca32867f07a091f75417733f1eb99abc3ac9eb7f0c0937a61  tools/db_move.sh  Step 16: claude/APEX-REV-STEP16-final.md
-01bdcc75f5d1ca177db19b6d8570a89b2e9bf9c1c8e7ff9c2f37770acece4460  tools/deploy.sh  Step 17: claude/APEX-REV-STEP17-final.md
+382756ac7a5a98af849f1df7ec8627282bc0944385d0dc5539052616db960bff  tools/deploy.sh  Step 23: claude/APEX-REV-STEP23-content-night.md
 2c2ee98a4a174f4409ca1c1e8b69ff6236b00926d909743815bd0dd864d47efd  tools/dev.sh  Step 10: claude/APEX-REV-STEP10-golive.md
 ef7e95373c345390c4684145401cd9908bf79d08cac0c372218dc8a0d6d9ab7e  tools/events_2026.sql  Step 9: claude/APEX-REV-STEP9-part1.md
 e83e587e84f4b14f13e07c76fb2e1233152c26e4ac25e8e7c3097cf268353001  tools/expos_2026.sql  Step 13: claude/APEX-REV-STEP13-final.md
@@ -379,8 +381,14 @@ a1fed88d569ed26a429b121c17b2091f569e30403b16b08c2325710d8e07e79d  tools/pull_old
 e02bad81c11a97de2423243fc13609d3f9ba0a514197b965030057722eb159e7  tools/send_setup_links.py  Step 16: claude/APEX-REV-STEP16-final.md
 571d694b5282772de7f3f97c8b26ec8c9844eefd5cb69a6accbbe1d9c3f70cb4  tools/server_kit.sh  Step 17: claude/APEX-REV-STEP17-final.md
 692265bc5a50c875ee68256ccca8a9cf480daf486f1aa7cd2200ec621d3efd45  tools/set_publish_meta.sql  Step 13: claude/APEX-REV-STEP13-final.md
-a5461aecf72a1d1ff82f8e71110db8ecac242c174729dba60b1eeedc6b16768b  tools/smoke.sh  Step 16: claude/APEX-REV-STEP16-final.md
+c5701d4f34c730f2b51d8c7f2cd721db13e8fe914f316ca6fb3493ff56a4dcd2  tools/smoke.sh  Step 23: claude/APEX-REV-STEP23-content-night.md
 3c697edd8eff05699808d5c03aa927b5f355a29bfeb718aed44bf9f70c41aac9  tools/sms/staff-02-stories-photos.txt  Step 16: claude/APEX-REV-STEP16-final.md
+f5b81d175b553c30fdea4bba066339490750206438e68b15481103338ebe774e  tools/sms/staff-03-identity.txt  Step 23: claude/APEX-REV-STEP23-content-night.md
+4c0fba1e452c21c2707b26247ec12bdcbfa694eeeebc221c4f6ec23025149fbf  tools/sms/staff-04-monday.txt  Step 23: claude/APEX-REV-STEP23-content-night.md
+ce2fa5a34bcc4160801dd9f6a81663edbdb167a034df23ed0307dcc81d280f0f  tools/sms/staff-05-tests.txt  Step 23: claude/APEX-REV-STEP23-content-night.md
+b7cd344ee7229618a7dd741cb972dec0f6f5fbf9224c091b61e50cf115ff6e30  tools/sms/staff-06-back-online.txt  Step 23: claude/APEX-REV-STEP23-content-night.md
+8e11612ec1b32b08414ebafffdaeb178655b5c0196b7f71c0566ac55c58e846c  tools/sms/staff-07-share.txt  Step 23: claude/APEX-REV-STEP23-content-night.md
+ffaf7441ef22ae488df07c137e5c5cc09660c0897da8917e9e9c2c7f5cc18612  tools/sms/staff-08-portal-soon.txt  Step 23: claude/APEX-REV-STEP23-content-night.md
 fca954cd1aff404b86a28ee5d4193823dcab6d7f287e2798d0bf22c2235268c7  tools/sms_test.py  Step 14: claude/APEX-REV-STEP14-final.md
 0e0e5532893655bf9f6c407f5451fe2bb92e3fedb5f406695a99650e44b5febb  tools/staff_import.py  Step 8: claude/APEX-REV-STEP8-part1-complete.md
 4f53628d9bc2fbf871d405c08d0ebfc0dd44195d7d4d366e34a01134e295f4bf  tools/staff_sms.py  Step 19: claude/APEX-REV-STEP19-server-fix2.md
@@ -539,7 +547,7 @@ ae9aa951031024a085007259e762801f821b7788adc5845b861f49f4b1ac1d3f  web-apex/compo
 c5fc5fda9282cc77961f83743190e4c2aa7908896156df96b4e7c5f75caa2c41  web-apex/components/home/Hero.css  Step 16: claude/APEX-REV-STEP16-final.md
 7029b2797fb9aa103a1bac00b646893c9212c3d7f0e9a39725596b69f041da57  web-apex/components/home/Hero.jsx  Step 16: claude/APEX-REV-STEP16-final.md
 c2eb4be1421e60547003587da6951d8b5f908cd58e831c29eefa12231b07fcea  web-apex/components/home/HomePaths.css  Step 8: claude/APEX-REV-STEP8-part1-complete.md
-3b36fed86e812cf4abba28bcc4dc7615fc0818a0fbc86cafb7ec802f4a7726ef  web-apex/components/home/HomePaths.jsx  Step 6: claude/APEX-REV-STEP6-*.md
+856b22ba09a36861903365bc0add7f69de31b3c527e08df5f3fbd57c705c1669  web-apex/components/home/HomePaths.jsx  Step 23: claude/APEX-REV-STEP23-content-night.md
 afee5a5333be030125f306b099d47147627029a2b8b5fb86b9909f67416630fa  web-apex/components/home/ImpactStats.css  Step 6: claude/APEX-REV-STEP6-*.md
 b6ee5178446d04ecaacd3d06be709e8c9f9f832fb89bfe885ec36add1d4b7486  web-apex/components/home/ImpactStats.jsx  Step 4: claude/APEX-REV-STEP4-CODE-part1.md / part2.md
 a620ae209ee1b42773e904165f668d517dd074f6d9783860919b818b21f921c5  web-apex/components/home/LatestNews.css  Step 6: claude/APEX-REV-STEP6-*.md
@@ -588,10 +596,10 @@ cd7c62742af1dd173cdd5fdf4f631039f049473bdef8aeacb21cca45e6bf4f3b  web-apex/confi
 2054b3f0acf4fc87e7da5ec3a2c8286102daa68c2e190edd18e49f485377a566  web-apex/config/i18n.js  Step 12: claude/APEX-REV-STEP12-final.md
 13ecaedc6b2cb4eea2e143a7e282c668eb40dcef34081ab897807a3b6220b159  web-apex/config/leadership.js  original repository (unchanged since before Step 1)
 ece7e25f766f9a0a4adac0be11c36a19c00bfcb205cd726ca468285e90daa43c  web-apex/config/membership.js  Step 8: claude/APEX-REV-STEP8-part1-complete.md
-e5fc6d0e26f8cfdade290e9bf0890178a2fe1733ee1542273bee871bdd998aef  web-apex/config/navigation.js  Step 14: claude/APEX-REV-STEP14-final.md
+93aa57dab1a19a554ca24bc0bbb3b56ab5f846f79d142592adc70332ed28f4ea  web-apex/config/navigation.js  Step 23: claude/APEX-REV-STEP23-content-night.md
 c183f9f0ecc053c935ae615b7d31558636f2ad41c15cffa71736c9804771123d  web-apex/config/services-content.js  Step 7: claude/APEX-REV-STEP7-*.md
 892604facdddf8f045d65b084f400e1292cff88af0ef420d8e4ff77dd818ed53  web-apex/config/services.js  original repository (unchanged since before Step 1)
-8b6f314abf75828589fc3896dca08cbe69da7b4ff17f842b884f1e44ea381811  web-apex/config/site.js  Step 8: claude/APEX-REV-STEP8-part1-complete.md
+a2ecfaf14c948d62123d692603e0842d5e9d84686acddd53d9d7e2a3a03ea9b4  web-apex/config/site.js  Step 23: claude/APEX-REV-STEP23-content-night.md
 942bfe94674de5e18500888ec9d1d7e03e5bd8d74c0906aef5af369a6cfb60af  web-apex/config/staff-layout.js  Step 9: claude/APEX-REV-STEP9-part1.md
 d7b17d973bda9cc05abb863963396694eda587c50c4fcc79764ce898cf40b0e4  web-apex/jsconfig.json  original repository (unchanged since before Step 1)
 aee75e0d52ca3cd5e86eb7210a166e68e871a6e7bd23fb2745dff05c92b45310  web-apex/lib/api-url.js  Step 3: claude/APEX-REV-STEP3-CODE.md
@@ -690,11 +698,11 @@ efa12d0e46b6a472c2f1d86e4ecab244a5a014691daf81efc61c0e0eb190e3b9  web/app/dashbo
 a93c9bf5db5b2581dfe41777252b7c7851003f0d45b677435c80f4d6a0027e05  web/app/dashboard/sms/[campaign_id]/page.jsx  original repository (unchanged since before Step 1)
 e422f5151a72166d0e88bfc71e800419ee654fe7193caab3074921d42224748b  web/app/dashboard/sms/new/page.jsx  original repository (unchanged since before Step 1)
 285d3a5d7ea28d2548605b93607e2d27b4a1c77d77d5aa9460a0903ef46f3ddb  web/app/dashboard/sms/page.jsx  original repository (unchanged since before Step 1)
-a722fd96a5490b03e514f87fc99f37bb3605ee6e175113c664ac6064ae96838d  web/app/dashboard/staff/[user_id]/page.jsx  Step 12: claude/APEX-REV-STEP12-final.md
+b6367ec45a0bc3e37183603923b4053356568ca4e10666065fc8380611087a76  web/app/dashboard/staff/[user_id]/page.jsx  Step 23: claude/APEX-REV-STEP23-content-night.md
 0e72bacbfa3445aebad4eccba69849aa54703d81d1161dfa1c1d4a2705c4887f  web/app/dashboard/staff/new/page.jsx  original repository (unchanged since before Step 1)
 8ae475f1db0073bfc3be0b439737f0c641f71c928fab655e6cd73085f2af0e88  web/app/dashboard/staff/page.jsx  original repository (unchanged since before Step 1)
 2f75bb3b1ee05ef7f8430619f56719d68c6d0ab065bff54fdec5da0c276ef529  web/app/dashboard/staff/staff-list.css  Step 12: claude/APEX-REV-STEP12-final.md
-302856b269f1aab74a5a3609997178c9796f21b2d5793e50979ba27abfc10d61  web/app/dashboard/system/page.jsx  Step 17: claude/APEX-REV-STEP17-final.md
+d5f6b178087e1b6f3f97703a4b7c3c1fee6b680a251fc1cfc232edb61d7a0e74  web/app/dashboard/system/page.jsx  Step 23: claude/APEX-REV-STEP23-content-night.md
 0581c3c6ea626fb5259bba773f5b2ea4bceae4e1dd1c1288a02c900c83edbb3a  web/app/dashboard/tools/convert/page.jsx  Step 12: claude/APEX-REV-STEP12-final.md
 c919e61ef980e4b298044a3a0725939493580328a229299af74e60dc8e59e7dc  web/app/dashboard/trade-missions/page.jsx  Step 12: claude/APEX-REV-STEP12-final.md
 9033e7b1fb81cfb3f2858239189548141702e8c67f69094cf640e49e8a3b16c4  web/app/dashboard/trade-missions/trade-missions.css  Step 14: claude/APEX-REV-STEP14-final.md
@@ -773,7 +781,7 @@ f8407f530d7dcad4a951fd0441b239eb514d91a12e9dcae385037765dfd1fc01  web/lib/partne
 5fa2ea7e59db2435d3c7e1a36d386ef4ea12b0ed248c33ada0be031703cb7b55  web/lib/poster-svg.js  Step 5: claude/APEX-REV-STEP5-CODE-part1.md / part2.md
 9b45d7f12ed7bfc216d61966383385fcc580426eae7d15de0f5b31d20ae40fad  web/lib/profile/api.js  original repository (unchanged since before Step 1)
 a4687ec1ccd501b80e539b06454d4e63f99fddaccae48b3a78e0c1a088eba75e  web/lib/reference/api.js  original repository (unchanged since before Step 1)
-11eae81243f99ac387f7e35495725449a6ee86f810cee98b199cd3a7be494889  web/lib/staff/api.js  Step 12: claude/APEX-REV-STEP12-final.md
+1aa24afe60c0a3d2f100fe7c22be414354d9c00774e5fa3881831ceace11837c  web/lib/staff/api.js  Step 23: claude/APEX-REV-STEP23-content-night.md
 32b249576f9ce63d7da9109dfedb76d5f7b4438af7d321f8ce7286da07d45697  web/middleware.js  Step 3: claude/APEX-REV-STEP3-CODE.md
 7973b790dda758e1778b254148f2b92e95d0c944265de958db33123c47238f7f  web/next.config.mjs  Step 3: claude/APEX-REV-STEP3-CODE.md
 aec5d2b52c5b83f61ccbe2f01998b2e2f2777604e02f7ff8415b04bc6dfd6a61  web/package.json  Step 4: claude/APEX-REV-STEP4-CODE-part1.md / part2.md

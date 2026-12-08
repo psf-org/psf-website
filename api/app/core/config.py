@@ -59,7 +59,12 @@ class Settings(BaseSettings):
     PASSWORD_MIN_LENGTH: int = Field(12, ge=8)
     # Passwords set before this date must be changed at the next sign-in on/after it (GUIDE-022: first passwords and
     # browser-saved passwords stop working in February 2027). Empty = no deadline.
-    PASSWORD_RENEW_FROM: str = "2027-02-01"
+    PASSWORD_RENEW_FROM: str = "2027-02-08"
+    # GUIDE-029: first two months after go-live staff cannot change their own password; IT sets it for them.
+    # Before this date: no self-change, no forced change after an IT reset. Empty = no pause.
+    PASSWORD_SELF_CHANGE_FROM: str = "2027-02-08"
+    # Who may type a password for another person (Staff → Set password). Comma-separated e-mails; empty = every super admin.
+    PASSWORD_ADMINS: str = ""
     PASSWORD_LOCKOUT_THRESHOLD: int = Field(5, ge=1)
     PASSWORD_LOCKOUT_MINUTES: int = Field(30, ge=1)
     LOGIN_ATTEMPT_WINDOW_MINUTES: int = 15
@@ -132,6 +137,10 @@ class Settings(BaseSettings):
     PREVIEW_USERS: CsvList = ["gad"]
 
     BACKUP_DIR: str = "/var/backups/psf"
+    # GUIDE-028C: the dashboard asks nginx on this server which certificate it serves (temporary / free / paid, days left).
+    # None = on in production, off on the laptop and in tests.
+    CERT_CHECK: bool | None = None
+    CERT_CHECK_HOST: str = "127.0.0.1"
     BACKUP_MAX_AGE_HOURS: int = Field(26, ge=1, le=24 * 31)
 
     @field_validator("CORS_ORIGINS", "TRUSTED_PROXIES", "OTP_REQUIRED_ROLES", "PREVIEW_MENU_ITEMS", "PREVIEW_USERS", mode="before")

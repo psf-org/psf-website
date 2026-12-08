@@ -38,6 +38,7 @@ function Health() {
               <Tile icon="history" label="Last backup" value={b.age_hours == null ? "None" : `${b.age_hours} h ago`} hint={b.healthy ? "On schedule" : `Older than ${b.max_age_hours} h`} tone={b.healthy ? "good" : "bad"} />
             </div>
             {!b.healthy && <Alert kind="warn">No fresh backup in {b.dir}. Check that the nightly timer runs: <span className="ui-mono">systemctl status psf-backup.timer</span></Alert>}
+            {h.certificates && !h.certificates.healthy && h.certificates.problems.map((m) => <Alert key={m} kind="warn">Certificate: {m}</Alert>)}
             {h.os.reboot_required && <Alert kind="warn">The server needs a restart to finish installing updates. Plan it outside working hours.</Alert>}
             <div className="ui-grid ui-grid--2">
               <section className="ui-card">
@@ -63,6 +64,18 @@ function Health() {
                 ))}
                 <div style={{ display: "flex", justifyContent: "space-between" }}><span>Uploaded files</span><span>{h.uploads.files.toLocaleString()} files · {fmtBytes(h.uploads.bytes)}</span></div>
               </section>
+              {h.certificates && (
+                <section className="ui-card">
+                  <div className="ui-card__head"><div><h2>Certificates (HTTPS)</h2><p>Mode: <b>{h.certificates.mode === "paid" ? "paid (AOS), free Let's Encrypt as backup" : "free (Let's Encrypt, renews itself)"}</b>{h.certificates.mode !== "paid" && h.certificates.golive ? " · paid certificate not installed yet: sudo psf ssl" : ""}</p></div></div>
+                  <table className="ui-table"><tbody>
+                    {h.certificates.items.map((c) => (
+                      <tr key={c.name}><td className="ui-mono">{c.name}</td>
+                        <td>{c.error ? <span className="ui-muted">no answer</span> : c.kind === "temporary" ? "temporary" : c.kind === "paid" ? "paid" : "free"}</td>
+                        <td style={{ textAlign: "right" }} className={c.ok && c.days_left >= 21 ? "" : "ui-muted"}>{c.error ? "–" : `${c.days_left} days`}</td></tr>
+                    ))}
+                  </tbody></table>
+                </section>
+              )}
               <section className="ui-card">
                 <div className="ui-card__head"><div><h2>Backups</h2><p>Nightly at 02:30 (7 kept) and a full backup every Sunday. Super admin: Backups tab.</p></div></div>
                 <div className="ui-grid ui-grid--3" style={{ marginBottom: 12 }}>

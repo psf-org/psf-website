@@ -11,6 +11,7 @@ import {
   deactivateStaff,
   reactivateStaff,
   resetStaffPassword,
+  setStaffPassword,
   sendSetupLink,
 } from "@/lib/staff/api";
 import { useLookups } from "@/lib/lookups/useLookups";
@@ -155,6 +156,23 @@ export default function StaffEditPage() {
     }
   }
 
+  async function doSetPassword() {
+    const pwd = prompt(`Type the new password for ${staff.full_name} (12+ characters).\n` +
+      `They are not asked to change it, and their open sessions end now.`);
+    if (!pwd) return;
+    setActing(true);
+    setError(null);
+    setActionResult(null);
+    try {
+      await setStaffPassword(accessToken, user_id, pwd);
+      setActionResult({ type: "password_set" });
+    } catch (e) {
+      setError(e.body?.detail || e.message);
+    } finally {
+      setActing(false);
+    }
+  }
+
   async function doSetupLink(sendSms) {
     if (!confirm(`Send ${staff.full_name} a one-time link to set a new password?\n\n` +
       `It works once, for 3 days, and cancels any older link. Their open sessions end when they use it.`)) return;
@@ -251,6 +269,11 @@ export default function StaffEditPage() {
           style={{ marginBottom: "var(--fabric-space-4)" }}
         >
           Saved at {savedAt.toLocaleTimeString()}.
+        </div>
+      )}
+      {actionResult?.type === "password_set" && (
+        <div className="psf-auth__alert psf-auth__alert--info" role="status" style={{ marginBottom: "var(--fabric-space-4)" }}>
+          Password set for {staff.full_name}. Give it to them in person or by phone, never in a group chat.
         </div>
       )}
       {actionResult?.type === "password_reset" && (
@@ -520,6 +543,12 @@ export default function StaffEditPage() {
               >
                 Reset password
               </button>
+              {user?.role_code === "R01" && (
+                <button type="button" className="fabric-button fabric-button--ghost" disabled={acting} onClick={doSetPassword}
+                  title="IT only: type the password yourself (no forced change while password changes are paused)">
+                  Set password
+                </button>
+              )}
               {staff.status === "active" && (
                 <>
                   <button type="button" className="fabric-button fabric-button--primary" disabled={acting} onClick={() => doSetupLink(true)}

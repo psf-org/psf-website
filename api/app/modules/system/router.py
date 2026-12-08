@@ -2,6 +2,7 @@ import json
 import os
 import platform
 import socket
+import ssl
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -134,6 +135,57 @@ def backups() -> dict:
                         "at": datetime.fromtimestamp(p.stat().st_mtime, timezone.utc).isoformat()} for p in files[:12]]}
 
 
+CERT_NAMES = ("psf.org.rw", "www.psf.org.rw", "accounts.psf.org.rw", "booking.psf.org.rw", "ai.psf.org.rw", "members.psf.org.rw")
+
+
+def _served_cert(name: str) -> dict:
+    """What nginx on this server really answers for `name` (asked locally with SNI): issuer, days left, kind."""
+    from cryptography import x509
+    from cryptography.x509.oid import NameOID
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    try:
+        with socket.create_connection((settings.CERT_CHECK_HOST, 443), timeout=2) as raw, \
+                ctx.wrap_socket(raw, server_hostname=name) as tls:
+            der = tls.getpeercert(binary_form=True)
+    except OSError as exc:
+        return {"name": name, "ok": False, "error": type(exc).__name__}
+    cert = x509.load_der_x509_certificate(der)
+    def cn(n):
+        got = n.get_attributes_for_oid(NameOID.ORGANIZATION_NAME) or n.get_attributes_for_oid(NameOID.COMMON_NAME)
+        return str(got[0].value) if got else ""
+    issuer, subject = cn(cert.issuer), cn(cert.subject)
+    end = cert.not_valid_after_utc
+    days = (end - datetime.now(timezone.utc)).days
+    kind = ("temporary" if cert.issuer == cert.subject else
+            "free" if "let's encrypt" in issuer.lower() else "paid")
+    return {"name": name, "ok": days >= 0 and kind != "temporary", "issuer": issuer or subject, "kind": kind,
+            "days_left": days, "expires": end.isoformat()}
+
+
+def certificates() -> dict:
+    """GUIDE-028C: the dashboard warns when the certificate is temporary, expiring, or the paid one fell back to free."""
+    mode = (_read(Path("/etc/psf/ssl-mode")) or "free").strip() or "free"
+    certs = [_served_cert(n) for n in CERT_NAMES]
+    worst = min((c.get("days_left", -1) for c in certs), default=-1)
+    problems = []
+    if any(c.get("kind") == "temporary" for c in certs):
+        problems.append("A temporary certificate is in use: browsers show \"not private\". On the server: sudo bash "
+                        "/opt/apps/psf-site/ops/server/bootstrap.sh certs")
+    if any(not c.get("ok") and c.get("error") for c in certs):
+        problems.append("A site does not answer on HTTPS (sudo psf status).")
+    if mode == "paid" and any(c.get("kind") == "free" for c in certs):
+        problems.append("Paid certificate expected but the free one is serving (expired or broken paid file): renew with AOS, "
+                        "then sudo psf ssl install.")
+    if any(c.get("days_left", 0) < 0 for c in certs if not c.get("error")):
+        problems.append("A certificate has expired: browsers block the site. On the server: sudo psf ssl")
+    elif 0 <= worst < 21:
+        problems.append(f"A certificate ends in {worst} days.")
+    return {"mode": mode, "golive": bool(_read(Path("/etc/psf/golive")).strip()), "worst_days": worst,
+            "items": certs, "problems": problems, "healthy": not problems}
+
+
 async def _db(db: AsyncSession) -> dict:
     size = (await db.execute(text("SELECT current_database(), pg_database_size(current_database())"))).first()
     tables = (await db.execute(text(
@@ -153,7 +205,8 @@ async def health(ip: ClientIP, _: Account = Monitor, db: AsyncSession = Depends(
     return {"generated_at": datetime.now(timezone.utc).isoformat(), "your_ip": ip, "server_ips": addresses(), "os": os_info(),
             "cpu": cpu(), "memory": memory(), "disks": [disk("/"), disk(str(upload_root))],
             "uploads": {"path": str(upload_root), **dir_size(upload_root)},
-            "postgres": {"version": version, "databases": [await _db(db), await _db(apex)]}, "backups": backups()}
+            "postgres": {"version": version, "databases": [await _db(db), await _db(apex)]}, "backups": backups(),
+            "certificates": certificates() if (settings.CERT_CHECK if settings.CERT_CHECK is not None else settings.APP_ENV == "production") else None}
 
 
 @router.get("/security")
