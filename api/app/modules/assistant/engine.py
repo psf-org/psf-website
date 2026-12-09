@@ -297,9 +297,10 @@ async def _public_people() -> list[dict]:
     if time.monotonic() - _PEOPLE_CACHE[0] < 300 and _PEOPLE_CACHE[1]:
         return _PEOPLE_CACHE[1]
     from app.db.session import AsyncSessionLocal
-    from app.services.leadership import get_leadership
+    from app.services.leadership import get_former, get_leadership
     async with AsyncSessionLocal() as adb:
         d = await get_leadership(adb)
+        d["former"] = await get_former(adb)        # not on the website pages; the assistant may name them
     seen, out = set(), []
     groups = [("Board", d["board"])] + [(t["label"], t["people"]) for t in d["management"]["tiers"]] + \
         [(g["department"] or "Staff", sg["people"]) for g in d["staff"]["groups"] for sg in g["subgroups"]]
@@ -310,6 +311,12 @@ async def _public_people() -> list[dict]:
             seen.add(p["user_id"])
             out.append({"name": p["name"], "title": p["title"], "department": p.get("department"), "group": group,
                         "username": p["username"], "bio": p.get("bio") or "", "board": group == "Board"})
+    # GUIDE-029: past mandates (public former Board members, CEOs, Directors), with their dates
+    former = d.get("former") or {}
+    for f in (former.get("board") or []) + (former.get("management") or []):
+        out.append({"name": f["name"], "title": f["title"], "department": None, "group": "Former", "bio": "",
+                    "username": f.get("username"), "board": f.get("tier") == "board", "former": True,
+                    "from": f.get("from"), "to": f.get("to")})
     _PEOPLE_CACHE = (time.monotonic(), out)
     return out
 
@@ -330,7 +337,25 @@ def _match(query: str, people: list[dict]) -> list[dict]:
     return by_title if any(len(t) >= 3 for t in ptoks) else []
 
 
+def _year_span(p: dict, lang: str) -> str:
+    def nice(d):
+        if not d:
+            return "?"
+        y, m, _ = d.split("-")
+        months = (["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
+                   "novembre", "décembre"] if lang == "fr" else
+                  ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+                   "November", "December"])
+        return f"{months[int(m) - 1]} {y}"
+    return f"{nice(p.get('from'))} – {nice(p.get('to'))}"
+
+
 def _intro(p: dict, lang: str) -> str:
+    if p.get("former"):
+        span = _year_span(p, lang)
+        if lang == "fr":
+            return f"{p['name']} a été {p['title']} à la PSF ({span}) et n'occupe plus ce poste."
+        return f"{p['name']} served as {p['title']} at PSF ({span}) and no longer holds this role."
     where = f" ({p['department']})" if p.get("department") and not p["board"] and p["department"] not in p["title"] else ""
     if lang == "fr":
         head = f"{p['name']} est {p['title']}{where} à la PSF." if not p["board"] else \
@@ -369,7 +394,8 @@ async def _who_is(question: str, lang: str) -> Answer | None:
             continue
         for h in hits:
             parts.append(_intro(h, lang))
-            links.append({"label": h["name"], "href": f"/leadership/{h['username']}"})
+            if h.get("username"):
+                links.append({"label": h["name"], "href": f"/leadership/{h['username']}"})
     for n in missing:
         parts.append(f"“{n}” is not on PSF's public leadership or staff list." if lang != "fr"
                      else f"« {n} » ne figure pas sur la liste publique de la PSF.")

@@ -106,7 +106,18 @@ async def update(
     request: Request,
     apex_db: AsyncSession = Depends(get_apex_db),
     actor: Account = Depends(require_privilege("post_edit")),
+    db: AsyncSession = Depends(get_db),
 ):
+    # GUIDE-029: only the IT super admin changes the shown publisher or date (e.g. post as Head of Communications)
+    sent = payload.model_fields_set
+    if {"author_user_id", "author_name_cached", "published_at"} & sent:
+        if actor.role_code != "R01":
+            raise HTTPException(status_code=403, detail="Only the IT super admin can change the publisher or the date.")
+        if "author_user_id" in sent and payload.author_user_id is not None:
+            who = await db.get(Account, payload.author_user_id)
+            if who is None:
+                raise HTTPException(status_code=400, detail="Unknown publisher")
+            payload.author_name_cached = f"{who.firstname} {who.lastname}"
     art = await update_article(
         apex_db,
         article_id=article_id,
@@ -219,3 +230,20 @@ async def delete(
         user_agent=request.headers.get("user-agent"),
     )
     return None
+
+
+@router.get("/authors")
+async def content_authors(db: AsyncSession = Depends(get_db), actor: Account = Depends(require_privilege("post_edit"))):
+    """GUIDE-029: people who can appear as publisher of an article: communications/content roles, the Head of
+    Communications, and the person asking. Name and title only."""
+    from sqlalchemy import or_, select
+    from app.models import Position
+    rows = (await db.execute(
+        select(Account, Position).outerjoin(Position, Position.position_code == Account.position_code)
+        .where(Account.status == "active",
+               or_(Account.role_code.in_(("R03", "R04", "R30", "R31")), Account.position_code.in_(("PS22",)),
+                   Account.user_id == actor.user_id))
+        .order_by(Account.firstname)
+    )).all()
+    return [{"user_id": a.user_id, "name": f"{a.firstname} {a.lastname}", "title": p.position_name if p else None}
+            for a, p in rows]

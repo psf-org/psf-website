@@ -12,6 +12,9 @@ import ContentArticle from "@/components/common/ContentArticle";
 import { resolveMediaUrl, resolveMarkdownMedia } from "@/lib/media";
 import { eventWhen, eventPhase, feedbackOpen } from "@/lib/event-dates";
 import ExpoFeedback from "@/components/events/ExpoFeedback";
+import L, { LBlock } from "@/components/common/L";
+import RegisterQR from "@/components/events/RegisterQR";
+import { SITE } from "@/config/site";
 
 const TYPE_LABEL = { exhibition: "Exhibition", ritf_expo: "RITF Expo", gbf: "Business forum", forum: "Business forum", conference: "Conference",
   workshop: "Workshop", webinar: "Webinar", meeting: "Meeting", trade_mission: "Trade mission", ceremony: "Ceremony", other: "Event" };
@@ -59,15 +62,17 @@ export default async function EventDetailPage({ params }) {
   const address = ev.location_address || ev.address || null;
   const cover = resolveMediaUrl(ev.cover_image_path);
   const description = ev.description_en || ev.description || "";
-  const registrationUrl = ev.registration_url || null;
+  // GUIDE-029: registration = external link (Google Form, partner site) or PSF's own form at /events/<slug>/register
+  const selfReg = ev.registration_mode === "self";
+  const registrationUrl = selfReg ? `/events/${ev.slug}/register` : ev.registration_mode !== "none" ? ev.registration_url || null : null;
   const posters = ev.event_id ? (await api.eventPosters(ev.event_id).catch(() => ({ items: [] }))).items || [] : [];
 
   return (
     <>
       <PageHero
-        title={title}
+        title={<L en={title} fr={ev.title_fr} />}
         kicker={eventPhase(ev) === "ongoing" ? "Happening now" : TYPE_LABEL[ev.event_type] || "Event"}
-        subtitle={subtitle}
+        subtitle={subtitle ? <L en={subtitle} fr={ev.subtitle_fr} /> : null}
         breadcrumb={[{ label: "Events", href: "/events" }, { label: title }]}
       />
 
@@ -83,30 +88,30 @@ export default async function EventDetailPage({ params }) {
           >
             <div>
               {isUsable(cover) && (
-                <div
-                  style={{
-                    position: "relative",
-                    aspectRatio: "16 / 9",
-                    borderRadius: "var(--radius-lg)",
-                    overflow: "hidden",
-                    marginBottom: "var(--s-5)",
-                  }}
-                >
+                <div className="ev-cover">
+                  {/* GUIDE-029: any picture shape fits the same 16:9 frame: blurred fill behind, whole picture in front */}
+                  <Image src={cover} alt="" aria-hidden="true" fill sizes="40vw" className="ev-cover__blur" />
                   <Image
                     src={cover}
                     alt={title}
                     fill
                     sizes="(max-width: 1024px) 100vw, 65vw"
-                    style={{ objectFit: "cover" }}
+                    style={{ objectFit: "contain" }}
                     priority
                   />
                 </div>
               )}
 
+              {!description && !isUsable(cover) && (
+                <div style={{ padding: "var(--s-6)", border: "1px dashed var(--psf-ink-100)", borderRadius: "var(--radius-lg)", color: "var(--psf-ink-500)" }}>
+                  <L en={ev.subtitle_en || ev.subtitle || "Full programme details will be published here soon."} fr={ev.subtitle_fr || "Le programme détaillé sera publié ici prochainement."} />
+                </div>
+              )}
+
               {description && (
-                <ContentArticle
-                  markdown={resolveMarkdownMedia(description)}
-                  maxWidth="100%"
+                <LBlock
+                  en={<ContentArticle markdown={resolveMarkdownMedia(description)} maxWidth="100%" />}
+                  fr={ev.description_fr ? <ContentArticle markdown={resolveMarkdownMedia(ev.description_fr)} maxWidth="100%" /> : null}
                 />
               )}
             </div>
@@ -213,14 +218,26 @@ export default async function EventDetailPage({ params }) {
                 >
                   <Button
                     href={registrationUrl}
-                    external
+                    external={!selfReg}
                     variant="primary"
                     size="md"
                     fullWidth
-                    iconRight={<Icon name="arrowUpRight" size={16} />}
+                    iconRight={<Icon name={selfReg ? "arrowRight" : "arrowUpRight"} size={16} />}
                   >
                     Register
                   </Button>
+                  {selfReg && (
+                    <div style={{ marginTop: "var(--s-4)", textAlign: "center" }}>
+                      <RegisterQR url={`${SITE.url}/events/${ev.slug}/register`} size={104} />
+                    </div>
+                  )}
+                </div>
+              )}
+              {(ev.contact_email || ev.contact_phone) && (
+                <div style={{ marginTop: "var(--s-5)", paddingTop: "var(--s-4)", borderTop: "1px solid var(--psf-ink-100)", display: "grid", gap: 6, fontSize: 14 }}>
+                  <div style={{ fontSize: 12, color: "var(--psf-ink-500)" }}>CONTACT</div>
+                  {ev.contact_email && <a href={`mailto:${ev.contact_email}`} style={{ display: "inline-flex", gap: 8, alignItems: "center" }}><Icon name="mail" size={15} color="#047857" />{ev.contact_email}</a>}
+                  {ev.contact_phone && <a href={`tel:${ev.contact_phone.replace(/\s+/g, "")}`} style={{ display: "inline-flex", gap: 8, alignItems: "center" }}><Icon name="phone" size={15} color="#047857" />{ev.contact_phone}</a>}
                 </div>
               )}
               {feedbackOpen(ev) && (

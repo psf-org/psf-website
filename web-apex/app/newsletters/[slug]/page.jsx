@@ -9,6 +9,7 @@ import PdfViewer from "@/components/publications/PdfViewer";
 import Icon from "@/components/common/Icon";
 import { resolveMediaUrl } from "@/lib/media";
 import "./../Newsletters.css";
+import L from "@/components/common/L";
 
 function fmtMonth(iso) {
   if (!iso) return "";
@@ -61,7 +62,7 @@ export default async function NewsletterDetail({ params }) {
         <Container>
           <div className="nl-detail">
             {n.description_en && (
-              <p className="nl-detail__desc">{n.description_en}</p>
+              <p className="nl-detail__desc"><L en={n.description_en} fr={n.description_fr} /></p>
             )}
 
             <div className="nl-detail__meta">

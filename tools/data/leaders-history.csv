@@ -1,0 +1,31 @@
+# PSF leaders: current and former mandates (GUIDE-029). Edit this file, then on the laptop:
+#   api/.venv/bin/python tools/leaders_import.py            (preview)
+#   api/.venv/bin/python tools/leaders_import.py --yes      (write)
+# Rules: one line per mandate. ended_on empty = still serving. Dates YYYY-MM-DD.
+# A "?" anywhere in a name, position or start date = not complete yet: the line is skipped until you fill it.
+# title: only when it differs from the position's name (e.g. "Director of Trade & Advocacy").
+# Positions: BD01 Chairperson, BD02 1st Vice, BD03 2nd Vice, BD04 Agriculture Cluster chair, BD05 Trade, BD06 Industry,
+#   BD07 Service, BD08 Specialized, BD09 Board Expert, BD10 Board Member, PS01 CEO, PSDC Deputy CEO, PS10 Director of
+#   Internal Audit, DR04 Director of Advocacy, PS15 Director of Trade and Business Development (Admin → Positions for all).
+firstname,lastname,position_code,title,started_on,ended_on,notes
+François,Twagirumukiza,BD01,,2026-03-17,,Elected 13 March 2026; handover 17 March 2026
+Jean-Claude,Uwizeyemungu,BD02,,2026-03-17,,
+Diane,Kamanzi,BD03,,2026-03-17,,
+?,Nsanza,BD10,,2026-03-17,,
+Theonas,?,BD10,,2026-03-17,,
+?,Usanase,BD10,,2026-03-17,,
+Christian,Irakoze,BD10,,2026-03-17,,
+Christian,Ndagijimana,BD10,,2026-03-17,,
+Therese,?,BD09,,2022-07-15,,Re-elected for a second term on 13 March 2026
+Faustin,Mbundu,BD09,,2022-07-15,,Board Expert; re-elected 13 March 2026
+Faustin,Mbundu,BD01,Chairperson of the Board,2011-07-22,2013-01-31,
+?,Mubiligi,?,,2022-03-16,2026-03-17,Previous Board
+?,Kimenyi,?,,2022-03-16,2026-03-17,Previous Board
+Alexis,Nsengumuremyi,?,,2022-03-16,2026-03-17,Previous Board
+Dieudonné,Twahirwa,?,,2022-03-16,2026-03-17,Previous Board
+Jean Claude,Gahunga,BD04,,2022-03-16,2026-03-17,Previous Board
+Stephen,Ruzibiza,PS01,,?,?,Former Chief Executive Officer
+Walter,Hunde Rubegesa,PS10,,?,2026-04-01,Former Director of Internal Audit
+James,Ngabo,?,,2024-06-14,,
+Théoneste,Ntagengerwa,PS10,,2026-04-01,,Returned to PSF in April 2026
+Joseph,Mutabazi,DR04,Director of Trade & Advocacy,2023-01-01,2025-12-31,

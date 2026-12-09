@@ -1,4 +1,5 @@
-from sqlalchemy import select, and_
+import re
+from sqlalchemy import select, and_, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Account, Position, Department, EmploymentTimeline
@@ -217,6 +218,8 @@ async def get_leadership(db: AsyncSession) -> dict:
             p["socials"]["office_email"] = None          # leaders: never a personal box on the website
         p["email_mode"] = ("secretariat" if p["contact_email"] else "show" if p["socials"]["office_email"]
                            else "request" if p["allow_email_request"] else "none")
+    # GUIDE-029 fixes: former leaders are NOT listed on the website pages. They are reachable only by their own
+    # /leadership/<username> URL and through the assistant (get_former / get_public_person).
     return {
         "board": board,
         "management": {"tiers": tiers, "rows": mgmt_rows, "extra": extra_mgmt, "filled": filled},
@@ -228,6 +231,39 @@ async def get_leadership(db: AsyncSession) -> dict:
             "staff": len(staff),
         },
     }
+
+
+async def get_former(db: AsyncSession) -> dict:
+    """GUIDE-029: past mandates of Board members, CEOs and Directors (employment timeline rows with an end date).
+    Public only when the person is marked public (is_public_visible). Someone who still holds the same seat is not
+    listed as former for it. Newest end date first. Never e-mails or phones."""
+    rows = (await db.execute(
+        select(EmploymentTimeline, Account, Position)
+        .join(Account, Account.user_id == EmploymentTimeline.user_id)
+        .outerjoin(Position, Position.position_code == EmploymentTimeline.position_code)
+        .where(EmploymentTimeline.ended_at.is_not(None),
+               EmploymentTimeline.is_visible_on_profile == True,  # noqa: E712
+               Account.is_public_visible == True,  # noqa: E712
+               or_(EmploymentTimeline.position_code.like("BD%"), Position.extra_metadata.has_key("leadership_tier")))
+        .order_by(EmploymentTimeline.ended_at.desc())
+    )).all()
+    board, mgmt = [], []
+    for t, acc, pos in rows:
+        if acc.status == "active" and acc.position_code == t.position_code:
+            continue                       # still in that seat
+        tier = pos.leadership_tier if pos else None
+        if tier == "senior":
+            continue                       # former senior managers are not listed
+        notes = (t.notes or "").strip()
+        title = notes if notes and len(notes) <= 80 and "\n" not in notes else (pos.position_name if pos else "—")
+        title = re.sub(r"^(former|formal|previous)\s+", "", title, flags=re.I).strip() or title   # "Former" is added on display
+        item = {"name": f"{acc.firstname} {acc.lastname}", "title": title, "position_code": t.position_code,
+                "tier": "board" if (t.position_code or "").startswith("BD") else tier,
+                "from": t.started_at.isoformat() if t.started_at else None,
+                "to": t.ended_at.isoformat(), "photo": acc.profile_photo_path,
+                "username": acc.username, "user_id": acc.user_id}
+        (board if item["tier"] == "board" else mgmt).append(item)
+    return {"board": board, "management": mgmt}
 
 
 async def get_public_person(db: AsyncSession, username: str) -> dict | None:
@@ -242,7 +278,7 @@ async def get_public_person(db: AsyncSession, username: str) -> dict | None:
                 and_(
                     Account.username == username,
                     Account.is_public_visible == True,  # noqa: E712
-                    Account.status == "active",
+                    Account.status.in_(("active", "inactive", "archived")),   # former leaders: profile URL only
                 )
             )
         )
@@ -251,16 +287,32 @@ async def get_public_person(db: AsyncSession, username: str) -> dict | None:
         return None
 
     acc, pos, dept = row
-    listing = await get_leadership(db)
+    listing = await get_leadership(db) if acc.status == "active" else {"board": [], "management": {"tiers": []},
+                                                                        "staff": {"groups": []}}
     listed = {p["user_id"]: p for p in listing["board"]}
     for t in listing["management"]["tiers"]:
         listed.update({p["user_id"]: p for p in t["people"]})
     for g in listing["staff"]["groups"]:
         for sg in g["subgroups"]:
             listed.update({p["user_id"]: p for p in sg["people"]})
-    if acc.user_id not in listed:
-        return None          # not public (GUIDE-024: team members are off the website unless HR shows them)
-    person = listed[acc.user_id]
+    if acc.user_id in listed:
+        person = listed[acc.user_id]
+    else:
+        # GUIDE-029 fixes: a former Board member / CEO / Director is not on any page, but the profile URL works.
+        former = await get_former(db)
+        mine = [f for f in former["board"] + former["management"] if f["user_id"] == acc.user_id]
+        if not mine:
+            return None      # not public (GUIDE-024: team members are off the website unless HR shows them)
+        last = mine[0]
+        person = _person(acc, pos, dept)
+        person.pop("_join", None)
+        person.update({
+            "title": f"Former {last['title']}", "title_override": None, "is_acting": False,
+            "department": None, "former": True,
+            "former_roles": [{"title": f["title"], "from": f["from"], "to": f["to"]} for f in mine],
+            "is_leader": True, "contact_email": None, "allow_email_request": False, "email_mode": "none",
+        })
+        person["socials"]["office_email"] = None
 
     # Full history — current + past seats — newest first.
     tl_rows = (

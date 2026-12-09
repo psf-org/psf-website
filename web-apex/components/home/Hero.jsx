@@ -7,6 +7,7 @@ import Eyebrow from "@/components/common/Eyebrow";
 import Button from "@/components/common/Button";
 import Icon from "@/components/common/Icon";
 import { resolveMediaUrl } from "@/lib/media";
+import { useI18n } from "@/lib/i18n-context";
 import "./Hero.css";
 
 const DEFAULT_SLIDES = [
@@ -32,17 +33,18 @@ function isUsableImagePath(p) {
   );
 }
 
-function normalizeSlide(raw) {
+function normalizeSlide(raw, lang = "en") {
+  const fr = lang === "fr";
   if (!raw) return DEFAULT_SLIDES[0];
 
   if ("banner_id" in raw || "title_en" in raw || "link_label_en" in raw) {
     return {
-      title: raw.title_en || "",
-      subtitle: raw.subtitle_en || "",
+      title: (fr && raw.title_fr) || raw.title_en || "",
+      subtitle: (fr && raw.subtitle_fr) || raw.subtitle_en || "",
       eyebrow: null,
       image_path: resolveMediaUrl(raw.image_path),
       image_alt: raw.image_alt_en || "",
-      cta_primary_label: raw.link_label_en || null,
+      cta_primary_label: (fr && raw.link_label_fr) || raw.link_label_en || null,
       cta_primary_url: raw.link_url || null,
       cta_secondary_label: null,
       cta_secondary_url: null,
@@ -65,7 +67,8 @@ function normalizeSlide(raw) {
 export default function Hero({ slides = [] }) {
   const source =
     Array.isArray(slides) && slides.length > 0 ? slides : DEFAULT_SLIDES;
-  const items = source.map(normalizeSlide);
+  const { lang } = useI18n();
+  const items = source.map((s) => normalizeSlide(s, lang));
 
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);

@@ -41,12 +41,14 @@ def tags_for(method: str, path: str, status: int) -> tuple[str, ...]:
 
 
 async def revalidate_public(*, tags: tuple[str, ...] = (), paths: tuple[str, ...] = ()) -> bool:
-    if not settings.REVALIDATE_SECRET or not settings.PUBLIC_REVALIDATE_URL or not (tags or paths):
+    # GUIDE-029: on the laptop the public site runs on :3001; refresh it at once too (edits showed only after 2 min)
+    url = settings.PUBLIC_REVALIDATE_URL or ("http://127.0.0.1:3001/api/revalidate" if settings.APP_ENV not in ("production", "test") else "")
+    if not settings.REVALIDATE_SECRET or not url or not (tags or paths):
         return False
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
             r = await client.post(
-                settings.PUBLIC_REVALIDATE_URL,
+                url,
                 headers={"x-revalidate-secret": settings.REVALIDATE_SECRET},
                 json={"tags": list(tags), "paths": list(paths)},
             )

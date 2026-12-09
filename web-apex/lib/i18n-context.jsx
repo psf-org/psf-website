@@ -43,6 +43,7 @@ export function I18nProvider({ children }) {
     const fromCookie = readCookie("psf_lang");
     if (fromCookie && SUPPORTED_LANGUAGES.includes(fromCookie)) {
       setLangState(fromCookie);
+      document.documentElement.lang = fromCookie;   // GUIDE-029: LBlock (CSS) follows <html lang>
     }
   }, []);
 

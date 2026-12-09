@@ -189,6 +189,8 @@ export const api = {
     }),
 
   // Step 16: feedback on an exhibition (on now or coming up)
+  registerForEvent: (slug, payload) =>
+    apiFetch(`/api/v1/public/events/${encodeURIComponent(slug)}/register`, { method: "POST", body: payload }),
   sendExpoFeedback: (slug, payload) =>
     apiFetch(`/api/v1/public/expo-feedback/${encodeURIComponent(slug)}`, { method: "POST", body: payload }),
 
@@ -212,6 +214,8 @@ export const api = {
       tags: ["events"],
     });
   },
+  eventRegistration: (slug) =>
+    apiFetch(`/api/v1/public/events/${encodeURIComponent(slug)}/registration`, { revalidate: 60, tags: ["events", `event-${slug}`] }),
   eventPosters: (eventId) =>
     apiFetch(`/api/v1/public/posters?event_id=${Number(eventId)}`, { revalidate: 120, tags: ["posters", "events"] }),
   eventSeries: (kind) =>

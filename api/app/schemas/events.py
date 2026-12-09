@@ -62,6 +62,13 @@ class EventDetail(BaseModel):
  status: str
  is_featured: bool
  is_publicly_visible: bool
+ is_all_day: bool = False
+ registration_required: bool = False
+ attendee_capacity: int | None = None
+ registration_deadline: datetime | None = None
+ ai_indexable: bool = True
+ registration: dict = Field(default_factory=dict)   # GUIDE-029: {"mode": none|external|self, "fields": [up to 3 labels]}
+ slug_locked: bool = False                          # the address cannot change once published
  published_at: datetime | None = None
  author_user_id: int | None = None
  author_name_cached: str | None = None
@@ -100,6 +107,13 @@ class EventCreate(BaseModel):
  is_publicly_visible: bool = True
 class EventUpdate(BaseModel):
  model_config = ConfigDict(extra="ignore")
+ slug: str | None = Field(default=None, min_length=2, max_length=200, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+ is_all_day: bool | None = None
+ registration_required: bool | None = None
+ attendee_capacity: int | None = Field(default=None, ge=1, le=1000000)
+ registration_deadline: datetime | None = None
+ ai_indexable: bool | None = None
+ registration: dict | None = None
  title_en: str | None = None
  title_rw: str | None = None
  title_fr: str | None = None
@@ -173,10 +187,16 @@ class PublicEventSummary(BaseModel):
  cover_image_path: str | None = None
  registration_url: str | None = None
  is_featured: bool = False
+ title_fr: str | None = None
+ subtitle_fr: str | None = None
+ placeholder: bool = False                     # GUIDE-029: "details being confirmed" only while this is true
+ registration_mode: str = "none"               # none | external | self
 class PublicEventDetail(PublicEventSummary):
  """Detail view for the public site"""
  description_en: str | None = None
  body_en: str | None = None
+ description_fr: str | None = None
+ body_fr: str | None = None
  venue_address: str | None = Field(default=None, validation_alias="location_address")
 class PublicEventsResponse(BaseModel):
  items: list[PublicEventSummary] = Field(default_factory=list)

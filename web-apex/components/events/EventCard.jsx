@@ -4,6 +4,7 @@ import Icon from "@/components/common/Icon";
 import { resolveMediaUrl } from "@/lib/media";
 import { eventBadge, eventPhase, eventWhen } from "@/lib/event-dates";
 import "./EventCard.css";
+import L from "@/components/common/L";
 
 const isUsable = (p) => typeof p === "string" && p.length > 1 && (p.startsWith("/") || p.startsWith("http"));
 const PHASE = { ongoing: "Happening now", past: "Completed" };
@@ -32,8 +33,8 @@ export default function EventCard({ event, variant = "wide", showPhase = true })
       </div>
       <div className="evcard__body">
         {event.series_name && <span className="evcard__series">{event.series_name}</span>}
-        <h3 className="evcard__title">{title}</h3>
-        {subtitle && <p className="evcard__lead">{subtitle}</p>}
+        <h3 className="evcard__title"><L en={title} fr={event.title_fr} /></h3>
+        {subtitle && <p className="evcard__lead"><L en={subtitle} fr={event.subtitle_fr} /></p>}
         <ul className="evcard__facts">
           <li><Icon name="calendar" size={14} /><span>{eventWhen(event)}</span></li>
           {venue && <li><Icon name="mapPin" size={14} /><span>{venue}</span></li>}

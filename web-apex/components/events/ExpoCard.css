@@ -21,3 +21,6 @@
 .expo__fb:hover { background: var(--psf-orange-deep, #b45a12); }
 .expo__live { position: absolute; top: 10px; right: 10px; background: #dc2626; color: #fff; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
 .expo__cta { align-self: center; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--psf-green-700, #047857); text-decoration: none; padding-top: 6px; }
+
+/* GUIDE-029: whole picture in the frame, blurred copy behind */
+.expo__blur { object-fit: cover; filter: blur(14px) brightness(.8); transform: scale(1.1); }

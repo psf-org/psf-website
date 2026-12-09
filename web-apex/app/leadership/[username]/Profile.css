@@ -133,3 +133,8 @@
 .prof__req-send:disabled { opacity: .6; }
 .prof__req-err { margin: 0; color: #b42318; font-size: 12.5px; }
 .prof__req-done { margin: 6px 0 0; padding: 10px 12px; border-radius: 10px; background: #ecfdf5; color: #065f46; font-size: 13px; line-height: 1.5; }
+
+/* GUIDE-029 fixes: former leaders (profile URL only, not listed on the pages) */
+.prof__former { background: #f1f5f9; color: #475569; }
+.prof__former-roles { list-style: none; margin: 6px 0 14px; padding: 0; display: grid; gap: 4px; font-size: 14px; color: #334155; }
+.prof__former-roles span { color: #64748b; font-size: 13px; margin-left: 6px; }

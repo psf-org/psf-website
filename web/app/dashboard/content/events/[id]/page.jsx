@@ -67,15 +67,19 @@ export default function EditEventPage() {
         location_address: data.location_address || "",
         starts_at: toLocalInput(data.starts_at),
         ends_at: toLocalInput(data.ends_at),
-        is_all_day: data.is_all_day,
-        registration_required: data.registration_required,
+        is_all_day: Boolean(data.is_all_day),
+        registration_required: Boolean(data.registration_required),
+        reg_mode: data.registration?.mode || (data.registration_url ? "external" : "none"),
+        reg_fields: [...(data.registration?.fields || []), "", "", ""].slice(0, 3),
+        reg_open: data.registration?.open !== false,
+        registration_deadline: toLocalInput(data.registration_deadline),
         registration_url: data.registration_url || "",
         contact_email: data.contact_email || "",
         contact_phone: data.contact_phone || "",
         attendee_capacity: data.attendee_capacity || "",
-        is_featured: data.is_featured,
-        ai_indexable: data.ai_indexable,
-        is_public_visible: data.is_public_visible,
+        is_featured: Boolean(data.is_featured),
+        ai_indexable: data.ai_indexable !== false,
+        is_publicly_visible: data.is_publicly_visible !== false,
       });
     } catch (e) {
       setError(e.body?.detail || e.message);
@@ -96,10 +100,13 @@ export default function EditEventPage() {
     setSavedAt(null);
     setSaving(true);
     try {
-      const payload = { ...form };
+      const { reg_mode, reg_fields, reg_open, ...rest } = form;
+      const payload = { ...rest, registration: { mode: reg_mode, fields: reg_fields.filter((f) => f.trim()), open: reg_open } };
+      if (ev.slug_locked || payload.slug === ev.slug) delete payload.slug;
       Object.keys(payload).forEach((k) => {
         if (payload[k] === "") payload[k] = null;
       });
+      if (payload.registration_deadline) payload.registration_deadline = new Date(payload.registration_deadline).toISOString();
       if (payload.starts_at)
         payload.starts_at = new Date(payload.starts_at).toISOString();
       if (payload.ends_at)
@@ -108,6 +115,7 @@ export default function EditEventPage() {
         payload.attendee_capacity = parseInt(payload.attendee_capacity);
       const updated = await updateEvent(accessToken, id, payload);
       setEv(updated);
+      setForm((f) => ({ ...f, slug: updated.slug }));
       setSavedAt(new Date());
     } catch (e) {
       setError(e.body?.detail || e.message);
@@ -234,13 +242,21 @@ export default function EditEventPage() {
                 onChange={(e) => set("title_fr", e.target.value)}
               />
             </div>
-            <div className="psf-profile__field">
-              <label className="fabric-label">Slug</label>
+            <div className="psf-profile__field" style={{ gridColumn: "1 / -1" }}>
+              <label className="fabric-label">Address on the website (slug)</label>
               <input
                 className="fabric-input"
                 value={form.slug}
-                onChange={(e) => set("slug", e.target.value)}
+                disabled={ev.slug_locked}
+                pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                title="Lower-case letters, numbers and dashes, e.g. expo-ritf-2026"
+                onChange={(e) => set("slug", e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-"))}
               />
+              <p className="psf-page__note" style={{ margin: "4px 0 0" }}>
+                {ev.slug_locked
+                  ? "Locked: the event was published and its link may already be shared."
+                  : "psf.org.rw/events/" + (form.slug || "…") + " · set it before publishing: it locks once published."}
+              </p>
             </div>
           </div>
         </section>
@@ -283,7 +299,7 @@ export default function EditEventPage() {
           >
             <input
               type="checkbox"
-              checked={form.is_all_day}
+              checked={Boolean(form.is_all_day)}
               onChange={(e) => set("is_all_day", e.target.checked)}
             />{" "}
             All-day event
@@ -329,44 +345,60 @@ export default function EditEventPage() {
 
         <section className="psf-profile__section">
           <h2 className="psf-profile__section-title">Registration</h2>
-          <label
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "var(--fabric-space-2)",
-              cursor: "pointer",
-              marginBottom: "var(--fabric-space-3)",
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={form.registration_required}
-              onChange={(e) => set("registration_required", e.target.checked)}
-            />{" "}
-            Registration required
-          </label>
-          {form.registration_required && (
-            <div className="psf-profile__grid">
-              <div className="psf-profile__field">
-                <label className="fabric-label">Registration URL</label>
-                <input
-                  type="url"
-                  className="fabric-input"
-                  value={form.registration_url}
-                  onChange={(e) => set("registration_url", e.target.value)}
-                />
-              </div>
-              <div className="psf-profile__field">
-                <label className="fabric-label">Attendee capacity</label>
-                <input
-                  type="number"
-                  min="1"
-                  className="fabric-input"
-                  value={form.attendee_capacity}
-                  onChange={(e) => set("attendee_capacity", e.target.value)}
-                />
-              </div>
+          <div className="psf-profile__grid">
+            <div className="psf-profile__field">
+              <label className="fabric-label" htmlFor="ev-reg-mode">How do people register?</label>
+              <select id="ev-reg-mode" className="fabric-input" value={form.reg_mode} onChange={(e) => set("reg_mode", e.target.value)}>
+                <option value="none">No registration</option>
+                <option value="self">PSF form on this website (with QR code)</option>
+                <option value="external">External link (Google Form, partner site…)</option>
+              </select>
             </div>
+            {form.reg_mode === "external" && (
+              <div className="psf-profile__field">
+                <label className="fabric-label" htmlFor="ev-reg-url">Registration link</label>
+                <input id="ev-reg-url" type="url" className="fabric-input" value={form.registration_url} placeholder="https://forms.gle/…"
+                  onChange={(e) => set("registration_url", e.target.value)} />
+              </div>
+            )}
+            {form.reg_mode === "self" && (
+              <>
+                <div className="psf-profile__field">
+                  <label className="fabric-label" htmlFor="ev-cap">Places (empty = no limit)</label>
+                  <input id="ev-cap" type="number" min="1" className="fabric-input" value={form.attendee_capacity}
+                    onChange={(e) => set("attendee_capacity", e.target.value)} />
+                </div>
+                <div className="psf-profile__field">
+                  <label className="fabric-label" htmlFor="ev-dl">Closes on (optional)</label>
+                  <input id="ev-dl" type="datetime-local" className="fabric-input" value={form.registration_deadline}
+                    onChange={(e) => set("registration_deadline", e.target.value)} />
+                </div>
+                <div className="psf-profile__field" style={{ gridColumn: "1 / -1" }}>
+                  <label className="fabric-label">Extra questions (optional, up to 3)</label>
+                  <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+                    {form.reg_fields.map((f, i) => (
+                      <input key={i} className="fabric-input" maxLength={60} value={f} placeholder={["e.g. Position", "e.g. Sector", "e.g. Session"][i]}
+                        onChange={(e) => set("reg_fields", form.reg_fields.map((x, j) => (j === i ? e.target.value : x)))} />
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+          {form.reg_mode === "self" && (
+            <>
+              <label className="psf-check" style={{ marginTop: "var(--fabric-space-3)" }}>
+                <input type="checkbox" checked={Boolean(form.reg_open)} onChange={(e) => set("reg_open", e.target.checked)} />
+                <span>Registration open</span>
+              </label>
+              <p className="psf-page__note">
+                The form asks name, phone and company (e-mail and address optional). Link and QR code:{" "}
+                <span className="psf-staff__mono">psf.org.rw/events/{ev.slug}/register</span>
+                {ev.status === "published" && (
+                  <> · <Link href={`/dashboard/content/events/${id}/registrations`}>See registrations</Link></>
+                )}
+              </p>
+            </>
           )}
         </section>
 
@@ -375,14 +407,14 @@ export default function EditEventPage() {
           <div className="psf-profile__grid">
             <div className="psf-profile__field">
               <label className="fabric-label" htmlFor="ev-c-mail">Contact e-mail</label>
-              <input id="ev-c-mail" type="email" className="fabric-input" value={form.contact_email} placeholder="expo@psf.org.rw" onChange={(e) => set("contact_email", e.target.value)} />
+              <input id="ev-c-mail" type="email" className="fabric-input" value={form.contact_email} placeholder="optional: can be added later" onChange={(e) => set("contact_email", e.target.value)} />
             </div>
             <div className="psf-profile__field">
               <label className="fabric-label" htmlFor="ev-c-phone">Contact phone</label>
               <input id="ev-c-phone" type="tel" maxLength={40} className="fabric-input" value={form.contact_phone} placeholder="+250 7xx xxx xxx" onChange={(e) => set("contact_phone", e.target.value)} />
             </div>
           </div>
-          <p className="psf-page__note">Shown on the exhibition card and page.</p>
+          <p className="psf-page__note">Optional, can be added later. Shown on the event card and page only when filled.</p>
         </section>
 
         <section className="psf-profile__section">
@@ -419,7 +451,7 @@ export default function EditEventPage() {
             >
               <input
                 type="checkbox"
-                checked={form.ai_indexable}
+                checked={Boolean(form.ai_indexable)}
                 onChange={(e) => set("ai_indexable", e.target.checked)}
               />{" "}
               AI/search engine indexable
@@ -434,8 +466,8 @@ export default function EditEventPage() {
             >
               <input
                 type="checkbox"
-                checked={form.is_public_visible}
-                onChange={(e) => set("is_public_visible", e.target.checked)}
+                checked={Boolean(form.is_publicly_visible)}
+                onChange={(e) => set("is_publicly_visible", e.target.checked)}
               />{" "}
               Public visible when published
             </label>

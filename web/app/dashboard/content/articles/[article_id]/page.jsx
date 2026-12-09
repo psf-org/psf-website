@@ -38,6 +38,11 @@ const [tagsInput, setTagsInput] = useState("");
 const [isFeatured, setIsFeatured] = useState(false);
 const [aiIndexable, setAiIndexable] = useState(true);
 const [isPublicVisible, setIsPublicVisible] = useState(true);
+// GUIDE-029: IT super admin chooses who appears as publisher and the date shown
+const isIT = user?.role_code === "R01";
+const [authors, setAuthors] = useState([]);
+const [authorId, setAuthorId] = useState("");
+const [pubDate, setPubDate] = useState("");
 const [error, setError] = useState(null);
 const [savedAt, setSavedAt] = useState(null);
 const [saving, setSaving] = useState(false);
@@ -86,9 +91,11 @@ fr: data.seo_description_fr || "",
 });
 setCategoryId(data.category_id || "");
 setTagsInput((data.tags || []).join(", "));
-setIsFeatured(data.is_featured);
-setAiIndexable(data.ai_indexable);
-setIsPublicVisible(data.is_public_visible);
+setIsFeatured(Boolean(data.is_featured));
+setAiIndexable(data.ai_indexable !== false);
+setIsPublicVisible(data.is_public_visible !== false);
+setAuthorId(data.author_user_id ? String(data.author_user_id) : "");
+setPubDate(data.published_at ? new Date(data.published_at).toISOString().slice(0, 10) : "");
 } catch (e) {
 setError(e.body?.detail || e.message);
 }
@@ -101,7 +108,13 @@ if (!accessToken) return;
 listArticleCategories(accessToken)
 .then(setCategories)
 .catch(() => {});
-}, [accessToken]);
+if (user?.role_code === "R01") {
+fetch("/api/v1/content/authors", { headers: { Authorization: `Bearer ${accessToken}` }, credentials: "include" })
+.then((r) => (r.ok ? r.json() : []))
+.then(setAuthors)
+.catch(() => {});
+}
+}, [accessToken, user?.role_code]);
 async function handleSave(e) {
 e.preventDefault();
 setError(null);
@@ -134,6 +147,11 @@ is_featured: isFeatured,
 ai_indexable: aiIndexable,
 is_public_visible: isPublicVisible,
 };
+if (isIT) {
+if (authorId && String(article.author_user_id) !== authorId) payload.author_user_id = parseInt(authorId);
+const oldDate = article.published_at ? new Date(article.published_at).toISOString().slice(0, 10) : "";
+if (pubDate && pubDate !== oldDate) payload.published_at = new Date(`${pubDate}T09:00:00+02:00`).toISOString();
+}
 const updated = await updateArticle(accessToken, article_id, payload);
 setArticle(updated);
 setSavedAt(new Date());
@@ -424,6 +442,22 @@ onChange={(e) => setIsPublicVisible(e.target.checked)}
 Visible to the public when published
 </label>
 </div>
+{isIT && (
+<div className="psf-profile__grid" style={{ marginTop: "var(--fabric-space-4)" }}>
+<div className="psf-profile__field">
+<label className="fabric-label" htmlFor="art-author">Shown as published by</label>
+<select id="art-author" className="fabric-input" value={authorId} onChange={(e) => setAuthorId(e.target.value)}>
+{authorId && !authors.some((a) => String(a.user_id) === authorId) && <option value={authorId}>{article.author_name_cached || "Current publisher"}</option>}
+{authors.map((a) => <option key={a.user_id} value={a.user_id}>{a.name}{a.title ? ` · ${a.title}` : ""}</option>)}
+</select>
+</div>
+<div className="psf-profile__field">
+<label className="fabric-label" htmlFor="art-date">Publication date shown</label>
+<input id="art-date" type="date" className="fabric-input" value={pubDate} onChange={(e) => setPubDate(e.target.value)} />
+</div>
+<p className="psf-page__note" style={{ gridColumn: "1 / -1", margin: 0 }}>IT only: post as the Head of Communications (or another content person) and set the real date of older news.</p>
+</div>
+)}
 </section>
 {/* ============================================================
 PUBLICATION — prominent

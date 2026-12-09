@@ -32,6 +32,10 @@ description: p.bio || undefined,
 return { title: "Profile" };
 }
 }
+function yearSpan(from, to) {
+const y = (d) => (d ? String(d).slice(0, 4) : "?");
+return y(from) === y(to) ? y(to) : `${y(from)} – ${y(to)}`;
+}
 function isUsable(p) {
 return (
 typeof p === "string" &&
@@ -109,7 +113,15 @@ className="prof__social"
 <p className="prof__position">
 {p.title || p.position}
 {p.is_acting && <span className="prof__acting">Acting</span>}
+{p.former && <span className="prof__acting prof__former">No longer at PSF</span>}
 </p>
+{p.former && (p.former_roles || []).length > 0 && (
+<ul className="prof__former-roles">
+{p.former_roles.map((r, i) => (
+<li key={i}>{r.title} <span>{yearSpan(r.from, r.to)}</span></li>
+))}
+</ul>
+)}
 {p.department && <p className="prof__dept">{p.department}</p>}
 {p.bio && (
 <div className="prof__bio">
