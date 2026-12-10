@@ -39,7 +39,7 @@ export default function ExpoFeedbackPage() {
   return (
     <div className="psf-page">
       <div className="psf-page__header">
-        <h1 className="psf-page__title">Exhibition feedback</h1>
+        <h1 className="psf-page__title">Event feedback</h1>
         <p className="psf-page__lead">What visitors and exhibitors send from each exhibition page (open from 60 days before until 30 days after the expo).</p>
       </div>
       {error && <div className="psf-auth__alert psf-auth__alert--error">{error}</div>}

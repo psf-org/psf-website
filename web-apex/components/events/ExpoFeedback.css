@@ -19,3 +19,8 @@
 .xf--done { display: block; font-size: 15px; }
 .xf--done b { color: var(--psf-green, #1a7a3f); margin-right: 6px; }
 @media (max-width: 560px) { .xf__grid { grid-template-columns: 1fr; } }
+
+/* GUIDE-030: title + QR side by side (QR under the title on phones) */
+.xf__head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; }
+.xf__head .reg-qr { flex: none; }
+@media (max-width: 560px) { .xf__head .reg-qr { display: none; } }   /* on a phone they are already here */

@@ -257,3 +257,16 @@ async def test_date_tbc_goes_off_with_real_dates_and_never_on_past_events(client
         await db.commit()
     pub = (await client.get("/api/v1/public/events/pytest24-gbf")).json()
     assert pub["date_tbc"] is False and pub["placeholder"] is False  # over: dates known
+
+
+async def test_feedback_open_for_forums_like_nbf(client, users, evs):
+    """GUIDE-030: feedback (and its QR) works for every event type, not only expos."""
+    from app.db.engines import ApexSession
+    r = await client.post("/api/v1/public/expo-feedback/pytest24-gbf", json={"message": "Great sessions on exports", "rating": 5})
+    try:
+        assert r.status_code == 201, r.text
+        assert (await client.post("/api/v1/public/expo-feedback/pytest24-draft", json={"message": "draft event"})).status_code == 404
+    finally:
+        async with ApexSession() as db:
+            await db.execute(text("DELETE FROM expo_feedback WHERE event_id = :e"), {"e": evs["pub"]})
+            await db.commit()
