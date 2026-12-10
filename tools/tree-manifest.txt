@@ -302,7 +302,7 @@ f0b961ed62df521f22ce4520635a86a3b9986d18b76f208e6853636bf82ad34e  api/tests/test
 84994be8ffa572041d8ab3daf3303fe62db41e61fb9b790016c99b6be5ddf1c1  api/tests/test_step9_events.py  Step 9: claude/APEX-REV-STEP9-part1.md
 ee7e753cfb7290214d37887a803ea2108f306ba9499bed79c251357c71b42abb  ops/backup/psf-backup.env.example  Step 17: claude/APEX-REV-STEP17-final.md
 ff0404a0387a76cb4c74827b310babd105b08a34a2fe5360a0d2f6093d6af1dd  ops/backup/psf-backup.sh  Step 24: claude/APEX-REV-STEP24-polish.md
-c5607a2dbb7d3701ecc959e0892257f840f4261886bacba620f9c6c7ae9bc591  ops/base/psf  Step 25: claude/APEX-REV-STEP25-golive-sms.md
+5b77648ee2dc35cdfc8eb86934ba2e8b74675c2d0e283e38a99313cb7ce7ede1  ops/base/psf  Step 25e: deploy restart fix (chat reply 10 Dec)
 6b18029ecdc29d2918d5d8571aabf8f818084bf27da4b924391c3b2c5500c633  ops/base/start.sh  Step 21: claude/APEX-REV-STEP21-finish.md
 5faab116f6d63ff5dff1988ed6263ba2e9e309a95f6063daeb2eabcbf3951b70  ops/emergency/maintenance-now.sh  Step 13: claude/APEX-REV-STEP13-final.md
 ee0bc33a7f16851a2770a6ab18fa05eb3bb4d60b72a6d44ae71b9ca0c0d8cfb9  ops/landing/build.py  Step 1: claude/APEX-REV-STEP1-clean-and-landing.md
@@ -368,7 +368,7 @@ f92463494be4b136d92b346704b31ecb91ecfd7bba64406321eb7ca86474509c  tools/cleanup_
 6e06350facd18381ac61d5094edb17eb68ac06eb95266358dae910a99a09577c  tools/content_reset.py  Step 23: claude/APEX-REV-STEP23-content-night.md
 e17bb936f89aa493cd2c9907c842e1e54c1e256badabd4869aa996af6801546f  tools/data/leaders-history.csv  Step 25: claude/APEX-REV-STEP25-golive-sms.md
 3ef462295b93e64e2651caa4c6b76db70a1b805238c0ecfaa8421ee9a0a29f4f  tools/db_move.sh  Step 25d: images (chat reply 10 Dec)
-382756ac7a5a98af849f1df7ec8627282bc0944385d0dc5539052616db960bff  tools/deploy.sh  Step 23: claude/APEX-REV-STEP23-content-night.md
+75fe4fe5e62d18a4a9f89de8c660ad485b8c8c81e9f8b5f3b3775395c2f3ef86  tools/deploy.sh  Step 25e: deploy restart fix (chat reply 10 Dec)
 2c2ee98a4a174f4409ca1c1e8b69ff6236b00926d909743815bd0dd864d47efd  tools/dev.sh  Step 10: claude/APEX-REV-STEP10-golive.md
 ef7e95373c345390c4684145401cd9908bf79d08cac0c372218dc8a0d6d9ab7e  tools/events_2026.sql  Step 9: claude/APEX-REV-STEP9-part1.md
 e83e587e84f4b14f13e07c76fb2e1233152c26e4ac25e8e7c3097cf268353001  tools/expos_2026.sql  Step 13: claude/APEX-REV-STEP13-final.md
