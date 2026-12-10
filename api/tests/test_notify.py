@@ -116,3 +116,99 @@ async def test_email_disabled_reports_error(monkeypatch):
     monkeypatch.setattr(settings, "EMAIL_PROVIDER", "disabled")
     r = await send_email("a@b.rw", "x", "y")
     assert not r.ok and "disabled" in r.error
+
+
+async def test_intouch_401_pauses_sending_until_password_changes(monkeypatch, tmp_path):
+    """GUIDE-029: one refusal and nothing else reaches InTouch with that password, in any process, until it changes
+    or IT resumes. Never an automatic retry."""
+    from app.modules.notify import intouch_guard
+    monkeypatch.setenv("PSF_SMS_STATE_DIR", str(tmp_path))
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        return httpx.Response(401, json={"detail": "This account has been Blocked. Please contact your Administrator."})
+
+    monkeypatch.setattr(settings, "INTOUCH_SMS_USERNAME", "u")
+    monkeypatch.setattr(settings, "INTOUCH_SMS_PASSWORD", "wrong")
+    set_sms_provider(IntouchProvider(transport=httpx.MockTransport(handler)))
+    try:
+        for _ in range(5):
+            r = await send_sms("0788123456", "Hi")
+            assert not r.ok
+        assert len(calls) == 1                         # only the first attempt reached InTouch
+        assert "paused" in r.error and "wrong" not in r.error
+        assert intouch_guard.paused()["why"].endswith("account blocked")
+        monkeypatch.setattr(settings, "INTOUCH_SMS_PASSWORD", "new")
+        await send_sms("0788123456", "Hi")
+        assert len(calls) == 2                         # new password: tried ONCE
+        await send_sms("0788123456", "Hi")
+        assert len(calls) == 2
+        assert intouch_guard.resume() is True          # IT resumes after InTouch unblocks: one more try
+        await send_sms("0788123456", "Hi")
+        assert len(calls) == 3
+    finally:
+        set_sms_provider(None)
+
+
+def _strict(monkeypatch, tmp_path, env_text: str):
+    from app.modules.notify import intouch_guard
+    f = tmp_path / "api.env"
+    f.write_text(env_text)
+    monkeypatch.setenv("PSF_SMS_STRICT", "1")
+    monkeypatch.setenv("PSF_ENV_FILE", str(f))
+    monkeypatch.setenv("PSF_SMS_STATE_DIR", str(tmp_path))
+    monkeypatch.delenv("INTOUCH_SMS_PASSWORD", raising=False)
+    monkeypatch.delenv("INTOUCH_SMS_USERNAME", raising=False)
+    intouch_guard._cache.update(key=None, values=None)
+    return intouch_guard
+
+
+async def test_intouch_password_only_from_env_file_exactly(monkeypatch, tmp_path):
+    """GUIDE-029: the password must be the api/.env line, exactly; anything else = nothing sent, InTouch not called."""
+    calls = []
+    set_sms_provider(IntouchProvider(transport=httpx.MockTransport(
+        lambda r: calls.append(r.headers["authorization"]) or httpx.Response(200, json={"success": True}))))
+    monkeypatch.setattr(settings, "INTOUCH_SMS_USERNAME", "psf")
+    monkeypatch.setattr(settings, "INTOUCH_SMS_PASSWORD", "Good@Pass!1")
+    try:
+        g = _strict(monkeypatch, tmp_path, "INTOUCH_SMS_USERNAME=psf\nINTOUCH_SMS_PASSWORD=Good@Pass!1\n")
+        assert (await send_sms("0788123456", "Hi")).ok and len(calls) == 1
+        cases = [
+            ("INTOUCH_SMS_USERNAME=psf\nINTOUCH_SMS_PASSWORD=Other\n", "reads it differently"),      # app has another
+            ("INTOUCH_SMS_USERNAME=psf\n", "missing"),
+            ("INTOUCH_SMS_USERNAME=psf\nINTOUCH_SMS_PASSWORD=Good@Pass!1\nINTOUCH_SMS_PASSWORD=Good@Pass!1\n", "2 times"),
+            ("INTOUCH_SMS_USERNAME=psf\nINTOUCH_SMS_PASSWORD=Good@Pass!1 \n", "space"),
+        ]
+        for text_, why in cases:
+            g = _strict(monkeypatch, tmp_path, text_)
+            r = await send_sms("0788123456", "Hi")
+            assert not r.ok and why in r.error, (text_, r.error)
+        g = _strict(monkeypatch, tmp_path, "INTOUCH_SMS_USERNAME=psf\nINTOUCH_SMS_PASSWORD=\"Good@Pass!1\"\n")
+        monkeypatch.setenv("INTOUCH_SMS_PASSWORD", "OldPassword")               # set somewhere else
+        r = await send_sms("0788123456", "Hi")
+        assert not r.ok and "outside" in r.error
+        assert len(calls) == 1                                                  # InTouch never called again
+        assert g.state_file().exists() is False
+    finally:
+        set_sms_provider(None)
+
+
+async def test_intouch_big_list_first_chunk_then_parallel(monkeypatch, tmp_path):
+    monkeypatch.setenv("PSF_SMS_STATE_DIR", str(tmp_path))
+    seen = []
+
+    def handler(request):
+        rec = dict(httpx.QueryParams(request.content.decode()))["recipients"].split(",")
+        seen.append(len(rec))
+        return httpx.Response(200, json={"success": True, "details": [
+            {"receipient": "+25" + p, "messageid": i, "status": "Q"} for i, p in enumerate(rec)]})
+    monkeypatch.setattr(settings, "INTOUCH_SMS_USERNAME", "u")
+    monkeypatch.setattr(settings, "INTOUCH_SMS_PASSWORD", "p")
+    set_sms_provider(IntouchProvider(transport=httpx.MockTransport(handler)))
+    try:
+        phones = [f"0788{n:06d}" for n in range(1203)]
+        r = await send_sms(phones, "Hi")
+    finally:
+        set_sms_provider(None)
+    assert r.ok and sorted(seen) == [203, 500, 500] and seen[0] == 500 and len(r.raw["details"]) == 1203

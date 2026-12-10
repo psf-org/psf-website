@@ -280,7 +280,7 @@ _EMAIL_REPLY = {
 # ---- GUIDE-025: "Who is Clement Uwajeneza, Gad, James?" → answered from the PUBLIC leadership/staff list only ----
 # Only people the website already lists (Board, Management, staff HR shows) can be named; private staff, e-mails,
 # phone numbers and dates are never used. Unknown names fall through to the other engines (e.g. public figures).
-_WHO = re.compile(r"^\s*(?:who\s+is|who\s*'?s|who\s+are|tell\s+me\s+about|do\s+you\s+know|qui\s+est|qui\s+sont|"
+_WHO = re.compile(r"^\s*(?:who\s+is|who\s*'?s|who\s+are|who\s+was|who\s+were|qui\s+(?:était|etait|a\s+été)|tell\s+me\s+about|do\s+you\s+know|qui\s+est|qui\s+sont|"
                   r"ni\s+nde|ninde)\s+(.+?)\s*[?.!]*\s*$", re.I)
 _STOP = {"the", "of", "at", "psf", "mr", "mrs", "ms", "dr", "hon", "le", "la", "de", "du", "w", "wa", "and", "et", "na"}
 _PEOPLE_CACHE: tuple[float, list[dict]] = (0.0, [])
@@ -314,20 +314,35 @@ async def _public_people() -> list[dict]:
     # GUIDE-029: past mandates (public former Board members, CEOs, Directors), with their dates
     former = d.get("former") or {}
     for f in (former.get("board") or []) + (former.get("management") or []):
-        out.append({"name": f["name"], "title": f["title"], "department": None, "group": "Former", "bio": "",
+        out.append({"name": f["name"], "title": f["title"], "department": None, "group": "Former",
+                    "bio": f.get("bio") or "", "acting": bool(f.get("acting")),
                     "username": f.get("username"), "board": f.get("tier") == "board", "former": True,
                     "from": f.get("from"), "to": f.get("to")})
     _PEOPLE_CACHE = (time.monotonic(), out)
     return out
 
 
-def _match(query: str, people: list[dict]) -> list[dict]:
-    toks = [t for t in re.findall(r"[a-z0-9']+", _fold(query)) if t not in _STOP]
+_PAST = {"former", "formal", "previous", "past", "ex", "old", "earlier", "ancien", "ancienne", "precedent", "was", "were"}
+
+
+def _match(query: str, people: list[dict], past: bool = False) -> list[dict]:
+    """Names match anyone (current or former). A title ("who is the Director of Finance?") matches the CURRENT
+    holder; former holders only when the question says former/previous/was, or nobody holds it now."""
+    words = re.findall(r"[a-z0-9']+", _fold(query))
+    past = past or any(w in _PAST for w in words)
+    toks = [t for t in words if t not in _STOP and t not in _PAST]
     if not toks:
         return []
-    by_name = [p for p in people if all(t in re.findall(r"[a-z0-9']+", _fold(p["name"])) for t in toks)]
-    if by_name:
-        return by_name
+    names = [p for p in people if all(t in re.findall(r"[a-z0-9']+", _fold(p["name"])) for t in toks)]
+    if names:
+        return names
+    now = [p for p in people if not p.get("former")]
+    old = [p for p in people if p.get("former")]
+    first, second = (old, now) if past else (now, old)
+    return _match_title(toks, first) or _match_title(toks, second)
+
+
+def _match_title(toks: list[str], people: list[dict]) -> list[dict]:
     phrase = " ".join(_TITLE_ALIAS.get(t, t) for t in toks)
     ptoks = phrase.split()
     by_title = [p for p in people if all(t in re.findall(r"[a-z0-9']+", _fold(p["title"])) for t in ptoks)]
@@ -354,8 +369,16 @@ def _intro(p: dict, lang: str) -> str:
     if p.get("former"):
         span = _year_span(p, lang)
         if lang == "fr":
-            return f"{p['name']} a été {p['title']} à la PSF ({span}) et n'occupe plus ce poste."
-        return f"{p['name']} served as {p['title']} at PSF ({span}) and no longer holds this role."
+            role = ("par intérim " if p.get("acting") else "") + p["title"]
+            head = f"{p['name']} a été {role} à la PSF ({span}) et n'occupe plus ce poste."
+        else:
+            head = f"{p['name']} served as {'Acting ' if p.get('acting') else ''}{p['title']} at PSF ({span}) " \
+                   f"and no longer holds this role."
+        bio = re.sub(r"\s+", " ", p.get("bio") or "").strip()
+        if bio:
+            short = " ".join(re.split(r"(?<=[.!?])\s", bio)[:2])
+            head += " " + (short if len(short) <= 320 else short[:317].rsplit(" ", 1)[0] + "…")
+        return head
     where = f" ({p['department']})" if p.get("department") and not p["board"] and p["department"] not in p["title"] else ""
     if lang == "fr":
         head = f"{p['name']} est {p['title']}{where} à la PSF." if not p["board"] else \
@@ -381,8 +404,9 @@ async def _who_is(question: str, lang: str) -> Answer | None:
         return None
     names = [n.strip() for n in re.split(r",|;|&|\band\b|\bet\b|\bna\b", m.group(1), flags=re.I) if n.strip()]
     found, missing = [], []
+    past = bool(re.search(r"\b(was|were|former|formal|previous|past|ex|était|etait|ancien|ancienne)\b", question, re.I))
     for n in names[:5]:
-        hits = _match(n, people)
+        hits = _match(n, people, past)
         (found.append((n, hits)) if hits else missing.append(n))
     if not found:
         return None

@@ -30,7 +30,8 @@ export default function ExpoCard({ series, event, region }) {
           <span className="expo__fallback"><Icon name="calendar" size={26} color="#10b981" /></span>
         )}
         {region && <span className="expo__region">{region}</span>}
-        {(ev.date_tbc || ev.placeholder) && <span className="expo__tbc">Details being confirmed</span>}
+        {ev.placeholder ? <span className="expo__tbc">Details being confirmed</span>
+          : ev.date_tbc && eventPhase(ev) !== "past" ? <span className="expo__tbc">Exact dates to be confirmed</span> : null}
         {event && eventPhase(ev) === "ongoing" && <span className="expo__live">On now</span>}
       </Link>
       <div className="expo__body">

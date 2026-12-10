@@ -176,7 +176,7 @@ class PublicEventSummary(BaseModel):
  subtitle_en: str | None = None
  event_type: str
  series: str | None = None
- date_tbc: bool = False
+ date_tbc: bool = Field(default=False, validation_alias="public_date_tbc")   # GUIDE-029: never on a past event
  organisers: str | None = None
  start_at: datetime = Field(validation_alias="starts_at")
  end_at: datetime | None = Field(default=None, validation_alias="ends_at")

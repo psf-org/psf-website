@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import String, Boolean, DateTime, Text, BigInteger, Integer, SmallInteger
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -84,10 +84,22 @@ class Event(ApexBase):
  def slug_locked(self) -> bool:
   return self.published_at is not None
 
+ def _is_over(self) -> bool:
+  end = self.ends_at or self.starts_at
+  return end is not None and end < datetime.now(timezone.utc)
+
  @property
  def placeholder(self) -> bool:
+  """GUIDE-029: "details being confirmed" only for a seeded edition nobody has completed yet, and never once over."""
   m = self.extra_metadata if isinstance(self.extra_metadata, dict) else {}
-  return bool(m.get("placeholder"))
+  if not m.get("placeholder") or self._is_over():
+   return False
+  return (self.description_en or "").startswith("Dates and venue are being confirmed") or not self.description_en
+
+ @property
+ def public_date_tbc(self) -> bool:
+  """The public "date to be confirmed": only while the event is still to come (a past event's dates are known)."""
+  return bool(self.date_tbc) and not self._is_over()
 
 
 

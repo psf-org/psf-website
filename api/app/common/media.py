@@ -2,6 +2,8 @@ import hashlib
 import io
 import os
 import re
+import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -94,6 +96,41 @@ def save_pdf(file_bytes: bytes, *, kind: str, max_bytes: int | None = None) -> t
     name = f"{hashlib.sha256(file_bytes).hexdigest()[:16]}.pdf"
     _atomic_write(_target_dir(kind), name, file_bytes)
     return f"/uploads/{kind}/{name}", len(file_bytes)
+
+
+PDF_SHRINK_FROM_MB = 4
+
+
+def shrink_pdf(public_path: str, *, timeout: int = 240) -> int | None:
+    """GUIDE-029: make a big PDF (scans, photos) lighter with Ghostscript (/ebook: 150 dpi pictures, text stays sharp).
+    Runs AFTER the upload is saved, so the upload never waits for it. Keeps the original when Ghostscript is missing,
+    fails, or saves less than 15 %. Returns the new size, or None when nothing changed."""
+    gs = shutil.which("gs")
+    if not gs or not public_path or not public_path.startswith("/uploads/"):
+        return None
+    root = upload_root()
+    src = (root / public_path.removeprefix("/uploads/")).resolve()
+    if root not in src.parents or not src.is_file() or src.stat().st_size < PDF_SHRINK_FROM_MB * 1024 * 1024:
+        return None
+    fd, tmp = tempfile.mkstemp(dir=src.parent, prefix=".shrink-", suffix=".pdf")
+    os.close(fd)
+    try:
+        subprocess.run([gs, "-sDEVICE=pdfwrite", "-dCompatibilityLevel=1.5", "-dPDFSETTINGS=/ebook", "-dSAFER",
+                        "-dNOPAUSE", "-dQUIET", "-dBATCH", "-dDetectDuplicateImages=true", f"-sOutputFile={tmp}", str(src)],
+                       check=True, timeout=timeout, capture_output=True)
+        new, old = os.path.getsize(tmp), src.stat().st_size
+        with open(tmp, "rb") as f:
+            ok = f.read(5) == b"%PDF-"
+        if ok and 0 < new < old * 0.85:
+            os.chmod(tmp, 0o644)
+            os.replace(tmp, src)
+            return new
+        return None
+    except (subprocess.SubprocessError, OSError):
+        return None
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
 
 
 def save_avatar(file_bytes: bytes, user_id: int) -> tuple[str, int, int, int]:

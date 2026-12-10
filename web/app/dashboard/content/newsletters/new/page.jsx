@@ -98,6 +98,8 @@ className="psf-page__note"
 style={{ marginTop: "var(--fabric-space-2)" }}
 >
 {pdfFile.name} · {(pdfFile.size / 1024 / 1024).toFixed(2)} MB
+{pdfFile.size > 60 * 1024 * 1024 ? " · too big (max 60 MB): export it again with smaller pictures"
+: pdfFile.size > 4 * 1024 * 1024 ? " · fine: after saving, the server makes it lighter for readers by itself" : ""}
 </p>
 )}
 </section>
@@ -263,7 +265,7 @@ className="psf-auth__submit"
 disabled={creating}
 style={{ maxWidth: "220px" }}
 >
-{creating ? "Uploading PDF…" : "Create as draft"}
+{creating ? `Uploading PDF${pdfFile && pdfFile.size > 8 * 1024 * 1024 ? " (big file: up to a minute)" : ""}…` : "Create as draft"}
 </button>
 </div>
 </form>

@@ -50,7 +50,7 @@ async def get_post(slug: str, apex_db: AsyncSession = Depends(get_apex_db)):
 
 def _event_card(e, series_names: dict | None = None):
     return {"event_id": e.event_id, "slug": e.slug, "title_en": e.title_en, "title": e.title_en, "subtitle_en": e.subtitle_en,
-            "subtitle": e.subtitle_en, "organisers": e.organisers, "date_tbc": bool(e.date_tbc),
+            "subtitle": e.subtitle_en, "organisers": e.organisers, "date_tbc": e.public_date_tbc,
             "starts_at": _iso(e.starts_at), "start_at": _iso(e.starts_at), "ends_at": _iso(e.ends_at), "end_at": _iso(e.ends_at),
             "location_name": e.location_name, "venue": e.location_name, "cover_image_path": e.cover_image_path,
             "registration_url": e.registration_url, "event_type": e.event_type, "series": e.series,

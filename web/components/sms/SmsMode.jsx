@@ -40,6 +40,20 @@ export default function SmsMode() {
   const [s, setS] = useState(null);
   useEffect(() => { api("/api/v1/admin/sms-status").then(setS).catch(() => {}); }, [api]);
   if (!s) return null;
+  if (s.paused) {
+    // GUIDE-029: InTouch refused the password once: nothing is sent until the password is fixed or IT resumes
+    const resume = async () => {
+      if (!window.confirm("Only after InTouch confirmed the account is unblocked. Resume and allow ONE new try?")) return;
+      try { await api("/api/v1/admin/sms-status/resume", { method: "POST" }); setS(await api("/api/v1/admin/sms-status")); }
+      catch (x) { setS({ ...s, paused: x.message || s.paused }); }
+    };
+    return (
+      <div className="psf-auth__alert psf-auth__alert--error" role="status" style={{ marginBottom: 16 }}>
+        <b>SMS stopped (nothing is sent).</b> {s.paused}{" "}
+        {s.can_resume && <button type="button" className="fabric-button fabric-button--ghost" onClick={resume}>Resume</button>}
+      </div>
+    );
+  }
   if (s.live) {
     return <div style={{ marginBottom: 12, textAlign: "right" }}><TestSms api={api} /></div>;
   }

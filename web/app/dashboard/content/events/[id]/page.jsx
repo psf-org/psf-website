@@ -275,7 +275,7 @@ export default function EditEventPage() {
                 type="datetime-local"
                 className="fabric-input"
                 value={form.starts_at}
-                onChange={(e) => set("starts_at", e.target.value)}
+                onChange={(e) => setForm((f) => ({ ...f, starts_at: e.target.value, date_tbc: false }))}
               />
             </div>
             <div className="psf-profile__field">
@@ -284,7 +284,7 @@ export default function EditEventPage() {
                 type="datetime-local"
                 className="fabric-input"
                 value={form.ends_at}
-                onChange={(e) => set("ends_at", e.target.value)}
+                onChange={(e) => setForm((f) => ({ ...f, ends_at: e.target.value, date_tbc: false }))}
               />
             </div>
           </div>

@@ -15,6 +15,9 @@ What it watches (each finding is logged to /var/log/psf-watch.log; HIGH ones are
   WARN  many failed SSH logins, fail2ban bans, CPU load or disk high, certificate ending in < 14 days, failed services
 Alerts go by SMS through InTouch (the same account as the website) to ALERT_PHONES in /etc/psf-watch.env; the same
 finding is not repeated for 6 hours. A daily summary is sent at 07:30.
+GUIDE-029 SMS rules: the InTouch username/password come ONLY from the website's api/.env (exactly as written); after
+one refusal nothing is retried (shared flag /var/lib/psfapp/.psf-sms-paused.json, "sudo psf sms resume"); the request
+goes out as psfapp; and the network guard (chain PSF_SMS) lets only psfapp reach InTouch, logging anyone else.
 """
 import hashlib
 import json
@@ -28,7 +31,6 @@ import time
 import urllib.parse
 import urllib.error
 import urllib.request
-from base64 import b64encode
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -43,14 +45,69 @@ MINER_NAMES = re.compile(r"^(xmrig|kdevtmpfsi|kinsing|kworkerds|xmr|minerd|cpumi
 REPEAT_HOURS = 6
 
 
-def env() -> dict:
+API_ENV = Path("/opt/apps/psf-site/api/.env")
+SMS_PAUSE = Path("/var/lib/psfapp/.psf-sms-paused.json")     # shared with the website (app/modules/notify/intouch_guard)
+SMS_USER = "psfapp"                                         # the only account allowed to reach InTouch (sms_guard)
+SMS_KEYS = ("INTOUCH_SMS_USERNAME", "INTOUCH_SMS_PASSWORD")
+
+
+def _read_env(path: Path) -> dict:
     out = {}
-    if ENV.exists():
-        for line in ENV.read_text().splitlines():
+    if path.exists():
+        for line in path.read_text().splitlines():
             if "=" in line and not line.strip().startswith("#"):
                 k, v = line.split("=", 1)
-                out[k.strip()] = v.strip().strip('"')
+                out[k.strip()] = v.strip().strip('"').strip("'")
     return out
+
+
+def env() -> dict:
+    """ALERT_PHONES from /etc/psf-watch.env. InTouch settings: ONLY from the website's api/.env (sms_creds)."""
+    out = {k: v for k, v in _read_env(ENV).items() if not k.startswith("INTOUCH_")}
+    api = _read_env(API_ENV)
+    for k in ("INTOUCH_SMS_SENDER", "INTOUCH_SMS_API_URL"):
+        if api.get(k):
+            out[k] = api[k]
+    return out
+
+
+def sms_creds() -> tuple[str, str]:
+    """GUIDE-029, same rules as the website: the two lines of api/.env exactly as written (one pair of outer quotes
+    removed), each written once, no space around. Raises ValueError with the reason (never the password)."""
+    vals = {k: [] for k in SMS_KEYS}
+    try:
+        text = API_ENV.read_text()
+    except OSError:
+        raise ValueError(f"cannot read {API_ENV}")
+    for line in text.splitlines():
+        if "=" not in line or line.lstrip().startswith("#"):
+            continue
+        k, v = line.split("=", 1)
+        k = k.strip().removeprefix("export ").strip()
+        if k in vals:
+            v = v.rstrip("\r")
+            if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+                v = v[1:-1]
+            vals[k].append(v)
+    for k in SMS_KEYS:
+        if not vals[k] or not vals[k][-1]:
+            raise ValueError(f"{k} missing in api/.env")
+        if len(vals[k]) > 1:
+            raise ValueError(f"{k} written {len(vals[k])} times in api/.env")
+        if vals[k][0] != vals[k][0].strip():
+            raise ValueError(f"{k} in api/.env has a space around it")
+    return vals["INTOUCH_SMS_USERNAME"][0], vals["INTOUCH_SMS_PASSWORD"][0]
+
+
+def sms_fp(user: str, pw: str) -> str:
+    return hashlib.sha256(f"{user}\0{pw}".encode()).hexdigest()[:12]
+
+
+def sms_paused() -> dict | None:
+    try:
+        return json.loads(SMS_PAUSE.read_text())
+    except (OSError, ValueError):
+        return None
 
 
 def sh(cmd: str) -> str:
@@ -228,29 +285,148 @@ def health() -> list[tuple[str, str]]:
 
 
 # ---------------------------------------------------------------- alerts
+_POST = r"""
+import json, sys, urllib.request, urllib.error
+from base64 import b64encode
+a = json.loads(sys.stdin.read())
+req = urllib.request.Request(a["url"], data=a["data"].encode(), headers={"Accept-Charset": "UTF-8",
+      "Authorization": "Basic " + b64encode((a["u"] + ":" + a["p"]).encode()).decode()})
+try:
+    with urllib.request.urlopen(req, timeout=30) as r:
+        print(json.dumps({"status": r.status, "body": r.read(2000).decode("utf-8", "replace")}))
+except urllib.error.HTTPError as e:
+    print(json.dumps({"status": e.code, "body": e.read(400).decode("utf-8", "replace")}))
+except Exception as e:
+    print(json.dumps({"status": 0, "body": type(e).__name__ + ": " + str(e)[:150]}))
+"""
+
+
 def send_sms(text: str) -> str:
+    """GUIDE-029: one password (api/.env, exactly), never a retry after a refusal, and the request goes out as the
+    website's own account (psfapp), the only one the network guard lets reach InTouch."""
     e = env()
     phones = [p.strip() for p in e.get("ALERT_PHONES", "").split(",") if p.strip()]
-    if not phones or not e.get("INTOUCH_SMS_USERNAME") or not e.get("INTOUCH_SMS_PASSWORD"):
-        return "SMS not configured (/etc/psf-watch.env)"
+    if not phones:
+        return "SMS not configured (ALERT_PHONES in /etc/psf-watch.env)"
+    try:
+        user, pw = sms_creds()
+    except ValueError as ex:
+        return f"SMS not sent: {ex}"
+    fp = sms_fp(user, pw)
+    p = sms_paused()
+    if p and p.get("fp") == fp:
+        return "SMS paused: InTouch refused this username/password earlier; not retried (sudo psf sms status)"
     data = urllib.parse.urlencode({
         "recipients": ",".join(phones), "message": text[:459], "sender": e.get("INTOUCH_SMS_SENDER", "PSF"),
         "dlrurl": "http://www.dlrurl.rw/deliversms/", "type": "unicode", "msg_type": "unicode", "concat": "1",
-        "is_unicode": "1"}).encode()
-    req = urllib.request.Request(e.get("INTOUCH_SMS_API_URL", "https://www.intouchsms.co.rw/api/sendsms/.json"), data=data,
-                                 headers={"Accept-Charset": "UTF-8", "Authorization": "Basic " + b64encode(
-                                     f"{e['INTOUCH_SMS_USERNAME']}:{e['INTOUCH_SMS_PASSWORD']}".encode()).decode()})
+        "is_unicode": "1"})
+    url = e.get("INTOUCH_SMS_API_URL", "https://www.intouchsms.co.rw/api/sendsms/.json")
     try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            body = json.loads(r.read() or b"{}")
-            return "sent" if body.get("success") else f"refused by InTouch: {str(body)[:200]}"
-    except urllib.error.HTTPError as ex:   # GUIDE-029: say why (401 = username/password, 403 = this server's address not allowed)
-        detail = ex.read()[:200].decode("utf-8", "replace").strip()
-        hint = {401: "username/password wrong in /etc/psf-watch.env",
-                403: "InTouch refuses this server: ask InTouch to allow its public address"}.get(ex.code, "")
-        return f"SMS error: HTTP {ex.code} {detail} {('(' + hint + ')') if hint else ''}".strip()
-    except Exception as ex:  # noqa: BLE001
-        return f"SMS error: {type(ex).__name__}: {str(ex)[:120]}"
+        out = subprocess.run(["setpriv", f"--reuid={SMS_USER}", f"--regid={SMS_USER}", "--clear-groups",
+                              sys.executable, "-I", "-c", _POST],
+                             input=json.dumps({"url": url, "data": data, "u": user, "p": pw}),
+                             capture_output=True, text=True, timeout=45)
+        res = json.loads(out.stdout or "{}")
+    except (subprocess.SubprocessError, OSError, ValueError) as ex:
+        return f"SMS error: {type(ex).__name__}"
+    status, body = int(res.get("status") or 0), str(res.get("body") or "")
+    auth = status == 401 or (status == 403 and re.search(r"block|invalid|password|credential|authenticat", body, re.I))
+    if auth:
+        why = f"HTTP {status}" + (": account blocked" if re.search(r"block", body, re.I) else "")
+        try:
+            SMS_PAUSE.write_text(json.dumps({"fp": fp, "at": time.time(), "why": why, "by": "psf-watch"}))
+            pw_ent = pwd.getpwnam(SMS_USER)
+            os.chown(SMS_PAUSE, pw_ent.pw_uid, pw_ent.pw_gid)
+        except (OSError, KeyError):
+            pass
+        return f"SMS refused ({why}): paused, not retried. Fix api/.env or, after InTouch unblocks: sudo psf sms resume"
+    if status == 403:
+        return "SMS error: HTTP 403 (InTouch refuses this server: ask InTouch to allow its public address)"
+    try:
+        ok = json.loads(body).get("success") is True
+    except ValueError:
+        ok = False
+    return "sent" if ok else f"SMS error: HTTP {status} {body[:150]}"
+
+
+# ---------------------------------------------------------------- GUIDE-029: SMS network guard
+# Only the website's account (psfapp) may open a connection to InTouch. Anything else on this server (an old app, a
+# forgotten script, someone's test with an old password) is refused before it reaches InTouch, logged with its user,
+# and reported as a HIGH finding. Off switch: touch /etc/psf/sms-guard.off (then: sudo psf-watch check).
+GUARD_OFF = Path("/etc/psf/sms-guard.off")
+GUARD_CHAIN = "PSF_SMS"
+GUARD_HOSTS = ("www.intouchsms.co.rw", "intouchsms.co.rw")
+
+
+def _ips(host: str, family) -> set[str]:
+    try:
+        return {a[4][0] for a in socket.getaddrinfo(host, 443, family, socket.SOCK_STREAM)}
+    except OSError:
+        return set()
+
+
+def sms_guard(apply: bool = True) -> list[str]:
+    """Keeps the PSF_SMS chain right (after a reboot, a DNS change, a ufw reload). Returns findings."""
+    found = []
+    hosts = set(GUARD_HOSTS)
+    url_host = urllib.parse.urlparse(env().get("INTOUCH_SMS_API_URL", "")).hostname
+    if url_host:
+        hosts.add(url_host)
+    for tool, family in (("iptables", socket.AF_INET), ("ip6tables", socket.AF_INET6)):
+        if not sh(f"command -v {tool}").strip():
+            continue
+        if GUARD_OFF.exists():
+            if sh(f"{tool} -S {GUARD_CHAIN} 2>/dev/null").strip():
+                sh(f"{tool} -D OUTPUT -j {GUARD_CHAIN} 2>/dev/null; {tool} -F {GUARD_CHAIN}; {tool} -X {GUARD_CHAIN}")
+            continue
+        ips = sorted(set().union(*(_ips(h, family) for h in hosts)))
+        if not ips:
+            continue
+        try:
+            uid = pwd.getpwnam(SMS_USER).pw_uid
+        except KeyError:
+            return ["sms guard: user psfapp missing"]
+        want = [f"-A {GUARD_CHAIN} -m conntrack --ctstate RELATED,ESTABLISHED -j RETURN"]   # only NEW connections checked
+        for ip in ips:
+            want += [f"-A {GUARD_CHAIN} -d {ip}/{32 if family == socket.AF_INET else 128} -p tcp -m owner --uid-owner {uid} -j RETURN",
+                     (f"-A {GUARD_CHAIN} -d {ip}/{32 if family == socket.AF_INET else 128} -p tcp -m conntrack "
+                      f"--ctstate NEW -j LOG --log-prefix \"PSF-SMS-BLOCKED \" --log-uid"),
+                     f"-A {GUARD_CHAIN} -d {ip}/{32 if family == socket.AF_INET else 128} -p tcp -j REJECT --reject-with tcp-reset"]
+        have = [ln for ln in sh(f"{tool} -S {GUARD_CHAIN} 2>/dev/null").splitlines() if ln.startswith("-A ")]
+        jump = sh(f"{tool} -C OUTPUT -j {GUARD_CHAIN} 2>&1; echo rc=$?").strip().endswith("rc=0")
+        have_ips = {m.group(1) for h in have for m in [re.search(r"-d (\S+?)(?:/\d+)? ", h)] if m}
+        ok = (jump and len(have) == len(want) and have_ips == set(ips)
+              and sum(f"--uid-owner {uid} " in h for h in have) == len(ips) and sum("REJECT" in h for h in have) == len(ips)
+              and "ESTABLISHED" in (have[0] if have else ""))
+        if ok:
+            continue
+        if apply:
+            sh(f"{tool} -N {GUARD_CHAIN} 2>/dev/null; {tool} -F {GUARD_CHAIN}")
+            for w in want:
+                sh(f"{tool} {w}")
+            if not jump:
+                sh(f"{tool} -I OUTPUT 1 -j {GUARD_CHAIN}")
+            log("INFO", f"sms guard: {tool} rules set for InTouch {', '.join(ips)} (only {SMS_USER} may connect)")
+    # who was refused since the last run
+    last = load("sms-guard-seen.json", {"since": time.time() - 600})
+    since = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(last["since"]))
+    now = time.time()
+    lines = sh(f"journalctl -k --since '{since}' --no-pager -q -g PSF-SMS-BLOCKED 2>/dev/null").splitlines()
+    save("sms-guard-seen.json", {"since": now})
+    who = {}
+    for ln in lines:
+        m = re.search(r"UID=(\d+)", ln)
+        if m:
+            u = int(m.group(1))
+            try:
+                name = pwd.getpwuid(u).pw_name
+            except KeyError:
+                name = f"uid {u}"
+            who[name] = who.get(name, 0) + 1
+    for name, n in who.items():
+        found.append(f"blocked {n} connection(s) to InTouch from user '{name}': something on this server tries SMS "
+                     f"outside the website (old app or script with another password?)")
+    return found
 
 
 def alert(items: list[str]) -> None:
@@ -284,6 +460,10 @@ def cmd_check(quiet=False) -> int:
     else:
         for d in diff(base, now):
             (high if not d.startswith(("file changed: /etc/nginx", "file added: /etc/letsencrypt")) else warn).append(d)
+    try:
+        high.extend(sms_guard())
+    except Exception as ex:  # noqa: BLE001 - the guard must never stop the other checks
+        log("WARN", f"sms guard: {type(ex).__name__}: {ex}")
     logins, failed, new_ips = ssh_logins(6)
     for n in new_ips:
         high.append(f"SSH login {n} (address never seen before)")

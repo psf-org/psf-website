@@ -1,3 +1,4 @@
+import asyncio
 import math
 import re
 from dataclasses import dataclass, field
@@ -7,6 +8,7 @@ import httpx
 
 from app.core.config import settings
 from app.core.logging import log
+from app.modules.notify import intouch_guard
 from app.modules.notify.phone import normalize_many
 
 GSM7 = set("@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà")
@@ -87,21 +89,52 @@ class IntouchProvider:
     def __init__(self, transport: httpx.AsyncBaseTransport | None = None):
         self._transport = transport
 
+    CHUNK = 500          # recipients per InTouch request (a big campaign = a few parallel requests)
+    PARALLEL = 4
+
     async def send_raw(self, recipients: list[str], message: str, sender: str) -> dict:
-        if not (settings.INTOUCH_SMS_USERNAME and settings.INTOUCH_SMS_PASSWORD):
-            return {"success": False, "error": "InTouch credentials not configured"}
-        payload = intouch_payload(recipients, message, sender)
+        """GUIDE-029: credentials only from api/.env exactly as written (intouch_guard); after one refusal nothing
+        else is sent with that password. Big lists: the first chunk alone (proves the login), the rest in parallel."""
         try:
-            async with httpx.AsyncClient(timeout=settings.INTOUCH_SMS_TIMEOUT_SECONDS, transport=self._transport) as client:
-                r = await client.post(
-                    settings.INTOUCH_SMS_API_URL,
-                    data=payload,
-                    auth=(settings.INTOUCH_SMS_USERNAME, settings.INTOUCH_SMS_PASSWORD),
-                    headers={"Accept-Charset": "UTF-8"},
-                )
+            user, pw = intouch_guard.credentials()
+        except intouch_guard.Refused as e:
+            log.warning("sms.intouch.not_sent", reason=e.reason)
+            return {"success": False, "error": e.reason, "_http_status": 0, "_refused": True}
+        payload = intouch_payload(recipients, message, sender)
+        chunks = [recipients[i:i + self.CHUNK] for i in range(0, len(recipients), self.CHUNK)] or [[]]
+        limits = httpx.Limits(max_connections=self.PARALLEL, max_keepalive_connections=self.PARALLEL)
+        async with httpx.AsyncClient(timeout=settings.INTOUCH_SMS_TIMEOUT_SECONDS, transport=self._transport,
+                                     limits=limits) as client:
+            first = await self._post(client, user, pw, {**payload, "recipients": ",".join(chunks[0])})
+            if len(chunks) == 1 or first.get("success") is not True:
+                return first
+            sem = asyncio.Semaphore(self.PARALLEL)
+
+            async def one(chunk):
+                async with sem:
+                    try:
+                        intouch_guard.credentials()          # stop at once if a parallel request was refused
+                    except intouch_guard.Refused as e:
+                        return {"success": False, "error": e.reason}
+                    return await self._post(client, user, pw, {**payload, "recipients": ",".join(chunk)})
+            rest = await asyncio.gather(*(one(c) for c in chunks[1:]))
+        merged = {**first, "details": list(first.get("details") or [])}
+        for r in rest:
+            merged["details"] += list(r.get("details") or [])
+            if r.get("success") is not True:
+                merged["success"] = False
+                merged["error"] = r.get("error") or r.get("response_message") or "part of the list was not sent"
+        return merged
+
+    async def _post(self, client: httpx.AsyncClient, user: str, pw: str, payload: dict) -> dict:
+        try:
+            r = await client.post(settings.INTOUCH_SMS_API_URL, data=payload, auth=(user, pw),
+                                  headers={"Accept-Charset": "UTF-8"})
         except httpx.HTTPError as e:
             log.error("sms.intouch.http_error", error=str(e))
             return {"success": False, "error": f"HTTP error: {type(e).__name__}"}
+        if intouch_guard.is_auth_refusal(r.status_code, r.text):
+            intouch_guard.record_refusal(user, pw, r.status_code, r.text)
         try:
             data = r.json()
         except ValueError:

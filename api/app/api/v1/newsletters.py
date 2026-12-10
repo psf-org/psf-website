@@ -1,5 +1,6 @@
 from fastapi import (
  APIRouter,
+ BackgroundTasks,
  Depends,
  Request,
  Query,
@@ -34,6 +35,34 @@ from app.services.newsletters import (
 from app.services.images import process_image, ImageException, ALLOWED_MIME
 from app.services.files import save_pdf, FileException
 from app.services.rbac import get_user_privileges
+
+
+def _month(value: str):
+ """GUIDE-029: the month field sends YYYY-MM; YYYY-MM-DD still works (back issues with a day)."""
+ import re
+ from datetime import date as _date
+ v = (value or "").strip()
+ if re.fullmatch(r"\d{4}-\d{2}", v):
+  v += "-01"
+ try:
+  return _date.fromisoformat(v)
+ except ValueError:
+  raise HTTPException(status_code=400, detail="Publication month must look like 2026-11")
+
+
+async def _shrink_later(newsletter_id: int, public_path: str) -> None:
+ """Lighter PDF after the upload has answered (Ghostscript; see common/media.shrink_pdf)."""
+ import asyncio
+ from sqlalchemy import update as _upd
+ from app.common.media import shrink_pdf
+ from app.db.engines import ApexSession
+ from app.models import Newsletter
+ new_size = await asyncio.to_thread(shrink_pdf, public_path)
+ if new_size:
+  async with ApexSession() as s:
+   await s.execute(_upd(Newsletter).where(Newsletter.newsletter_id == newsletter_id,
+                                          Newsletter.pdf_path == public_path).values(pdf_size_bytes=new_size))
+   await s.commit()
 router = APIRouter(prefix="/content", tags=["content"])
 @router.get("/newsletters", response_model=NewsletterListResponse)
 async def list_view(
@@ -77,23 +106,18 @@ async def create(
  is_featured: bool = Form(False),
  ai_indexable: bool = Form(True),
  is_public_visible: bool = Form(True),
+ background: BackgroundTasks = None,
  apex_db: AsyncSession = Depends(get_apex_db),
  actor: Account = Depends(require_privilege("post_create")),
 ):
- if pdf.content_type != "application/pdf":
+ if pdf.content_type not in ("application/pdf", "application/x-pdf", "application/octet-stream"):
   raise HTTPException(status_code=400, detail="PDF file required")
+ pm = _month(publication_month)            # checked before the file is stored
  pdf_bytes = await pdf.read()
  try:
   pdf_public, size_bytes = save_pdf(pdf_bytes, kind="newsletters/pending")
  except FileException as e:
   raise HTTPException(status_code=400, detail=str(e))
- from datetime import date as _date
- try:
-  pm = _date.fromisoformat(publication_month)
- except Exception:
-  raise HTTPException(
-   status_code=400, detail="publication_month must be YYYY-MM-DD"
-  )
  payload_data = NewsletterCreate(
   slug=slug,
   title_en=title_en,
@@ -117,7 +141,10 @@ async def create(
   ip=get_client_ip(request),
   user_agent=request.headers.get("user-agent"),
  )
- return NewsletterDetail.model_validate(n)
+ out = NewsletterDetail.model_validate(n)
+ if background is not None:
+  background.add_task(_shrink_later, n.newsletter_id, n.pdf_path)
+ return out
 @router.patch("/newsletters/{newsletter_id}", response_model=NewsletterDetail)
 async def update(
  newsletter_id: int,
@@ -171,10 +198,11 @@ async def replace_newsletter_pdf(
  newsletter_id: int,
  request: Request,
  file: UploadFile = File(...),
+ background: BackgroundTasks = None,
  apex_db: AsyncSession = Depends(get_apex_db),
  actor: Account = Depends(require_privilege("post_edit")),
 ):
- if file.content_type != "application/pdf":
+ if file.content_type not in ("application/pdf", "application/x-pdf", "application/octet-stream"):
   raise HTTPException(status_code=400, detail="PDF file required")
  pdf_bytes = await file.read()
  try:
@@ -192,7 +220,10 @@ async def replace_newsletter_pdf(
   ip=get_client_ip(request),
   user_agent=request.headers.get("user-agent"),
  )
- return NewsletterDetail.model_validate(n)
+ out = NewsletterDetail.model_validate(n)
+ if background is not None:
+  background.add_task(_shrink_later, n.newsletter_id, n.pdf_path)
+ return out
 @router.post("/newsletters/{newsletter_id}/status", response_model=NewsletterDetail)
 async def status_transition(
  newsletter_id: int,

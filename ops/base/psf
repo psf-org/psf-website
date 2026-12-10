@@ -37,6 +37,8 @@
 #   sudo psf revoke <user>             end it now
 #   sudo psf audit [user] [today|24h|7d]      what a user ran (auditd), e.g. sudo psf audit uploader
 #   sudo psf watch [status|report|test-alert] security watch (psf-watch)
+#   sudo psf sms [status]              SMS: password check (api/.env only), paused or not, who was blocked from InTouch
+#   sudo psf sms resume                after InTouch unblocked the account (same password): allow ONE new try
 #   sudo psf ai on [model]|off         private assistant (Ollama, local only; default qwen2.5:1.5b, bigger: qwen2.5:3b)
 set -uo pipefail
 APP=${PSF_APP:-/opt/apps/psf-site}
@@ -312,6 +314,37 @@ cmd_whoami(){
     [ -f "$GRANTS/$WHO" ] && { local l e _r; read -r l e _r < "$GRANTS/$WHO"; ok "temporary '$l' until $(date -d "@$e" '+%H:%M %d %b')"; }
   fi
 }
+cmd_sms(){ # GUIDE-029: one InTouch password (api/.env), never a retry after a refusal, only the website may connect
+  real_admin
+  local f=/var/lib/$APP_USER/.psf-sms-paused.json
+  case "${1:-status}" in
+    resume)
+      if [ -f "$f" ]; then rm -f "$f"; ok "SMS resumed: the next SMS tries InTouch ONCE (paused again if refused)"
+      else ok "SMS was not paused"; fi ;;
+    status)
+      hdr "SMS (InTouch)"
+      local n u p
+      n=$(grep -c '^[[:space:]]*\(export[[:space:]]\+\)\?INTOUCH_SMS_PASSWORD=' "$APP/api/.env" 2>/dev/null || true)
+      u=$(grep -c '^[[:space:]]*\(export[[:space:]]\+\)\?INTOUCH_SMS_USERNAME=' "$APP/api/.env" 2>/dev/null || true)
+      [ "$n" = 1 ] && [ "$u" = 1 ] && ok "api/.env: username and password written once each (the only place used)" \
+        || warn "api/.env: INTOUCH_SMS_USERNAME written ${u:-0}x, INTOUCH_SMS_PASSWORD ${n:-0}x: must be exactly 1 each"
+      p=$(systemctl show psf-api -p Environment --value 2>/dev/null | grep -o 'INTOUCH_[A-Z_]*' || true)
+      [ -z "$p" ] && ok "no InTouch value set outside api/.env (service environment)" || warn "also set in the service: $p (remove it)"
+      grep -rlsI --exclude-dir={node_modules,.next,.git,.venv,_deleted,uploads} -E 'INTOUCH_SMS_PASSWORD|intouchsms' \
+        /etc /opt /srv /home /root /var/www 2>/dev/null | grep -v -E "^$APP/(api/(app|tests)/|ops/|tools/|README|api/\.env\.example)" \
+        | grep -v -E "^$APP/api/\.env$|^/usr/local/sbin/psf" | sed 's/^/  other file with InTouch settings: /' || true
+      if [ -f "$f" ]; then warn "PAUSED: $(cat "$f")"; echo "  → fix the password in api/.env (sudo psf env), or after InTouch unblocks it: sudo psf sms resume"
+      else ok "not paused"; fi
+      if iptables -S PSF_SMS >/dev/null 2>&1; then ok "network guard on: only $APP_USER can reach InTouch ($(iptables -S PSF_SMS | grep -c RETURN) address(es))"
+      else warn "network guard not set yet (psf-watch sets it within 5 minutes: sudo psf-watch check)"; fi
+      hdr "Blocked attempts to reach InTouch (7 days)"
+      journalctl -k --since "7 days ago" --no-pager -q -g PSF-SMS-BLOCKED 2>/dev/null | grep -o 'UID=[0-9]*' | sort | uniq -c \
+        | while read -r c id; do echo "  $c x from user $(getent passwd "${id#UID=}" | cut -d: -f1 || echo "${id}")"; done
+      hdr "Last SMS errors (API, 24 h)"
+      journalctl -u psf-api --since "24 hours ago" --no-pager -q 2>/dev/null | grep -E 'sms\.intouch\.(auth_refused|not_sent|http_error)' | tail -5 || true ;;
+    *) die "psf sms [status|resume]" ;;
+  esac
+}
 cmd_motd(){ # called by /etc/update-motd.d/99-psf (as root)
   echo; echo "=== PSF server $(hostname) === $(date '+%Y-%m-%d %H:%M')  load $(cut -d' ' -f1-3 /proc/loadavg)"
   local u down=(); for u in "${UNITS[@]}"; do systemctl is-active -q "$u" 2>/dev/null || down+=("$u"); done
@@ -327,6 +360,7 @@ case "$CMD" in
   uploader) cmd_uploader "$@" ;; grant) cmd_grant "$@" ;; revoke) cmd_revoke "$@" ;; audit) cmd_audit "$@" ;;
   whoami) cmd_whoami ;; motd) cmd_motd ;;
   watch) real_admin; psf-watch "${@:-status}" ;;
+  sms) cmd_sms "$@" ;;
   ai) need admin; case "${1:-}" in on) m="${2:-qwen2.5:1.5b}"; [[ "$m" =~ ^[a-z0-9._-]+(:[a-z0-9._-]+)?$ ]] || die "model name like qwen2.5:3b"
         AI_MODEL="$m" bash "$APP/ops/server/bootstrap.sh" ai ;; off)
         sed -i 's/^AI_PROVIDER=.*/AI_PROVIDER=builtin/' "$APP/api/.env"; systemctl disable --now ollama 2>/dev/null; restart_units psf-api ;;

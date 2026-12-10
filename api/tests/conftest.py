@@ -23,6 +23,7 @@ os.environ.setdefault("SECRET_KEY", "test-secret-key-that-is-long-enough-for-hs2
 os.environ.setdefault("SMS_PROVIDER", "log")
 os.environ.setdefault("EMAIL_PROVIDER", "log")
 os.environ.setdefault("UPLOAD_ROOT", "/tmp/psf-test-uploads")
+os.environ["PSF_SMS_STATE_DIR"] = __import__("tempfile").mkdtemp(prefix="psf-sms-state-")   # GUIDE-029 pause flag
 os.environ.setdefault("PREVIEW_MENU_ITEMS", "")  # preview gating is tested on its own (test_step11.py)
 
 import httpx

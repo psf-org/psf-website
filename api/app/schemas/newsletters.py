@@ -62,6 +62,12 @@ class NewsletterUpdate(BaseModel):
  ai_indexable: bool | None = None
  is_public_visible: bool | None = None
  published_at: datetime | None = None   # GUIDE-029: real date for back issues (IT super admin only)
+ @field_validator("publication_month", mode="before")
+ @classmethod
+ def _month_only(cls, v):           # GUIDE-029: the month picker sends YYYY-MM
+  if isinstance(v, str) and len(v.strip()) == 7:
+   return v.strip() + "-01"
+  return v
 class NewsletterStatusUpdate(BaseModel):
  target_status: str
  @field_validator("target_status")

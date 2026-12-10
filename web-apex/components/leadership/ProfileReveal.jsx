@@ -103,9 +103,10 @@ export function Journey({ items = [] }) {
               <div className="prof__tl-head">
                 <span className="prof__tl-role">{t.position || "—"}</span>
                 {t.is_current && <span className="prof__tl-badge prof__tl-badge--now">Current</span>}
-                {t.reason_label && <span className="prof__tl-badge">{t.reason_label}</span>}
+                {t.reason_label && !(t.is_current && t.reason_label === "Current") && <span className="prof__tl-badge">{t.reason_label}</span>}
               </div>
               {t.department && <div className="prof__tl-dept">{t.department}</div>}
+              {!dates && t.years && <div className="prof__tl-range">{t.years}</div>}
               {dates && t.started_at && <div className="prof__tl-range">{fmtRange(t.started_at, t.ended_at, t.is_current)}</div>}
               {t.notes && !/user_id/i.test(t.notes) && <div className="prof__tl-notes">{t.notes}</div>}
             </div>

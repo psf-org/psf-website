@@ -152,8 +152,20 @@ async def update_event(
         fields = [str(f).strip()[:60] for f in (reg.get("fields") or []) if str(f).strip()][:3]
         meta["registration"] = {"mode": mode, "fields": fields, "open": reg.get("open", True) is not False}
         updates["registration_required"] = mode != "none"
-    # GUIDE-029: a placeholder edition stops saying "details being confirmed" once real dates or a venue are saved
-    if meta.get("placeholder") and any(k in updates for k in ("starts_at", "ends_at", "location_name", "description_en")):
+    # GUIDE-029: new dates typed in = the dates are known. "To be confirmed" goes off by itself, unless the editor
+    # ticked it again in the same save.
+    def _moved(k):
+        old_v, new_v = getattr(e, k, None), updates.get(k)
+        if k not in updates or new_v is None:
+            return False
+        try:
+            return old_v is None or abs((new_v - old_v).total_seconds()) >= 60
+        except TypeError:                      # naive vs aware: compare the wall-clock values
+            return new_v.replace(tzinfo=None) != old_v.replace(tzinfo=None)
+    if (_moved("starts_at") or _moved("ends_at")) and e.date_tbc and updates.get("date_tbc", e.date_tbc) == e.date_tbc:
+        updates["date_tbc"] = False
+    if meta.get("placeholder") and (_moved("starts_at") or _moved("ends_at") or any(
+            k in updates and updates[k] != getattr(e, k, None) for k in ("location_name", "description_en"))):
         meta.pop("placeholder", None)
         if "description_en" not in updates and (e.description_en or "").startswith("Dates and venue are being confirmed"):
             e.description_en = None

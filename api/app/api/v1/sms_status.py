@@ -20,8 +20,31 @@ async def sms_status(_: Account = Depends(require_privilege("sms_send"))):
     else:
         note = (f"Test mode (SMS_PROVIDER={settings.SMS_PROVIDER}): messages are only written to the API log, "
                 "nobody receives them.")
+    blocked = None
+    if settings.SMS_PROVIDER == "intouch":
+        from app.modules.notify import intouch_guard
+        try:
+            intouch_guard.credentials()
+        except intouch_guard.Refused as e:
+            blocked, live = e.reason, False
+            note = e.reason
     return {"provider": settings.SMS_PROVIDER, "credentials": creds, "live": live,
-            "sender": settings.INTOUCH_SMS_SENDER, "note": note}
+            "sender": settings.INTOUCH_SMS_SENDER, "note": note, "paused": blocked,
+            "can_resume": bool(blocked and blocked.startswith("SMS paused"))}
+
+
+@router.post("/resume")
+async def sms_resume(user: Account = Depends(require_privilege("sms_send"))):
+    """GUIDE-029: after InTouch confirms the account is unblocked (same password): allow ONE new try."""
+    from fastapi import HTTPException as _H
+    from app.core.logging import log as _log
+    from app.modules.notify import intouch_guard
+    if user.role_code != "R01":
+        raise _H(403, "Only the IT super admin can resume SMS.")
+    done = intouch_guard.resume()
+    _log.warning("sms.intouch.resumed", by=user.username, was_paused=done)
+    return {"ok": True, "was_paused": done,
+            "message": "Resumed: the next SMS tries InTouch once. If it is refused again, it pauses again."}
 
 
 # ---- GUIDE-025: the "PSF test" flow from the dashboard ------------------------------------------------------------
