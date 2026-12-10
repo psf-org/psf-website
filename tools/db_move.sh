@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Move all PSF data (both databases + uploaded files) from one machine to another in one file.
 #   bash tools/db_move.sh export                    # laptop: writes ~/psf-private/move/psf-data-<date>.tgz
+#   bash tools/db_move.sh send [host]               # laptop: copies the newest export to the server (default psf-base)
 #   bash tools/db_move.sh import <file.tgz>         # server: backs up what is there, restores, migrates, checks counts
 #   bash tools/db_move.sh counts                    # row count of every table in both databases
 #   bash tools/db_move.sh clean-tests               # remove accounts left by the API tests (pytest.*)
@@ -101,6 +102,24 @@ import)
   [ $bad = 0 ] && echo "All tables match." || echo "Differences above (migrations can add rows to new tables; anything else: stop and check)."
   echo "Data from code version $(cat "$WORK/commit"). Previous data kept in $BK."
   [ -n "${PSF_APPS_STOPPED:-}" ] && echo "Imported." || echo "Now: pm2 start all   and delete the archive: shred -u \"$FILE\""
+  ;;
+send)
+  # GUIDE-030: one command instead of DATA=…; scp "$DATA" (an empty $DATA in a new terminal = scp error)
+  HOST=${2:-psf-base}
+  F=$(ls -t "$HOME"/psf-private/move/psf-data-*.tgz 2>/dev/null | head -1 || true)
+  [ -n "$F" ] || die "no export found: run  bash tools/db_move.sh export  first"
+  say "sending $(basename "$F") ($(du -h "$F" | cut -f1)) to $HOST"
+  if ! scp -o ConnectTimeout=15 "$F" "$HOST:"; then
+    echo "scp (SFTP mode) failed, trying the classic scp protocol …"
+    scp -O -o ConnectTimeout=15 "$F" "$HOST:" || {
+      echo "scp failed again, sending through ssh instead …"
+      ssh "$HOST" "umask 077; cat > '$(basename "$F")'" < "$F" || die "could not copy the file"
+    }
+  fi
+  ssh "$HOST" "sha256sum '$(basename "$F")'" | cut -d' ' -f1 > /tmp/.psf-sum-remote
+  [ "$(sha256sum "$F" | cut -d' ' -f1)" = "$(cat /tmp/.psf-sum-remote)" ] && rm -f /tmp/.psf-sum-remote \
+    && say "copied and checked. On the server: sudo psf data ~/$(basename "$F") && shred -u ~/psf-data-*.tgz" \
+    || die "the copy on $HOST does not match: send again"
   ;;
 clean-tests)
   psql "$ACC" -q -v ON_ERROR_STOP=1 -1 \

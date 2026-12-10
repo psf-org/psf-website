@@ -6,7 +6,7 @@ const nextConfig = {
   poweredByHeader: false,
   eslint: { ignoreDuringBuilds: true },
   // GUIDE-029: big newsletter PDFs go through the /api proxy on the laptop (the server sends /api straight to the API)
-  experimental: { middlewareClientMaxBodySize: "60mb" },
+  experimental: { middlewareClientMaxBodySize: 60 * 1024 * 1024 },
   async rewrites() {
     return [
       { source: "/api/v1/:path*", destination: `${API}/api/v1/:path*` },
