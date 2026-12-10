@@ -3,11 +3,17 @@
 // now or coming up. Goes to Dashboard → Exhibition feedback (one tab per exhibition).
 import { useState } from "react";
 import { api } from "@/lib/api";
+import RegisterQR from "./RegisterQR";
 import "./ExpoFeedback.css";
 
 const KINDS = [["idea", "Idea"], ["praise", "Praise"], ["problem", "Problem"], ["question", "Question"], ["exhibitor", "I want to exhibit"]];
+const EXPO = ["exhibition", "ritf_expo"];
 
-export default function ExpoFeedback({ slug, title, phase }) {
+// GUIDE-030: every event gets feedback (expos, NBF, GBF, forums…), plus a QR code people scan at the venue.
+export default function ExpoFeedback({ slug, title, phase, eventType, qrUrl }) {
+  const expo = !eventType || EXPO.includes(eventType);
+  const kinds = expo ? KINDS : KINDS.filter(([k]) => k !== "exhibitor");
+  const noun = expo ? "expo" : "event";
   const [f, setF] = useState({ kind: "idea", rating: 0, message: "", name: "", email: "", phone: "", organization: "", role: "visitor", website: "" });
   const [state, setState] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -25,10 +31,15 @@ export default function ExpoFeedback({ slug, title, phase }) {
   if (state?.ok) return <div className="xf xf--done" id="feedback"><b>✓</b> {state.ok}</div>;
   return (
     <form className="xf" id="feedback" onSubmit={send}>
-      <h2>{phase === "ongoing" ? "You are at the expo? Tell us how it is going" : phase === "past" ? "Were you there? Tell us how it went" : "Help us shape this expo"}</h2>
-      <p className="xf__lead">Ideas, praise, problems or questions about <b>{title}</b>. The organising team reads every message.</p>
+      <div className="xf__head">
+        <div>
+          <h2>{phase === "ongoing" ? `You are at the ${noun}? Tell us how it is going` : phase === "past" ? "Were you there? Tell us how it went" : `Help us shape this ${noun}`}</h2>
+          <p className="xf__lead">Ideas, praise, problems or questions about <b>{title}</b>. The organising team reads every message.</p>
+        </div>
+        {qrUrl && <RegisterQR url={qrUrl} size={96} label="Scan to give feedback" />}
+      </div>
       <div className="xf__kinds" role="radiogroup" aria-label="Type of feedback">
-        {KINDS.map(([k, l]) => (
+        {kinds.map(([k, l]) => (
           <button type="button" key={k} role="radio" aria-checked={f.kind === k} className={f.kind === k ? "is-on" : ""}
             onClick={() => setF({ ...f, kind: k, role: k === "exhibitor" ? "exhibitor" : f.role })}>{l}</button>
         ))}
@@ -48,7 +59,8 @@ export default function ExpoFeedback({ slug, title, phase }) {
         <input placeholder="Company / organisation" value={f.organization} onChange={set("organization")} maxLength={200} />
       </div>
       <select value={f.role} onChange={set("role")} aria-label="I am">
-        <option value="visitor">I am a visitor</option><option value="exhibitor">I am an exhibitor</option>
+        <option value="visitor">{expo ? "I am a visitor" : "I attended / took part"}</option>
+        {expo && <option value="exhibitor">I am an exhibitor</option>}
         <option value="partner">I am a partner / sponsor</option><option value="other">Other</option>
       </select>
       <input className="xf__hp" tabIndex={-1} autoComplete="off" value={f.website} onChange={set("website")} aria-hidden="true" />

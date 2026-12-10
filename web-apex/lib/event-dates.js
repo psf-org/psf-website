@@ -58,7 +58,7 @@ export function eventPhase(ev, now = new Date()) {
 /** GUIDE-026U: exhibitions take visitor feedback from 60 days before the start until 30 days after the end. */
 export const EXPO_TYPES = ["exhibition", "ritf_expo"];
 export function feedbackOpen(ev, now = new Date()) {
-  if (!ev || !EXPO_TYPES.includes(ev.event_type)) return false;
+  if (!ev) return false;            // GUIDE-030: every event (expos, NBF, GBF, forums…)
   const s = startOf(ev) ? new Date(startOf(ev)) : null;
   if (!s) return true;
   const e = endOf(ev) ? new Date(endOf(ev)) : new Date(s.getTime() + 24 * 3600 * 1000);

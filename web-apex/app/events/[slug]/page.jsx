@@ -262,7 +262,8 @@ export default async function EventDetailPage({ params }) {
           </div>
           {/* Step 16 (GUIDE-026): feedback on exhibitions that are on now or coming up */}
           {feedbackOpen(ev) && (
-            <ExpoFeedback slug={ev.slug} title={ev.title_en || ev.title} phase={eventPhase(ev)} />
+            <ExpoFeedback slug={ev.slug} title={ev.title_en || ev.title} phase={eventPhase(ev)} eventType={ev.event_type}
+              qrUrl={`${SITE.url}/events/${ev.slug}#feedback`} />
           )}
         </Container>
       </Section>

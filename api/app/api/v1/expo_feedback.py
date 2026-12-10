@@ -1,4 +1,5 @@
 """Step 16 (GUIDE-026): feedback from visitors and exhibitors on exhibitions that are on now or coming up.
+GUIDE-030: open for EVERY published event (NBF, GBF, forums, conferences…), with a QR code on the event page.
 
 Public:
   POST /public/expo-feedback/{slug}     kind, message, rating 1-5, optional name / e-mail / phone / organization, role.
@@ -57,10 +58,10 @@ async def give_feedback(slug: str, body: FeedbackIn, request: Request, db: Async
         raise HTTPException(429, "Thank you! You have sent several messages already; please try again later.")
     ev = (await db.execute(text(
         "SELECT event_id, title_en FROM events WHERE slug = :s AND status = 'published' AND is_publicly_visible "
-        "AND event_type = ANY(:t) AND starts_at <= now() + interval '60 days' "
-        "AND coalesce(ends_at, starts_at) >= now() - interval '30 days'"), {"s": slug, "t": list(EXPO_TYPES)})).first()
+        "AND starts_at <= now() + interval '60 days' "
+        "AND coalesce(ends_at, starts_at) >= now() - interval '30 days'"), {"s": slug})).first()
     if ev is None:
-        raise HTTPException(404, "Feedback is open for exhibitions that are on now or coming up.")
+        raise HTTPException(404, "Feedback is open from 60 days before an event until 30 days after it.")
     salt = settings.SECRET_KEY
     await db.execute(text(
         "INSERT INTO expo_feedback (event_id, kind, rating, message, name, email, phone, organization, role, ip_hash) "
@@ -81,10 +82,10 @@ async def expos(db: AsyncSession = Depends(get_apex_db), _: Account = Depends(re
         "  round(avg(f.rating)::numeric, 1) AS rating, "
         "  (e.starts_at <= now() + interval '60 days' AND coalesce(e.ends_at, e.starts_at) >= now() - interval '30 days') AS open "
         "FROM events e LEFT JOIN expo_feedback f ON f.event_id = e.event_id AND f.status <> 'spam' "
-        "WHERE e.event_type = ANY(:t) AND e.status = 'published' "
+        "WHERE e.status = 'published' "
         "GROUP BY e.event_id HAVING count(f.feedback_id) > 0 "
         "   OR (e.starts_at <= now() + interval '60 days' AND coalesce(e.ends_at, e.starts_at) >= now() - interval '30 days') "
-        "ORDER BY open DESC, e.starts_at DESC LIMIT 40"), {"t": list(EXPO_TYPES)})).mappings().all()
+        "ORDER BY open DESC, e.starts_at DESC LIMIT 40"))).mappings().all()
     return [{**dict(r), "starts_at": r["starts_at"].isoformat(), "ends_at": r["ends_at"].isoformat() if r["ends_at"] else None,
              "rating": float(r["rating"]) if r["rating"] is not None else None} for r in rows]
 
