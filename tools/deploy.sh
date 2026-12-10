@@ -74,7 +74,7 @@ for app in "${BUILD[@]}"; do [ "$app" = web ] && RESTART+=(accounts-web) || REST
 if [ -n "${PSF_RESTART_FILE:-}" ]; then
   # psf-base: systemd services are restarted by "psf deploy" (root), which also turns maintenance off and runs smoke.
   printf '%s\n' "${RESTART[@]}" > "$PSF_RESTART_FILE"
-  [ "$MAINT" = 1 ] && touch "$PSF_RESTART_FILE.maint"      # psf deploy switches maintenance off after the restart
+  [ "$MAINT" = 1 ] && echo "#maint" >> "$PSF_RESTART_FILE"   # psf deploy (root) switches maintenance off after the restart
   trap - EXIT
   echo "Built $NEW (previous: $OLD). To restart: ${RESTART[*]:-nothing}"
   exit 0

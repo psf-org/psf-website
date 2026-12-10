@@ -140,7 +140,9 @@ cmd_deploy(){
     if ! as_app env PSF_RESTART_FILE="$rf" bash tools/deploy.sh main "${args[@]}"; then
       echo "deploy FAILED (nothing restarted)"; [ "$auto" = 1 ] && notify "deploy failed: sudo psf logs deploy"; exit 1
     fi
-    mapfile -t todo < <(grep -v '^$' "$rf" 2>/dev/null)
+    # GUIDE-030: deploy.sh runs as psfapp and cannot create files in /run: it writes "#maint" inside $rf instead
+    mapfile -t todo < <(grep -v -e '^$' -e '^#' "$rf" 2>/dev/null)
+    grep -qx '#maint' "$rf" 2>/dev/null && : > "$rf.maint"
     local u list=()
     for u in "${todo[@]}"; do list+=("$(unit_of "$u")"); done
     [ ${#list[@]} -gt 0 ] && restart_units "${list[@]}" && sleep 4
@@ -241,7 +243,7 @@ cmd_ssl(){
     check) need admin; shift; bash "$A" check "$@" ;;
     install) need admin; shift; bash "$A" install "$@" && notify "SSL: the paid AOS certificate is now live on all PSF sites." ;;
     free|rollback) need admin; bash "$A" rollback; [ "$(cat "$ETC/ssl-mode" 2>/dev/null)" = free ] || bash "$F" fix ;;
-    guard) bash "$A" guard; local r; r=$(paid_reminder); [ -n "$r" ] && echo "$r" ;;
+    guard) bash "$A" guard; local r; r=$(paid_reminder); [ -z "$r" ] || echo "$r" ;;   # GUIDE-030: no reminder ≠ failure
     *) die "ssl status|csr|check <files>|install <files>|free|guard" ;;
   esac
 }
