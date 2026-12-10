@@ -29,7 +29,7 @@ export default function Sidebar({ isOpen, onClose, onExpand }) {
       <div className={`psf-sidebar__backdrop ${isOpen ? "psf-sidebar__backdrop--open" : ""}`} onClick={onClose} aria-hidden="true" />
       <aside className={`psf-sidebar ${isOpen ? "psf-sidebar--open" : ""}`} aria-label="Main menu">
         <Link href="/dashboard" className="psf-sidebar__brand" onClick={onClose}>
-          <span className="psf-sidebar__logo"><img src="/logo/logo-icon.png" alt="" /></span>
+          <span className="psf-sidebar__logo"><img loading="lazy" decoding="async" src="/logo/logo-icon.png" alt="" /></span>
           <span className="psf-sidebar__brand-text"><strong>PSF Accounts</strong><span>Private Sector Federation</span></span>
         </Link>
 

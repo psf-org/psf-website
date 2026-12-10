@@ -208,7 +208,7 @@ export default function StaffEditPage() {
         <div className="stafflist__person" style={{ gap: 16 }}>
           <div className="stafflist__avatar" style={{ width: 64, height: 64 }}>
             {staff.profile_photo_path ? (
-              <img src={staff.profile_photo_path} alt="" />
+              <img loading="lazy" decoding="async" src={staff.profile_photo_path} alt="" />
             ) : (
               <span style={{ fontSize: 20 }}>{initials(staff.full_name)}</span>
             )}

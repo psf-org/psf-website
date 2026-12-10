@@ -6,6 +6,8 @@ const nextConfig = {
   poweredByHeader: false,
   eslint: { ignoreDuringBuilds: true },
   images: {
+    // GUIDE-030: keep each resized picture 30 days (default 60 s made the server resize the same photo again and again)
+    minimumCacheTTL: 2592000,
     remotePatterns: [
       { protocol: "https", hostname: "psf.org.rw" },
       { protocol: "https", hostname: "accounts.psf.org.rw" },

@@ -121,7 +121,7 @@ export default function ClusterEditor() {
         <aside className="cle__side">
           <section className="psf-profile__section">
             <h2 className="psf-profile__section-title">Cover picture</h2>
-            <div className="cle__cover">{c.cover ? <img src={c.cover} alt="" /> : <span>No cover</span>}</div>
+            <div className="cle__cover">{c.cover ? <img loading="lazy" decoding="async" src={c.cover} alt="" /> : <span>No cover</span>}</div>
             <label className="fabric-button fabric-button--ghost cle__upload">
               Change picture<input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => cover(e.target.files?.[0])} />
             </label>

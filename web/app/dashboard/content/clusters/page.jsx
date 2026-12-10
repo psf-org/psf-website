@@ -27,7 +27,7 @@ export default function ClustersPage() {
         {(rows || []).map((c) => (
           <article key={c.cluster_id} className="cla-card" style={{ "--accent": c.accent || "#1a7a3f" }}>
             <div className="cla-card__cover">
-              {c.cover ? <img src={c.cover} alt="" /> : <span className="cla-card__icon">{ICON[c.code] || "📊"}</span>}
+              {c.cover ? <img loading="lazy" decoding="async" src={c.cover} alt="" /> : <span className="cla-card__icon">{ICON[c.code] || "📊"}</span>}
             </div>
             <div className="cla-card__body">
               <h2>{c.name}</h2>

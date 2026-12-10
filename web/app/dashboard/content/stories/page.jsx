@@ -31,7 +31,7 @@ function Upload({ label, value, onChange }) {
   return (
     <label className="ui-field">{label}
       <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-        {value && <img src={value} alt="" style={{ width: 64, height: 48, objectFit: "cover", borderRadius: 8 }} />}
+        {value && <img loading="lazy" decoding="async" src={value} alt="" style={{ width: 64, height: 48, objectFit: "cover", borderRadius: 8 }} />}
         <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} />
         {value && <button type="button" className="ui-btn ui-btn--ghost ui-btn--sm" onClick={() => onChange("")}>Remove</button>}
       </div>

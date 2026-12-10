@@ -114,7 +114,7 @@ export default function NewBannerPage() {
                   onDragLeave={() => setDrag(false)}
                   onDrop={(e) => { e.preventDefault(); setDrag(false); pick(e.dataTransfer.files?.[0]); }}
                 >
-                  {preview ? <img src={preview} alt="" /> : (
+                  {preview ? <img loading="lazy" decoding="async" src={preview} alt="" /> : (
                     <span className="bnf__drop-empty"><b>Drop a picture here or click to choose</b><small>Best size {place.size} px · JPEG, PNG or WebP · up to 20 MB</small></span>
                   )}
                 </div>

@@ -77,7 +77,7 @@ export function Photo({ src, name, className }) {
   useEffect(() => {
     setBad(false);
   }, [src]);
-  return src && !bad ? <img src={src} alt="" className={className} onError={() => setBad(true)} /> : <span className={className}>{initials(name)}</span>;
+  return src && !bad ? <img loading="lazy" decoding="async" src={src} alt="" className={className} onError={() => setBad(true)} /> : <span className={className}>{initials(name)}</span>;
 }
 
 export function Avatar({ src, name, size = 36 }) {

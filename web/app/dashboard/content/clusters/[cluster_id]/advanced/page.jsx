@@ -259,7 +259,7 @@ function InfoTab({ cluster, accessToken, onSaved, onError }) {
           }}
         >
           {cluster.cover_image_path ? (
-            <img
+            <img loading="lazy" decoding="async"
               src={cluster.cover_image_path}
               alt=""
               style={{

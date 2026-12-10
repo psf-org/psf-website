@@ -77,7 +77,7 @@ export default function GalleryPhotos({ g, setG, token, onError }) {
 
       <div className="gph__top">
         <div className="gph__cover">
-          {coverPath ? <img src={coverPath} alt="" /> : <div className="gph__cover-empty">No cover yet</div>}
+          {coverPath ? <img loading="lazy" decoding="async" src={coverPath} alt="" /> : <div className="gph__cover-empty">No cover yet</div>}
           <span className="gph__cover-tag">{coverPath ? (auto ? "Cover · automatic (first photo)" : "Cover") : "Cover"}</span>
           {!auto && <button type="button" className="gph__cover-reset" disabled={busy === "cauto"} onClick={() => makeCover(null)}>Use first photo</button>}
         </div>
