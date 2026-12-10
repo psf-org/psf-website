@@ -136,6 +136,40 @@ async def update_event(
     }
 
     updates = payload.model_dump(exclude_unset=True)
+    # GUIDE-029: the address (slug) can change until the event is first published, then it stays (shared links)
+    new_slug = updates.pop("slug", None)
+    if new_slug and new_slug != e.slug:
+        if e.published_at is not None:
+            raise HTTPException(status_code=409, detail="The address cannot change after the event was published "
+                                "(links already shared would break). Ask IT if it must change.")
+        if (await db.execute(select(Event.event_id).where(Event.slug == new_slug, Event.event_id != e.event_id))).first():
+            raise HTTPException(status_code=409, detail=f"Another event already uses the address '{new_slug}'.")
+        e.slug = new_slug
+    reg = updates.pop("registration", None)
+    meta = dict(e.extra_metadata or {})
+    if reg is not None:
+        mode = reg.get("mode") if reg.get("mode") in ("none", "external", "self") else "none"
+        fields = [str(f).strip()[:60] for f in (reg.get("fields") or []) if str(f).strip()][:3]
+        meta["registration"] = {"mode": mode, "fields": fields, "open": reg.get("open", True) is not False}
+        updates["registration_required"] = mode != "none"
+    # GUIDE-029: new dates typed in = the dates are known. "To be confirmed" goes off by itself, unless the editor
+    # ticked it again in the same save.
+    def _moved(k):
+        old_v, new_v = getattr(e, k, None), updates.get(k)
+        if k not in updates or new_v is None:
+            return False
+        try:
+            return old_v is None or abs((new_v - old_v).total_seconds()) >= 60
+        except TypeError:                      # naive vs aware: compare the wall-clock values
+            return new_v.replace(tzinfo=None) != old_v.replace(tzinfo=None)
+    if (_moved("starts_at") or _moved("ends_at")) and e.date_tbc and updates.get("date_tbc", e.date_tbc) == e.date_tbc:
+        updates["date_tbc"] = False
+    if meta.get("placeholder") and (_moved("starts_at") or _moved("ends_at") or any(
+            k in updates and updates[k] != getattr(e, k, None) for k in ("location_name", "description_en"))):
+        meta.pop("placeholder", None)
+        if "description_en" not in updates and (e.description_en or "").startswith("Dates and venue are being confirmed"):
+            e.description_en = None
+    e.extra_metadata = meta
     for k, v in updates.items():
         setattr(e, k, v)
     e.updated_at = _now()
@@ -167,6 +201,9 @@ async def set_cover_image(
 ) -> Event:
     e = await get_event(db, event_id)
     before = {"cover_image_path": e.cover_image_path}
+    if e.cover_image_path and e.cover_image_path != cover_path:
+        from app.services.files import retire_upload
+        retire_upload(e.cover_image_path)   # GUIDE-029: old cover → uploads/_deleted (purged after 150 days)
     e.cover_image_path = cover_path
     e.updated_at = _now()
     await db.commit()

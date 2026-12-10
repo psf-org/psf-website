@@ -7,6 +7,7 @@ import Container from "@/components/common/Container";
 import Icon from "@/components/common/Icon";
 import { resolveMediaUrl } from "@/lib/media";
 import "./Newsletters.css";
+import L from "@/components/common/L";
 export const metadata = {
 title: "Newsletters",
 description:
@@ -72,9 +73,9 @@ className="nl-card"
 <div className="nl-card__month">
 {fmtMonth(n.publication_month)}
 </div>
-<h3 className="nl-card__title">{n.title_en}</h3>
+<h3 className="nl-card__title"><L en={n.title_en} fr={n.title_fr} /></h3>
 {n.description_en && (
-<p className="nl-card__desc">{n.description_en}</p>
+<p className="nl-card__desc"><L en={n.description_en} fr={n.description_fr} /></p>
 )}
 <span className="nl-card__cta">
 Read newsletter <Icon name="arrowRight" size={14} />

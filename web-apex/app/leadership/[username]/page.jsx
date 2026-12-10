@@ -109,7 +109,9 @@ className="prof__social"
 <p className="prof__position">
 {p.title || p.position}
 {p.is_acting && <span className="prof__acting">Acting</span>}
+{p.former && <span className="prof__acting prof__former">Former</span>}
 </p>
+
 {p.department && <p className="prof__dept">{p.department}</p>}
 {p.bio && (
 <div className="prof__bio">

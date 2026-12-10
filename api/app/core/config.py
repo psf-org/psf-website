@@ -79,7 +79,7 @@ class Settings(BaseSettings):
 
     UPLOAD_ROOT: str = "./uploads"
     UPLOAD_MAX_IMAGE_MB: int = Field(20, ge=1, le=50)   # phone photos are accepted; every image is resized + WebP-compressed
-    UPLOAD_MAX_PDF_MB: int = Field(25, ge=1, le=100)
+    UPLOAD_MAX_PDF_MB: int = Field(60, ge=1, le=100)
 
     SMS_PROVIDER: Literal["intouch", "log", "disabled"] = "intouch"
     SMS_COST_PER_SEGMENT_RWF: int = 20

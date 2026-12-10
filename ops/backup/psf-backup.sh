@@ -12,6 +12,7 @@ set -euo pipefail
 umask 027
 
 CONF="${PSF_BACKUP_CONF:-/etc/psf-backup.env}"
+# shellcheck source=/dev/null
 [ -f "$CONF" ] && . "$CONF"
 DIR="${BACKUP_DIR:-/var/backups/psf}"
 DBS="${BACKUP_DATABASES:-psf_accounts psf_apex}"
@@ -107,7 +108,9 @@ run(){
   result="$(dump_all "$kind")"
   stamp="${result%%|*}"; result="${result#*|}"; total="${result%%|*}"; files="${result#*|}"
   case "$kind" in
-    daily) rotate daily "$KEEP_DAILY"; rotate monthly "$KEEP_MONTHLY" ;;
+    daily) rotate daily "$KEEP_DAILY"; rotate monthly "$KEEP_MONTHLY"
+           # GUIDE-029: replaced pictures/PDFs wait 150 days in uploads/_deleted, then go
+           [ -d "$UPLOADS/_deleted" ] && find "$UPLOADS/_deleted" -type f -mtime +150 -delete 2>/dev/null && find "$UPLOADS/_deleted" -mindepth 1 -type d -empty -delete 2>/dev/null ;;
     manual) rotate manual "$KEEP_MANUAL" ;;
     weekly) local n; n=$(weekly_sets | wc -l)
             [ "$n" -gt "$KEEP_WEEKLY" ] && log "$n weekly backups (target $KEEP_WEEKLY): delete the old ones in Dashboard → System → Backups, or: sudo psf backup clean" ;;

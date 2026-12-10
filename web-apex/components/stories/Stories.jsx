@@ -25,12 +25,29 @@ export function StoryCard({ s, large = false }) {
   );
 }
 
+const SHORT = 180;
+function shorten(text = "") {
+  const t = text.trim();
+  if (t.length <= SHORT) return [t, false];
+  return [t.slice(0, SHORT).replace(/\s+\S*$/, "") + "…", true];
+}
+
+// GUIDE-029: compact testimonial card: who first, a short quote, "Read more" for long ones (no script needed).
 export function QuoteCard({ t }) {
+  const [short, long] = shorten(t.body);
   return (
     <figure className="quote-card">
-      {t.rating > 0 && <div className="quote-card__stars" aria-label={`${t.rating} out of 5`}>{"★".repeat(t.rating)}<span>{"★".repeat(5 - t.rating)}</span></div>}
-      <blockquote>“{t.body}”</blockquote>
-      <figcaption><b>{t.submitter_name}</b>{t.submitter_organization ? <span>{t.submitter_organization}</span> : null}</figcaption>
+      <figcaption>
+        <span className="quote-card__avatar" aria-hidden="true">{initials(t.submitter_name)}</span>
+        <span className="quote-card__who"><b>{t.submitter_name}</b>{t.submitter_organization ? <span>{t.submitter_organization}</span> : null}</span>
+        {t.rating > 0 && <span className="quote-card__stars" aria-label={`${t.rating} out of 5`}>{"★".repeat(t.rating)}<i>{"★".repeat(5 - t.rating)}</i></span>}
+      </figcaption>
+      {long ? (
+        <details className="quote-card__more">
+          <summary><span className="quote-card__q">“{short}”</span> <span className="quote-card__toggle">Read more</span></summary>
+          <blockquote>“{t.body.trim()}”</blockquote>
+        </details>
+      ) : <blockquote>“{short}”</blockquote>}
     </figure>
   );
 }

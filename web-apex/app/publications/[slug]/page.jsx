@@ -11,6 +11,7 @@ import NewsletterAside from "@/components/publications/NewsletterAside";
 import Icon from "@/components/common/Icon";
 import { resolveMediaUrl } from "@/lib/media";
 import "./../Publications.css";
+import L, { LBlock } from "@/components/common/L";
 
 function formatDate(iso) {
   if (!iso) return "";
@@ -120,9 +121,9 @@ export default async function PublicationDetail({ params }) {
               <span>{post.category_label || "Article"}</span>
             </nav>
 
-            <h1 className="art__title">{title}</h1>
+            <h1 className="art__title"><L en={title} fr={post.title_fr} /></h1>
 
-            {post.excerpt_en && <p className="art__lead">{post.excerpt_en}</p>}
+            {post.excerpt_en && <p className="art__lead"><L en={post.excerpt_en} fr={post.excerpt_fr} /></p>}
 
             <div className="art__meta">
               {post.author_name_cached && (
@@ -164,7 +165,7 @@ export default async function PublicationDetail({ params }) {
             {/* Body */}
             <div className="art__body">
               {body ? (
-                <ContentArticle markdown={body} />
+                <LBlock en={<ContentArticle markdown={body} />} fr={post.body_fr ? <ContentArticle markdown={post.body_fr} /> : null} />
               ) : (
                 <p>{post.excerpt_en}</p>
               )}
@@ -252,7 +253,7 @@ export default async function PublicationDetail({ params }) {
                           </div>
                           <div className="art__more-card-body">
                             <h3 className="art__more-card-title">
-                              {r.title_en}
+                              <L en={r.title_en} fr={r.title_fr} />
                             </h3>
                             {r.published_at && (
                               <div className="art__more-card-date">

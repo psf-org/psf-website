@@ -12,7 +12,7 @@ from sqlalchemy import select, update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.people import AccessChange
-from app.models import Account, EmploymentTimeline, Session as SessionModel
+from app.models import Account, EmploymentTimeline, Position, Session as SessionModel
 from app.services.timeline_text import friendly_note
 
 
@@ -158,6 +158,24 @@ async def rotate_staff(
         and new_role == acc.role_code
     ):
         return acc
+
+    # GUIDE-029: one person per single seat (Board offices, CEO, Deputy, Executive, Directors). Taking the seat ends
+    # the previous holder's mandate on the start day, so two people never hold it over the same dates.
+    if new_pos and new_pos != acc.position_code:
+        from app.services.leadership import is_single_seat
+        pos = (await db.execute(select(Position).where(Position.position_code == new_pos))).scalar_one_or_none()
+        if is_single_seat(new_pos, pos.leadership_tier if pos else None):
+            others = (await db.execute(select(EmploymentTimeline, Account).join(
+                Account, Account.user_id == EmploymentTimeline.user_id).where(
+                EmploymentTimeline.position_code == new_pos, EmploymentTimeline.ended_at.is_(None),
+                EmploymentTimeline.user_id != user_id))).all()
+            for row, holder in others:
+                if row.started_at and row.started_at >= start:
+                    raise HTTPException(status.HTTP_409_CONFLICT, detail=(
+                        f"{holder.firstname} {holder.lastname} holds this seat since {row.started_at:%d %b %Y}. "
+                        f"Choose a start date after that, or end their mandate first."))
+                row.ended_at = start
+                row.change_reason = "other"
 
     await db.execute(
         sql_update(EmploymentTimeline)

@@ -113,3 +113,17 @@
 .hr-public { border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px 12px; display: grid; gap: 8px; margin: 4px 0; }
 .hr-public legend { font-weight: 700; font-size: 13px; padding: 0 6px; color: var(--text); }
 .hr-public small { color: var(--text-3); font-weight: 400; }
+
+/* --- GUIDE-029: steady two-column form grid (fields line up in pairs; full-width fields span both) --- */
+.psf-profile__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.psf-profile__field { min-width: 0; display: flex; flex-direction: column; }
+.psf-profile__field > .psf-page__note { margin: 4px 0 0; }
+@media (max-width: 720px) { .psf-profile__grid { grid-template-columns: 1fr; } .psf-profile__grid > * { grid-column: auto !important; } }
+.psf-profile__section input[type="month"] { width: 100%; min-height: 40px; padding: 9px 12px; border: 1px solid var(--border-strong);
+  border-radius: 10px; background: var(--surface); color: var(--text); font-size: 14px; }
+.psf-profile__section input[type="file"] { width: 100%; padding: 14px; border: 2px dashed var(--border-strong); border-radius: 12px;
+  background: var(--surface-2); color: var(--text-2); font-size: 14px; cursor: pointer; }
+.psf-profile__section input[type="file"]::file-selector-button { margin-right: 12px; padding: 8px 14px; border: 0; border-radius: 8px;
+  background: var(--brand); color: #fff; font-weight: 650; cursor: pointer; }
+/* GUIDE-029: when the Kinyarwanda field is hidden, the field after it (usually the French one) takes the whole row */
+html:not([data-show-rw="true"]) .psf-profile__grid > [data-lang="rw"] + .psf-profile__field { grid-column: 1 / -1; }

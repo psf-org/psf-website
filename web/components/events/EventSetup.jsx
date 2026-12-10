@@ -119,7 +119,7 @@ export default function EventSetup({ form, set, token }) {
       )}
 
       <div className="psf-profile__grid" style={{ marginTop: "var(--fabric-space-3)" }}>
-        <div className="psf-profile__field" style={{ gridColumn: "1 / -1" }}>
+        <div className="psf-profile__field">
           <label className="fabric-label" htmlFor="ev-sub">Theme / subtitle (EN)</label>
           <input id="ev-sub" className="fabric-input" value={form.subtitle_en || ""} maxLength={500}
             placeholder="e.g. Accelerating Investment Opportunities in Key Growth Sectors" onChange={(e) => set("subtitle_en", e.target.value)} />
@@ -128,7 +128,7 @@ export default function EventSetup({ form, set, token }) {
           <input className="fabric-input" value={form.subtitle_fr || ""} maxLength={500} onChange={(e) => set("subtitle_fr", e.target.value)} /></div>
         <div className="psf-profile__field"><label className="fabric-label">Theme / subtitle (RW)</label>
           <input className="fabric-input" value={form.subtitle_rw || ""} maxLength={500} onChange={(e) => set("subtitle_rw", e.target.value)} /></div>
-        <div className="psf-profile__field" style={{ gridColumn: "1 / -1" }}>
+        <div className="psf-profile__field">
           <label className="fabric-label" htmlFor="ev-org">Organised by</label>
           <input id="ev-org" className="fabric-input" value={form.organisers || ""} maxLength={300}
             placeholder="e.g. Ministry of Trade and Industry and PSF" onChange={(e) => set("organisers", e.target.value)} />

@@ -1,0 +1,28 @@
+# FORMER PSF leaders (GUIDE-029). Only past mandates: a line needs an end date. Current leaders are managed in Staff.
+#   api/.venv/bin/python tools/leaders_import.py            (preview)
+#   api/.venv/bin/python tools/leaders_import.py --yes      (write)
+# One line per mandate. Dates YYYY-MM-DD. A "?" = not complete: the line is skipped.
+# title: only when the public title differs from the position name (e.g. "Director of Advocacy"). notes: for you, not imported.
+# Positions: BD01 Chairperson, BD02 1st Vice, BD03 2nd Vice, BD04 Agriculture Cluster, BD05 Trade Cluster,
+#   BD06 Industry Cluster, BD07 Service Cluster, BD08 Specialized Cluster, PS01 CEO, PS08 Director of Finance,
+#   PS10 Director of Internal Audit, PS15 Director of Advocacy seat (Admin → Positions for all).
+# Sources: New Times 16 Mar 2022 (2022 board), KT Press 11 Mar 2022 (cluster chairs), KT Press 23 Feb 2018
+#   (Bafakulera), New Times 3 Feb 2023 (Bafakulera resigns), New Times 2 Jun 2015 + KT Press 23 Mar 2026 (Ruzibiza).
+firstname,lastname,position_code,title,started_on,ended_on,notes,bio
+Faustin,MBUNDU,BD01,,2011-07-22,2013-01-31,Chairperson of the Board,
+Benjamin,GASAMAGERA,BD01,,2013-01-31,2018-02-23,Two three-year terms,
+Robert,BAFAKULERA,BD01,,2018-02-23,2023-02-03,Elected Feb 2018; re-elected Mar 2022; resigned Feb 2023,
+Jeanne Françoise,MUBILIGI,BD08,,2018-02-23,2022-03-16,Chairperson of the Special (Specialized) Cluster until elected 1st Vice Chairperson,Former head of the PSF women entrepreneurs' chamber and chairperson of the Special Cluster.
+Jeanne Françoise,MUBILIGI,BD02,,2022-03-16,2023-02-03,1st Vice Chairperson,
+Jeanne Françoise,MUBILIGI,BD01,,2023-02-03,2026-03-17,Chairperson after Bafakulera resigned,
+Aimable,KIMENYI,BD03,,2022-03-16,2023-02-03,2nd Vice Chairperson,Served on the board of the Rwanda Software Developers and Application Providers Association (2012–2018).
+Aimable,KIMENYI,BD02,,2023-02-03,2026-03-17,Vice Chairperson,
+Dieudonné,TWAHIRWA,BD04,,2022-03-11,2026-03-17,Chairperson of the Agriculture Cluster,
+François,TWAGIRUMUKIZA,BD05,,2022-03-09,2026-03-13,Chairperson of the Trade Cluster (before being elected PSF Chairperson),
+Jean Claude,GAHUNGA,BD06,,2022-03-11,2026-03-17,Chairperson of the Industry Cluster,
+Alexis,NSENGUMUREMYI,BD07,,2022-03-11,2026-03-17,Chairperson of the Services Cluster,"Civil engineer (PhD, structural dynamics); founder of E.G.C Ltd (buildings, water and power construction); chairs the board of the Association of Rwanda Contractors (AEBTP); former board member of WDA and RPPA."
+Stephen,RUZIBIZA,PS01,,2015-06-15,2026-03-23,Chief Executive Officer,Former company secretary of RwandAir before leading PSF as Chief Executive Officer from 2015 to 2026.
+Walter,HUNDE RUBEGESA,PS10,,2020-01-01,2026-04-01,Director of Internal Audit (start date to confirm),
+James,NGABO,PS08,,2024-06-14,2026-03-31,Director of Finance,
+Joseph,MUTABAZI,PS15,Director of Advocacy,2023-01-01,2025-12-31,,
+Albert,MUGISHA,PS15,Acting Director of Advocacy,2026-01-01,2026-10-31,Took over after Mutabazi; Charles MUGABO acting since,

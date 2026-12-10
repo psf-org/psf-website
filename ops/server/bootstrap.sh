@@ -70,7 +70,7 @@ step_system(){
   apt-get update -q
   apt-get -y -q full-upgrade
   apt-get install -y -q git nginx postgresql postgresql-contrib build-essential pkg-config curl ca-certificates certbot \
-    ufw jq libpq-dev libmagic1 acl rsync unzip openssl \
+    ufw jq libpq-dev libmagic1 acl rsync unzip openssl ghostscript \
     libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui   # "Convert to PDF" for staff
   # Python: the same 3.12 as the laptop and the tests, from uv (no change to Ubuntu's own Python)
   if ! command -v uv >/dev/null; then
@@ -391,8 +391,8 @@ step_timers(){
   if [ ! -f /etc/psf-watch.env ]; then
     install -m 600 /dev/null /etc/psf-watch.env
     { echo "# psf-watch alerts (root only). Phones comma-separated, e.g. 0788xxxxxx,0784xxxxxx"
-      echo "ALERT_PHONES="
-      grep -E '^INTOUCH_SMS_(USERNAME|PASSWORD|SENDER|API_URL)=' "$APP_DIR/api/.env" 2>/dev/null || true; } >> /etc/psf-watch.env
+      echo "# The InTouch username/password are NOT copied here: psf-watch uses the ones in api/.env (GUIDE-029)."
+      echo "ALERT_PHONES="; } >> /etc/psf-watch.env
   fi
   systemctl daemon-reload
   systemctl enable --now psf-backup.timer psf-backup-weekly.timer psf-autodeploy.timer psf-ai-refresh.timer psf-watch.timer psf-watch-daily.timer psf-ssl-guard.timer >/dev/null

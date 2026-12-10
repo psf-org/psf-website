@@ -1,4 +1,7 @@
-from sqlalchemy import select, and_
+import re
+from datetime import date
+
+from sqlalchemy import select, and_, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Account, Position, Department, EmploymentTimeline
@@ -35,6 +38,85 @@ OFFICIAL_EMAIL_DOMAIN = "@psf.org.rw"
 DEFAULT_STAFF_SUBGROUPS = {"head_of_clusters", "regional_managers"}
 SECRETARIAT_EMAIL = "secretariat@psf.org.rw"
 SECRETARIAT_TIERS = {"ceo", "deputy", "executive"}
+
+
+# GUIDE-029 (SMS-Leader-Fix): one person per seat at a time. A seat is single when it is a Board office (BD01–BD08,
+# BD11) or a CEO / Deputy / Executive / Director position. Board Expert (BD09), Board Member (BD10), Senior Management
+# and staff positions are shared by several people.
+SHARED_BOARD_SEATS = {"BD09", "BD10"}
+SINGLE_SEAT_TIER_KEYS = {"ceo", "deputy", "executive", "director"}
+LEADER_TIER_KEYS = SINGLE_SEAT_TIER_KEYS            # former Senior Managers are not published as "former leaders"
+
+
+def is_single_seat(position_code: str | None, tier: str | None) -> bool:
+    code = position_code or ""
+    if code.startswith("BD"):
+        return code not in SHARED_BOARD_SEATS
+    return tier in SINGLE_SEAT_TIER_KEYS
+
+
+_TITLE_WORDS = re.compile(r"\b(director|chair|chairperson|officer|executive|vice|member|expert|secretary|ceo|head)\b", re.I)
+
+
+def clean_title(text: str | None) -> tuple[str, bool]:
+    """'history 2026-11: Acting Chief Executive Officer' → ('Chief Executive Officer', True). 'Former …' dropped:
+    Former / Acting are shown as labels next to the one position name."""
+    t = re.sub(r"^[a-z ]*\d{4}-\d{2}:\s*", "", (text or "").strip(), flags=re.I)
+    acting = bool(re.search(r"\b(acting|ag\.|a\.i\.|interim)\b", t, flags=re.I))
+    t = re.sub(r"^(former|formal|previous|acting|ag\.|interim)\s+", "", t, flags=re.I).strip()
+    t = re.sub(r"\s*\((may|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)[^)]*\)$", "", t, flags=re.I).strip()
+    return t, acting
+
+
+async def _seat_rows(db: AsyncSession, user_ids: list[int]) -> tuple[dict, dict]:
+    """(user_id, position_code) → start of the open mandate, and → latest end date (visible history rows only)."""
+    if not user_ids:
+        return {}, {}
+    rows = (await db.execute(
+        select(EmploymentTimeline.user_id, EmploymentTimeline.position_code, EmploymentTimeline.started_at,
+               EmploymentTimeline.ended_at)
+        .where(EmploymentTimeline.user_id.in_(user_ids))
+    )).all()
+    open_start, last_end = {}, {}
+    for uid, code, start, end in rows:
+        k = (uid, code)
+        if end is None:
+            if start and (k not in open_start or start > open_start[k]):
+                open_start[k] = start
+            elif k not in open_start:
+                open_start[k] = None
+        elif k not in last_end or end > last_end[k]:
+            last_end[k] = end
+    return open_start, last_end
+
+
+def _apply_seat_rules(people: list[dict], open_start: dict, last_end: dict) -> tuple[list[dict], list[dict]]:
+    """Returns (people still holding their seat, people who left it).
+    - a mandate with an end date in the past and no open mandate for the same seat → left (not listed);
+    - two holders of one single seat → the most recent start wins; the other one left on that day."""
+    today = date.today()
+    kept, gone = [], []
+    for p in people:
+        k = (p["user_id"], p["position_code"])
+        p["_seat_start"] = (open_start.get(k) or (date.fromisoformat(p["_join"]) if p.get("_join") else None))
+        if p["position_code"] and k not in open_start and k in last_end and last_end[k] <= today:
+            gone.append({**p, "_left": last_end[k]})
+        else:
+            kept.append(p)
+    by_seat: dict[str, list[dict]] = {}
+    for p in kept:
+        if is_single_seat(p["position_code"], p["leadership_tier"]) and (
+                p["role_code"] == BOARD_ROLE or p["show_on_board"] or p["leadership_tier"]):
+            by_seat.setdefault(p["position_code"], []).append(p)
+    for holders in by_seat.values():
+        if len(holders) < 2:
+            continue
+        holders.sort(key=lambda x: (x["_seat_start"] or date.min, x["user_id"]), reverse=True)
+        for old in holders[1:]:
+            old["_left"] = holders[0]["_seat_start"]
+            gone.append(old)
+            kept.remove(old)
+    return kept, gone
 
 
 def _meta(acc: Account) -> dict:
@@ -104,8 +186,21 @@ async def _public_rows(db: AsyncSession):
     ).all()
 
 
-async def get_leadership(db: AsyncSession) -> dict:
+async def _current_people(db: AsyncSession) -> tuple[list[dict], list[dict]]:
     people = [_person(a, p, d) for (a, p, d) in await _public_rows(db)]
+    tiers_configured = (await db.execute(
+        select(Position.position_code).where(Position.extra_metadata.has_key("leadership_tier")).limit(1)
+    )).first() is not None
+    if not tiers_configured:
+        for p in people:
+            tier, order = FALLBACK_TIERS.get(p["position_code"] or "", (None, 0))
+            p["leadership_tier"], p["leadership_order"] = tier, order
+    open_start, last_end = await _seat_rows(db, [p["user_id"] for p in people])
+    return _apply_seat_rules(people, open_start, last_end)
+
+
+async def get_leadership(db: AsyncSession) -> dict:
+    people, _left = await _current_people(db)
 
     # ---------------- BOARD ----------------
     # Board = role R07, or explicitly flagged show_on_board.
@@ -114,14 +209,6 @@ async def get_leadership(db: AsyncSession) -> dict:
     board_ids = {p["user_id"] for p in board}
 
     # ------------- MANAGEMENT --------------
-    tiers_configured = (await db.execute(
-        select(Position.position_code).where(Position.extra_metadata.has_key("leadership_tier")).limit(1)
-    )).first() is not None
-    if not tiers_configured:
-        for p in people:
-            tier, order = FALLBACK_TIERS.get(p["position_code"] or "", (None, 0))
-            p["leadership_tier"], p["leadership_order"] = tier, order
-
     def _rank(p):
         return (p["leadership_order"], p["position_level"], p["position_order"], p["name"])
 
@@ -134,8 +221,8 @@ async def get_leadership(db: AsyncSession) -> dict:
         ]
         seated |= {p["user_id"] for p in members}
         if key in SINGLE_SEAT_TIERS and len(members) > 1:
-            # Two public holders of one seat: the most recent appointment wins.
-            members = [max(members, key=lambda x: x.get("_join") or "")]
+            # Two public holders of the CEO seat with different position codes: the most recent appointment wins.
+            members = [max(members, key=lambda x: x.get("_seat_start") or date.min)]
         members.sort(key=_rank)
         tiers.append({"key": key, "label": label, "people": members})
     by_tier = {t["key"]: t["people"] for t in tiers}
@@ -211,12 +298,15 @@ async def get_leadership(db: AsyncSession) -> dict:
     leaders = board_ids | {p["user_id"] for t in tiers for p in t["people"]}
     for p in people:
         p.pop("_join", None)
+        p.pop("_seat_start", None)
         p["is_leader"] = p["user_id"] in leaders
         p["contact_email"] = SECRETARIAT_EMAIL if p["user_id"] in top else None
         if p["is_leader"]:
             p["socials"]["office_email"] = None          # leaders: never a personal box on the website
         p["email_mode"] = ("secretariat" if p["contact_email"] else "show" if p["socials"]["office_email"]
                            else "request" if p["allow_email_request"] else "none")
+    # GUIDE-029 fixes: former leaders are NOT listed on the website pages. They are reachable only by their own
+    # /leadership/<username> URL and through the assistant (get_former / get_public_person).
     return {
         "board": board,
         "management": {"tiers": tiers, "rows": mgmt_rows, "extra": extra_mgmt, "filled": filled},
@@ -230,6 +320,67 @@ async def get_leadership(db: AsyncSession) -> dict:
     }
 
 
+async def get_former(db: AsyncSession) -> dict:
+    """GUIDE-029: past mandates of Board members, CEOs, Deputy CEOs, Executive Office and Directors. Never listed on
+    the website pages: only the person's own /leadership/<username> URL and the assistant use this.
+    - a history row with an end date, or
+    - a holder replaced in a single seat by someone more recent (end = the successor's start).
+    Title = the position's name (one name for everyone who held the seat); "acting" is a separate flag.
+    HR hides one mandate with "Show on profile" off in the history. Newest end first. Never e-mails or phones."""
+    rows = (await db.execute(
+        select(EmploymentTimeline, Account, Position)
+        .join(Account, Account.user_id == EmploymentTimeline.user_id)
+        .outerjoin(Position, Position.position_code == EmploymentTimeline.position_code)
+        .where(EmploymentTimeline.ended_at.is_not(None),
+               EmploymentTimeline.is_visible_on_profile == True,  # noqa: E712
+               Account.status.in_(("active", "inactive", "archived")),
+               or_(EmploymentTimeline.position_code.like("BD%"), Position.extra_metadata.has_key("leadership_tier")))
+    )).all()
+    current, left = await _current_people(db)
+    holding = {(p["user_id"], p["position_code"]) for p in current}
+    today = date.today()
+    seen: dict[tuple, dict] = {}
+
+    def add(uid, acc, pos, code, start, end, notes, acting_hint=False):
+        tier = pos.leadership_tier if pos else None
+        if not (code or "").startswith("BD") and tier not in LEADER_TIER_KEYS:
+            return
+        if (uid, code) in holding and end and end > today:
+            return
+        override = (_meta(acc).get("title_override") or "") if acc.position_code == code else ""
+        title, acting = None, False
+        for cand in (override, notes):          # a real title written for this mandate wins over the seat's name
+            t, a = clean_title(cand)
+            acting = acting or a
+            if title is None and t and len(t) <= 80 and _TITLE_WORDS.search(t):
+                title = t
+        title = title or (pos.position_name if pos else None) or "—"
+        item = {"name": f"{acc.firstname} {acc.lastname}", "title": title, "acting": acting or acting_hint,
+                "position_code": code, "tier": "board" if (code or "").startswith("BD") else tier,
+                "from": start.isoformat() if start else None, "to": end.isoformat() if end else None,
+                "photo": acc.profile_photo_path, "bio": acc.biography or None,
+                "username": acc.username, "user_id": uid}
+        k = (uid, code, item["to"])
+        if k not in seen:
+            seen[k] = item
+
+    for t, acc, pos in rows:
+        if (t.user_id, t.position_code) in holding:
+            continue                       # back in (or still in) that seat: not "former" for it
+        add(t.user_id, acc, pos, t.position_code, t.started_at, t.ended_at, t.notes)
+    if left:
+        accs = {a.user_id: (a, p) for a, p in (await db.execute(
+            select(Account, Position).outerjoin(Position, Position.position_code == Account.position_code)
+            .where(Account.user_id.in_([x["user_id"] for x in left])))).all()}
+        for x in left:
+            a, p = accs.get(x["user_id"], (None, None))
+            if a is not None and x.get("_left"):
+                add(x["user_id"], a, p, x["position_code"], x.get("_seat_start"), x["_left"],
+                    x.get("title_override"), bool(x.get("is_acting")))
+    items = sorted(seen.values(), key=lambda i: i["to"] or "", reverse=True)
+    return {"board": [i for i in items if i["tier"] == "board"], "management": [i for i in items if i["tier"] != "board"]}
+
+
 async def get_public_person(db: AsyncSession, username: str) -> dict | None:
     row = (
         await db.execute(
@@ -241,8 +392,7 @@ async def get_public_person(db: AsyncSession, username: str) -> dict | None:
             .where(
                 and_(
                     Account.username == username,
-                    Account.is_public_visible == True,  # noqa: E712
-                    Account.status == "active",
+                    Account.status.in_(("active", "inactive", "archived")),   # former leaders: profile URL only
                 )
             )
         )
@@ -251,16 +401,32 @@ async def get_public_person(db: AsyncSession, username: str) -> dict | None:
         return None
 
     acc, pos, dept = row
-    listing = await get_leadership(db)
+    listing = await get_leadership(db) if (acc.status == "active" and acc.is_public_visible) else {
+        "board": [], "management": {"tiers": []}, "staff": {"groups": []}}
     listed = {p["user_id"]: p for p in listing["board"]}
     for t in listing["management"]["tiers"]:
         listed.update({p["user_id"]: p for p in t["people"]})
     for g in listing["staff"]["groups"]:
         for sg in g["subgroups"]:
             listed.update({p["user_id"]: p for p in sg["people"]})
-    if acc.user_id not in listed:
-        return None          # not public (GUIDE-024: team members are off the website unless HR shows them)
-    person = listed[acc.user_id]
+    former = await get_former(db)
+    mine = [f for f in former["board"] + former["management"] if f["user_id"] == acc.user_id]
+    roles = [{"title": f["title"], "acting": f["acting"], "from": f["from"], "to": f["to"]} for f in mine]
+    if acc.user_id in listed:
+        person = {**listed[acc.user_id], "former": False, "former_roles": roles}
+    else:
+        # GUIDE-029 fixes: a former Board member / CEO / Director is not on any page, but the profile URL works.
+        if not mine:
+            return None      # not public (GUIDE-024: team members are off the website unless HR shows them)
+        last = mine[0]
+        person = _person(acc, pos, dept)
+        person.pop("_join", None)
+        person.update({
+            "title": last["title"], "title_override": None, "is_acting": last["acting"],
+            "department": None, "former": True, "former_roles": roles,
+            "is_leader": True, "contact_email": None, "allow_email_request": False, "email_mode": "none",
+        })
+        person["socials"]["office_email"] = None
 
     # Full history — current + past seats — newest first.
     tl_rows = (
@@ -282,12 +448,24 @@ async def get_public_person(db: AsyncSession, username: str) -> dict | None:
         )
     ).all()
 
+    def _leader_seat(t, p):
+        return (t.position_code or "").startswith("BD") or (p is not None and p.leadership_tier in LEADER_TIER_KEYS)
+
+    def _years(t):
+        a = t.started_at.year if t.started_at else None
+        b = t.ended_at.year if t.ended_at else None
+        return None if not a else (f"{a} – {b}" if b and b != a else f"{a}" if b else f"since {a}")
+
+    # GUIDE-029: Board / CEO / Director mandates show "Former" or "Current" and their years (one title per seat);
+    # other staff keep the plain journey labels and no years of service.
     person["timeline"] = [
         {
             "position": (p.position_name if p else None),
             "department": (d.department_name if d else None),
-            "reason_label": reason_label(t.change_reason),
-            "notes": t.notes,
+            "reason_label": (("Former" if t.ended_at else "Current") if _leader_seat(t, p)
+                             else reason_label(t.change_reason)),
+            "years": _years(t) if _leader_seat(t, p) else None,
+            "notes": None if _leader_seat(t, p) else t.notes,
             "is_current": t.ended_at is None,
         }
         for (t, p, d) in tl_rows

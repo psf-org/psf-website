@@ -34,7 +34,7 @@ SOURCES = {
     "event": """SELECT 'event:' || event_id AS key, title_en AS title,
                        concat_ws(' ', subtitle_en,
                          'Date: ' || to_char(coalesce(start_at, starts_at) AT TIME ZONE 'Africa/Kigali',
-                                             CASE WHEN date_tbc THEN 'FMMonth YYYY' ELSE 'FMDD FMMonth YYYY' END),
+                                             CASE WHEN date_tbc AND coalesce(ends_at, starts_at) >= now() THEN 'FMMonth YYYY' ELSE 'FMDD FMMonth YYYY' END),
                          'Venue: ' || coalesce(venue, location_name), description_en, body_en) AS body,
                        '/events/' || slug AS url
                 FROM events WHERE status = 'published' AND coalesce(is_publicly_visible, is_public_visible, true)

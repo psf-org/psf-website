@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import String, Boolean, DateTime, Text, BigInteger, Integer, SmallInteger
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -39,6 +39,12 @@ class Event(ApexBase):
  registration_url: Mapped[str | None] = mapped_column(String(500))
  # Media
  cover_image_path: Mapped[str | None] = mapped_column(String(500))
+ # GUIDE-029: columns that existed in the table but were not mapped (the form sent them, nothing was saved)
+ is_all_day: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+ registration_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+ attendee_capacity: Mapped[int | None] = mapped_column(Integer)
+ registration_deadline: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+ ai_indexable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
  # Lifecycle
  status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")
  is_featured: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -59,6 +65,41 @@ class Event(ApexBase):
  updated_at: Mapped[datetime] = mapped_column(
   DateTime(timezone=True), nullable=False
  )
+
+ # ---- GUIDE-029: read-only views used by the schemas ----
+ @property
+ def registration(self) -> dict:
+  m = self.extra_metadata if isinstance(self.extra_metadata, dict) else {}
+  r = m.get("registration") if isinstance(m.get("registration"), dict) else {}
+  mode = r.get("mode") or ("external" if self.registration_url else "none")
+  fields = [str(f)[:60] for f in (r.get("fields") or []) if str(f).strip()][:3]
+  return {"mode": mode if mode in ("none", "external", "self") else "none", "fields": fields,
+          "open": r.get("open", True) is not False}
+
+ @property
+ def registration_mode(self) -> str:
+  return self.registration["mode"]
+
+ @property
+ def slug_locked(self) -> bool:
+  return self.published_at is not None
+
+ def _is_over(self) -> bool:
+  end = self.ends_at or self.starts_at
+  return end is not None and end < datetime.now(timezone.utc)
+
+ @property
+ def placeholder(self) -> bool:
+  """GUIDE-029: "details being confirmed" only for a seeded edition nobody has completed yet, and never once over."""
+  m = self.extra_metadata if isinstance(self.extra_metadata, dict) else {}
+  if not m.get("placeholder") or self._is_over():
+   return False
+  return (self.description_en or "").startswith("Dates and venue are being confirmed") or not self.description_en
+
+ @property
+ def public_date_tbc(self) -> bool:
+  """The public "date to be confirmed": only while the event is still to come (a past event's dates are known)."""
+  return bool(self.date_tbc) and not self._is_over()
 
 
 

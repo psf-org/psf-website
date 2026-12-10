@@ -44,8 +44,8 @@ export default async function ExhibitionsPage({ searchParams }) {
   const today = Date.now();
   const phase = (e) => {
     const s = new Date(e.start_at).getTime(), end = e.end_at ? new Date(e.end_at).getTime() : s + 86400000;
+    if (end < today) return ["done", "Completed"];          // a past event's dates are known: never "to be confirmed"
     if (e.date_tbc) return ["tbc", "Date to be confirmed"];
-    if (end < today) return ["done", "Completed"];
     if (s <= today) return ["now", "Happening now"];
     return ["next", "Coming up"];
   };

@@ -116,3 +116,12 @@ p + p { margin-top: var(--s-3); }
   background: var(--imigongo-band) repeat-x left bottom / calc(var(--band-h) * 2) var(--band-h);
   pointer-events: none;
 }
+
+/* GUIDE-029: bilingual blocks (components/common/L.jsx → LBlock): show the one matching <html lang> */
+html[lang="fr"] .i18n-pair > [data-l="en"] { display: none; }
+html:not([lang="fr"]) .i18n-pair > [data-l="fr"] { display: none; }
+
+/* GUIDE-029: event cover frame (any picture shape, same 16:9 box) and the registration page grid */
+.ev-cover { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius-lg); overflow: hidden; margin-bottom: var(--s-5); background: #0f172a; }
+.ev-cover__blur { object-fit: cover; filter: blur(18px) brightness(.75); transform: scale(1.1); }
+@media (max-width: 760px) { .reg-page { grid-template-columns: 1fr !important; } }
