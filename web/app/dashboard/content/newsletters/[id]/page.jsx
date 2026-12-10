@@ -204,7 +204,7 @@ style={{ gridTemplateColumns: "240px 1fr" }}
 className="psf-cover__preview"
 style={{ aspectRatio: "1 / 1" }}
 >
-<img src={n.thumbnail_path} alt="Thumbnail" />
+<img loading="lazy" decoding="async" src={n.thumbnail_path} alt="Thumbnail" />
 </div>
 ) : (
 <div

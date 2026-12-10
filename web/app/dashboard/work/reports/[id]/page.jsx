@@ -108,7 +108,7 @@ export default function ReportPage({ params }) {
 
       <article className="rp">
         <header className="rp__head">
-          <img src="/logo/logo-icon.png" alt="" />
+          <img loading="lazy" decoding="async" src="/logo/logo-icon.png" alt="" />
           <div>
             <div className="rp__org">Private Sector Federation · {r.department || "PSF"}</div>
             {editable ? <input className="rp__title-input" value={r.title} onChange={(e) => setR({ ...r, title: e.target.value })} aria-label="Report title" /> : <h1>{r.title}</h1>}

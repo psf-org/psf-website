@@ -86,6 +86,7 @@ import)
   say "Restoring uploads → $UPLOADS"
   mkdir -p "$(dirname "$UPLOADS")"
   tar -xzf "$WORK/uploads.tgz" -C "$(dirname "$UPLOADS")"
+  chmod -R a+rX "$UPLOADS"   # GUIDE-030: the umask 077 above made them 700/600: nginx could not show the pictures
   say "Migrations"
   api/.venv/bin/python tools/migrate.py up
   say "Checking row counts against the laptop"

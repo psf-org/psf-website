@@ -43,7 +43,7 @@ export default function CoverPicker({ src = null, file = null, onChange, busy = 
         onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); take(e.dataTransfer.files?.[0]); }}
       >
-        {shown ? <img src={shown} alt="" /> : (
+        {shown ? <img loading="lazy" decoding="async" src={shown} alt="" /> : (
           <span className="psf-coverpick__empty">
             <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 5v14H5V5h14m0-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm-4.86 8.86-3 3.87L9 13.14 6 17h12l-3.86-5.14Z"/></svg>
             <strong>Drop a picture here</strong>

@@ -172,7 +172,7 @@ export default function ProfilePage() {
               }}
             >
               {profile.profile_photo_path ? (
-                <img src={profile.profile_photo_path} alt="Avatar" />
+                <img loading="lazy" decoding="async" src={profile.profile_photo_path} alt="Avatar" />
               ) : (
                 <div className="psf-profile__avatar-fallback">
                   {initials(profile.firstname, profile.lastname)}

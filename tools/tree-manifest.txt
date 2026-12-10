@@ -326,7 +326,7 @@ d07eedaac6240513def365696f7ec0e85d56237ab60a09c5a52b6a67bc4a51bc  ops/nginx/conf
 6d4ef2afe4816bf6c588c379786e698379544ce61ffe4a0f9ffbbb370cd43e70  ops/nginx/sites/10-accounts.conf  Step 16: claude/APEX-REV-STEP16-final.md
 ff0b19226e3ed13ff75694ca15473a513a00a9cd58166d7854c924fb50fa40fc  ops/nginx/sites/20-psf-placeholders.conf  Step 19: claude/APEX-REV-STEP19-server-fix2.md
 f087e417cd2c91fbc6f3e361f40993631e230aa9cb1b59854fae0f78b7217d66  ops/nginx/snippets/letsencrypt-acme.conf  Step 8: claude/APEX-REV-STEP8-part1-complete.md
-796f24f8ae43cb5983c722fa953836b070fda520fc07f7d56b287106a13ed651  ops/nginx/snippets/psf-api-uploads.conf  Step 25: claude/APEX-REV-STEP25-golive-sms.md
+1f602471747eabfc5a3f6da04eff13347dcdcdbffa608beb4671bafe25247357  ops/nginx/snippets/psf-api-uploads.conf  Step 25d: images (chat reply 10 Dec)
 78099a9574a8a3e33bf1f1650abca55d0b374e450fe599ffe2d484f33159bd63  ops/nginx/snippets/psf-landing-headers.conf  Step 8: claude/APEX-REV-STEP8-part1-complete.md
 d8fb7ad5536b0c43e3f1e8e73beef76c23c62e2cfb9b75016231d43349ca9168  ops/nginx/snippets/psf-m365-verify.conf  Step 5: claude/APEX-REV-STEP5-CODE-part1.md / part2.md
 0858127003ac0cbb20421988a43369efeb8d4a7e498d30de8512733254e10377  ops/nginx/snippets/psf-maintenance.conf  Step 8: claude/APEX-REV-STEP8-part1-complete.md
@@ -367,7 +367,7 @@ f92463494be4b136d92b346704b31ecb91ecfd7bba64406321eb7ca86474509c  tools/cleanup_
 4a9406982c68dc79a68e88de7b27d5c48b8f8a0d083613483eb56ab6f68b8bea  tools/clear_data.sh  Step 16: claude/APEX-REV-STEP16-final.md
 6e06350facd18381ac61d5094edb17eb68ac06eb95266358dae910a99a09577c  tools/content_reset.py  Step 23: claude/APEX-REV-STEP23-content-night.md
 e17bb936f89aa493cd2c9907c842e1e54c1e256badabd4869aa996af6801546f  tools/data/leaders-history.csv  Step 25: claude/APEX-REV-STEP25-golive-sms.md
-ff13ffbe02fe7459afb58c40e4ce919e7002cd397427909db5dc504804763e32  tools/db_move.sh  Step 25b: claude/APEX-REV-STEP25b-upload-scp.md
+3ef462295b93e64e2651caa4c6b76db70a1b805238c0ecfaa8421ee9a0a29f4f  tools/db_move.sh  Step 25d: images (chat reply 10 Dec)
 382756ac7a5a98af849f1df7ec8627282bc0944385d0dc5539052616db960bff  tools/deploy.sh  Step 23: claude/APEX-REV-STEP23-content-night.md
 2c2ee98a4a174f4409ca1c1e8b69ff6236b00926d909743815bd0dd864d47efd  tools/dev.sh  Step 10: claude/APEX-REV-STEP10-golive.md
 ef7e95373c345390c4684145401cd9908bf79d08cac0c372218dc8a0d6d9ab7e  tools/events_2026.sql  Step 9: claude/APEX-REV-STEP9-part1.md
@@ -630,7 +630,7 @@ aee75e0d52ca3cd5e86eb7210a166e68e871a6e7bd23fb2745dff05c92b45310  web-apex/lib/a
 6ed3f9565786d76203bd961a607a5221e0ae3972cfe572a8d2222b3f8cdfc370  web-apex/locales/en.js  Step 14: claude/APEX-REV-STEP14-final.md
 65038e9eb9e61577a422414a2d6f0c180c1853c40984062305e18c634131c623  web-apex/locales/fr.js  Step 14: claude/APEX-REV-STEP14-final.md
 c11364927ec81584a8bd97d8e08cb0532dc1ee5aa6d1086a11e9e7ea6716f6fe  web-apex/locales/rw.js  Step 5: claude/APEX-REV-STEP5-CODE-part1.md / part2.md
-8d09a2356b80072661a41739e3908fd0f43b8120fc596faf3fe3480b549309a4  web-apex/next.config.mjs  Step 3: claude/APEX-REV-STEP3-CODE.md
+422340cc5a88f4f6b9779757f757a32252a7a61112a01447ef1abc1d0dc4b5f8  web-apex/next.config.mjs  Step 25d: images (chat reply 10 Dec)
 856a8b509b9048effc59067d0d410f11cd5643cb55110ba0fe311e4ed1c2b646  web-apex/package.json  Step 6: claude/APEX-REV-STEP6-*.md
 ad8fa90d9acf49596d6fbabd7e354e054f194cf6f4eac171fa13378cca6ddf26  web-apex/public/logo/banner-logo-psf.png  original repository (unchanged since before Step 1)
 ad8fa90d9acf49596d6fbabd7e354e054f194cf6f4eac171fa13378cca6ddf26  web-apex/public/logo/logo-icon.png  original repository (unchanged since before Step 1)
@@ -661,34 +661,35 @@ eb6a6ab33d7e1d33756841c857eff7762218391368552b06fea20a52ae43a51b  web/app/dashbo
 783891bc694d8183cdeb4ff1bd56d2dc43e48bd86f1b17eaf03aa1b4beb374cd  web/app/dashboard/connect/profiles/new/page.jsx  original repository (unchanged since before Step 1)
 c9b56d6380826877d4dc5a30a154bd7362c34627c03f25151ea7cb197d411023  web/app/dashboard/connect/profiles/page.jsx  original repository (unchanged since before Step 1)
 d70043df8f565cf99a416efea10d9247b370eaf84567971fdbf0d08c66e76efd  web/app/dashboard/connect/venues/page.jsx  Step 9: claude/APEX-REV-STEP9-part1.md
-8ca172043b7a4b669e1210856853e3db8088c51a4d728cbab9baab9fc521ac86  web/app/dashboard/content/announcements/[id]/page.jsx  original repository (unchanged since before Step 1)
+a06870d3e045409ad049fe01a1f242a14a2ae7ee8d1ef5a0c66e2b26b060e282  web/app/dashboard/content/announcements/[id]/page.jsx  Step 25d: images (chat reply 10 Dec)
 947a34f3e874a3c7f6c0f0ac0fa46796c2e1a7432cc43ab495a006879780b846  web/app/dashboard/content/announcements/new/page.jsx  original repository (unchanged since before Step 1)
 120d4455d58ff59bdc8fe566af09eded696969f39746ba599fe8fd7ef78c5fd5  web/app/dashboard/content/announcements/page.jsx  original repository (unchanged since before Step 1)
 93c9eca0cba17d638b8ae8f0062edd97e5822edd15f942da94e8643214596349  web/app/dashboard/content/articles/[article_id]/page.jsx  Step 24: claude/APEX-REV-STEP24-polish.md
 69fc7cd5d98dde9180c9740484a408fbd3106125202370c9ce75af3883fd3717  web/app/dashboard/content/articles/new/page.jsx  Step 9: claude/APEX-REV-STEP9-part1.md
 5f58d767a0e2a97a112542734239bff5a46b6ed5de2ebd513945e608794e602b  web/app/dashboard/content/articles/page.jsx  original repository (unchanged since before Step 1)
+d366405424f15595a42a7e585b111530758962a1c057d2258cdc42e9febef834  web/app/dashboard/content/banners/[id]/page.jsx  Step 25d: images (chat reply 10 Dec)
 3f02a268fae4172d38e68c92926a68ba080e695f09442db9622150d0702989f4  web/app/dashboard/content/banners/new/banner-form.css  Step 12: claude/APEX-REV-STEP12-final.md
-391e86c38acf8f7b4b4fbdda2f89440eb7b6b17d9e93968fc8cd614a73b0d3fb  web/app/dashboard/content/banners/new/page.jsx  Step 12: claude/APEX-REV-STEP12-final.md
-a450e33d88663e45dd830b8dd4213b4333288b49d755f20abfbc9d75c8a65c5f  web/app/dashboard/content/banners/page.jsx  original repository (unchanged since before Step 1)
-4de7e4f4b85fec6cba0cbadfd4ec645eaaef6bc643ce175cf3aee645a78610d7  web/app/dashboard/content/clusters/[cluster_id]/advanced/page.jsx  Step 16: claude/APEX-REV-STEP16-final.md
-655fd74670728c7916bbe4ce1ddf3a7ae9f2af249438c0b523ddc96caa8b8429  web/app/dashboard/content/clusters/[cluster_id]/page.jsx  Step 16: claude/APEX-REV-STEP16-final.md
+2f2f87f247f3b0a30a0a479b92c8237fd2e66c8a733c0f13e87b597c99fb1bc5  web/app/dashboard/content/banners/new/page.jsx  Step 25d: images (chat reply 10 Dec)
+4c2c1dfb140a7ad43877bab3a0489317a831dfcf4ad867765743c50aec88c1dc  web/app/dashboard/content/banners/page.jsx  Step 25d: images (chat reply 10 Dec)
+673db75f95021116882563f405aedc169202c22ea9225a287b8454d00fa4c1ff  web/app/dashboard/content/clusters/[cluster_id]/advanced/page.jsx  Step 25d: images (chat reply 10 Dec)
+77136654d11f2319856e71161295133f679a73c98a08ec910208e6278d819a14  web/app/dashboard/content/clusters/[cluster_id]/page.jsx  Step 25d: images (chat reply 10 Dec)
 d25cabfe5205e3f7fc3a27f4ab67f77d556fd57aae63bb53a6c080ce68bccaa6  web/app/dashboard/content/clusters/clusters-admin.css  Step 16: claude/APEX-REV-STEP16-final.md
-ef8982ab355a37022d3ec91112ae9eedf2066be3d553f8d5f0284412bc3f81a6  web/app/dashboard/content/clusters/page.jsx  Step 16: claude/APEX-REV-STEP16-final.md
+1a3a6bf4f1890db0abf6f56a93be8106ba565b6048c191e5c4694c961c8953fc  web/app/dashboard/content/clusters/page.jsx  Step 25d: images (chat reply 10 Dec)
 e1e2f76c79474fe7125c102c4ebe7d1ee1e801edcd3b7784121b32623427f894  web/app/dashboard/content/events/[id]/page.jsx  Step 25: claude/APEX-REV-STEP25-golive-sms.md
 17cb68891f6a63d8496cc197675694166fabed30f2e4bab8e9f991d28d2fb968  web/app/dashboard/content/events/[id]/registrations/page.jsx  Step 24: claude/APEX-REV-STEP24-polish.md
 d02e9e9d58640290a03f8e0ffb514729cf055bd764ab19c8685f2f406a019122  web/app/dashboard/content/events/new/page.jsx  Step 14: claude/APEX-REV-STEP14-final.md
 d1bed07c88f6fd84f3a551271ab3dbefd8aad5d628947f96ff4ce38ceaff4bff  web/app/dashboard/content/events/page.jsx  original repository (unchanged since before Step 1)
 ad219f96da67b18f1c1257ed4843d07716d979da5d3d42ef77882982aeac4dad  web/app/dashboard/content/galleries/[id]/page.jsx  Step 15: claude/APEX-REV-STEP15-final.md
 60b5f0deb17e3c03c7c2eddb8f782702b86e1a2705b1ed6473ebac23e6b0b263  web/app/dashboard/content/galleries/new/page.jsx  original repository (unchanged since before Step 1)
-f5b07a2b9b09f6ba481dc6c4b85e36030b9796afcd9621b5c9d1fad6263f9155  web/app/dashboard/content/galleries/page.jsx  original repository (unchanged since before Step 1)
-947a0d5a1636504dcc4590393212c75b1be6af16a62776d9373eaacbf89da54c  web/app/dashboard/content/newsletters/[id]/page.jsx  Step 24: claude/APEX-REV-STEP24-polish.md
+556c0e65bb21fa3afe129bb027817501900c7ba966841a73f2596139f60d319e  web/app/dashboard/content/galleries/page.jsx  Step 25d: images (chat reply 10 Dec)
+bebc4042b5735f077ddb0814cd74c56571d39934ba7067e6f0fb6215dd1e4a0c  web/app/dashboard/content/newsletters/[id]/page.jsx  Step 25d: images (chat reply 10 Dec)
 469136f53144847709a36d501abffb5948c15f1de8be5f04fee765afb0060538  web/app/dashboard/content/newsletters/new/page.jsx  Step 25: claude/APEX-REV-STEP25-golive-sms.md
-639be975ebd0e505ee85756816cb2b2116ca3a8da49ca695e928ba4ee6cd3998  web/app/dashboard/content/newsletters/page.jsx  original repository (unchanged since before Step 1)
-fe226f29376f9a03ad0fea0b8ac4eea5b7c8c7d1c38abb14a8109e33a75329cb  web/app/dashboard/content/partners/[id]/page.jsx  original repository (unchanged since before Step 1)
-2afe49862a99738f2c788989f34f523ad436004247075221e65b1359b8f6b0a6  web/app/dashboard/content/partners/new/page.jsx  original repository (unchanged since before Step 1)
-9b5fdecd49e3e01593bce8d9522a8fb5edbb0a825df381a6d6e7c8eb02b86e3e  web/app/dashboard/content/partners/page.jsx  original repository (unchanged since before Step 1)
+e89ea863e7a4b79d779aac097c054ff91b43e6c80f89cadc42de8ea955b4f2b1  web/app/dashboard/content/newsletters/page.jsx  Step 25d: images (chat reply 10 Dec)
+25b15c36500c4b92f2e978c044db6641b7e52131cfe979e6734da2e327f22aab  web/app/dashboard/content/partners/[id]/page.jsx  Step 25d: images (chat reply 10 Dec)
+3fba9b6835a3dad7e71f2e6684e154d29cecaa1ede7c890e1541516b763d80f5  web/app/dashboard/content/partners/new/page.jsx  Step 25d: images (chat reply 10 Dec)
+4a26e66159b35597bdb07c653b46a8db41d31932b6c798983a3cf98915db67fc  web/app/dashboard/content/partners/page.jsx  Step 25d: images (chat reply 10 Dec)
 1fc573216a075321f61dad190ee2f0a905bea060e74603ad511d6b3303354080  web/app/dashboard/content/posters/page.jsx  Step 5: claude/APEX-REV-STEP5-CODE-part1.md / part2.md
-7776428a5750ad7d4a1245cb7956aa656b3fe006170e3e85e389722aaf40203b  web/app/dashboard/content/stories/page.jsx  Step 6: claude/APEX-REV-STEP6-*.md
+3296849bb8fc8aff78fd17344e882d705650a484d6d1abf8bfb5137317eed257  web/app/dashboard/content/stories/page.jsx  Step 25d: images (chat reply 10 Dec)
 b4b436eaf163f3731c848e85033582470d690091d31345ad20b1d1554206f1ad  web/app/dashboard/dashboard.css  Step 4: claude/APEX-REV-STEP4-CODE-part1.md / part2.md
 b25b7e9d628e1c9e46a24677f329778edd3a740513eb04e23903c4c5be74a099  web/app/dashboard/departments/[code]/page.jsx  original repository (unchanged since before Step 1)
 64bddba55ed6445ae1042db6ae1d6ae996eb20fe1da7a6d9e3ea5c97a88a6779  web/app/dashboard/departments/page.jsx  original repository (unchanged since before Step 1)
@@ -697,7 +698,7 @@ b5b2ddfbc8935d0d139a14356ca01cf2fd9bba91cffff87c72e8a79617454440  web/app/dashbo
 6b52a6f45ea3685aec18eab532f0f11ef417e0e17ce21ddcf7827577c30f4643  web/app/dashboard/help/guide-data.js  Step 17: claude/APEX-REV-STEP17-final.md
 810918ab1c92c79c87726aee20517987fa40cda64718963e2d6e8cc0288f8f1c  web/app/dashboard/help/help.css  Step 17: claude/APEX-REV-STEP17-final.md
 871ab3f9616bee68676b2c98c6d4ceadbe4577d28f4c0bac6f9fc3e7018fafc3  web/app/dashboard/help/page.jsx  Step 17: claude/APEX-REV-STEP17-final.md
-268bb82886ba8112b8c2e256e2b27b9a4101f2e1adb772d1e68a846df343b982  web/app/dashboard/hr/cards/page.jsx  Step 10: claude/APEX-REV-STEP10-golive.md
+d4925e595080a595927f4a12d7556a0a683263b2780945891de3166732f9008e  web/app/dashboard/hr/cards/page.jsx  Step 25d: images (chat reply 10 Dec)
 5422de647439eab0246249b366e3d2520e63328ea6df3ee9a7762c436ff23033  web/app/dashboard/hr/cards/print/page.jsx  Step 14: claude/APEX-REV-STEP14-final.md
 8a4f64301519cfda316791cded6bb632b3eaddd4ff0ec1a3ae8e6ae3f0f50d3b  web/app/dashboard/hr/cards/print/print.css  Step 10: claude/APEX-REV-STEP10-golive.md
 cabf1681e73fba5062e1b3b1ec0d8ebf65e58e24e99d93349445d371f8cb1e4a  web/app/dashboard/hr/page.jsx  Step 11: claude/APEX-REV-STEP11-final.md
@@ -705,19 +706,19 @@ c6a840aa8706516e0b61295c63302e931b3167e5c65fd358fc6dccbe6ebfa0cf  web/app/dashbo
 a179a535dc329ece1f953b58b1864f4d3c557f18ae37316983d7f25827498485  web/app/dashboard/inbox/page.jsx  original repository (unchanged since before Step 1)
 8890a22c3413d715eb9df789ea508154642251eb869ed77e93f48234659dc18e  web/app/dashboard/layout.jsx  Step 13: claude/APEX-REV-STEP13-final.md
 560db35d32bcf5413a41f7ad3522bddbf07d625900dae97824d336bff0d6d694  web/app/dashboard/me/card/card.css  Step 4: claude/APEX-REV-STEP4-CODE-part1.md / part2.md
-3c3369f98faf2904f2b94a97ddc7ea22d66fbe32604078da2995c6d9dbbe8405  web/app/dashboard/me/card/page.jsx  Step 4: claude/APEX-REV-STEP4-CODE-part1.md / part2.md
+8e7acf908dec1652f7dbf9d8e0f44f6dfc5f0190e1fe7e1671f6f514d9ee9f29  web/app/dashboard/me/card/page.jsx  Step 25d: images (chat reply 10 Dec)
 67ad7ad800c73b88880fd9bf758cbe7dc33cfb20528e47e5c1ffab7e6d342bfb  web/app/dashboard/me/id-card/id-card.css  Step 10: claude/APEX-REV-STEP10-golive.md
 044cc3d4fb09bf05830043b5be04bfd1c8952134f477fc1d1540e78f6f514bca  web/app/dashboard/me/id-card/page.jsx  Step 14: claude/APEX-REV-STEP14-final.md
 efa12d0e46b6a472c2f1d86e4ecab244a5a014691daf81efc61c0e0eb190e3b9  web/app/dashboard/page.jsx  Step 4: claude/APEX-REV-STEP4-CODE-part1.md / part2.md
 04e1daca97aa47ac0cde4bc27d88424259dfcca152d62864f0a166969012e3b6  web/app/dashboard/positions/[code]/page.jsx  Step 6: claude/APEX-REV-STEP6-*.md
 24d0dd6a85074cf626a5b4bc506c741811ea0cf6d001f8240a8b1783d6836fbb  web/app/dashboard/positions/page.jsx  original repository (unchanged since before Step 1)
-435044b255a5093aa9848f0506327f9136817f7c0100b272bed1fd8d02e95166  web/app/dashboard/profile/page.jsx  Step 5: claude/APEX-REV-STEP5-CODE-part1.md / part2.md
+8dbb880b659e716d51216eafec2b7a10b001e80fb9cffa6c4325a7df04e61ff0  web/app/dashboard/profile/page.jsx  Step 25d: images (chat reply 10 Dec)
 a93c9bf5db5b2581dfe41777252b7c7851003f0d45b677435c80f4d6a0027e05  web/app/dashboard/sms/[campaign_id]/page.jsx  original repository (unchanged since before Step 1)
 e422f5151a72166d0e88bfc71e800419ee654fe7193caab3074921d42224748b  web/app/dashboard/sms/new/page.jsx  original repository (unchanged since before Step 1)
 285d3a5d7ea28d2548605b93607e2d27b4a1c77d77d5aa9460a0903ef46f3ddb  web/app/dashboard/sms/page.jsx  original repository (unchanged since before Step 1)
-b6367ec45a0bc3e37183603923b4053356568ca4e10666065fc8380611087a76  web/app/dashboard/staff/[user_id]/page.jsx  Step 23: claude/APEX-REV-STEP23-content-night.md
+b3354753d634b4dcf47976afd7d69f45e2b7ae18eeea0c44a60f553d6c61f133  web/app/dashboard/staff/[user_id]/page.jsx  Step 25d: images (chat reply 10 Dec)
 0e72bacbfa3445aebad4eccba69849aa54703d81d1161dfa1c1d4a2705c4887f  web/app/dashboard/staff/new/page.jsx  original repository (unchanged since before Step 1)
-8ae475f1db0073bfc3be0b439737f0c641f71c928fab655e6cd73085f2af0e88  web/app/dashboard/staff/page.jsx  original repository (unchanged since before Step 1)
+8de5ca84347c59bb0836c9502cba36895ba3d5f2d9c596fefe996a8ec0c849b5  web/app/dashboard/staff/page.jsx  Step 25d: images (chat reply 10 Dec)
 2f75bb3b1ee05ef7f8430619f56719d68c6d0ab065bff54fdec5da0c276ef529  web/app/dashboard/staff/staff-list.css  Step 12: claude/APEX-REV-STEP12-final.md
 d5f6b178087e1b6f3f97703a4b7c3c1fee6b680a251fc1cfc232edb61d7a0e74  web/app/dashboard/system/page.jsx  Step 23: claude/APEX-REV-STEP23-content-night.md
 0581c3c6ea626fb5259bba773f5b2ea4bceae4e1dd1c1288a02c900c83edbb3a  web/app/dashboard/tools/convert/page.jsx  Step 12: claude/APEX-REV-STEP12-final.md
@@ -725,7 +726,7 @@ c919e61ef980e4b298044a3a0725939493580328a229299af74e60dc8e59e7dc  web/app/dashbo
 9033e7b1fb81cfb3f2858239189548141702e8c67f69094cf640e49e8a3b16c4  web/app/dashboard/trade-missions/trade-missions.css  Step 14: claude/APEX-REV-STEP14-final.md
 16d4a8b036d69daf02737dae57dbc44302e11a6fd2965439ac13c455172ca90a  web/app/dashboard/work/labels.js  Step 4: claude/APEX-REV-STEP4-CODE-part1.md / part2.md
 8f831a2bd09fad5454390b5534ddcdb2831168d00e661a6329619eaeb84a2f27  web/app/dashboard/work/page.jsx  Step 4: claude/APEX-REV-STEP4-CODE-part1.md / part2.md
-7843e7741e533d3e7cb4c994f747e289fbaabd3fb3ca1f26d185aaaf8dba8a7f  web/app/dashboard/work/reports/[id]/page.jsx  Step 5: claude/APEX-REV-STEP5-CODE-part1.md / part2.md
+3fead6da9d0e357ed97eb53d3fae9bc04a96116d61cbaf0fab3226c5d570a389  web/app/dashboard/work/reports/[id]/page.jsx  Step 25d: images (chat reply 10 Dec)
 d4ee580f651f19699d0a7426417c63d9e1c60804b86f26216a6b3930b32a4822  web/app/dashboard/work/reports/[id]/report.css  Step 5: claude/APEX-REV-STEP5-CODE-part1.md / part2.md
 baec839649b5e456054b3af8b3e4e2f4b45859875488a245c6ee58989fb797c2  web/app/dashboard/work/reports/page.jsx  Step 6: claude/APEX-REV-STEP6-*.md
 c5f73951b4f1370cf328c313072fad304f668457824e094d11bbff011371656d  web/app/dashboard/work/review/page.jsx  Step 4: claude/APEX-REV-STEP4-CODE-part1.md / part2.md
@@ -740,20 +741,20 @@ f052ee44c3728dfd23aba8a4567150bc314d23903026fbb6ad089422c2df56af  web/app/fonts/
 aa29b3c3cf3eacc15825978a4c28d143cd62ff34d9791a895e6dbca03747b506  web/app/layout.jsx  Step 12: claude/APEX-REV-STEP12-final.md
 450b29e02e1dca804f1bb96a47b86a596eb5a1c4c46600156d36208c188a8368  web/app/login/change-password/page.jsx  original repository (unchanged since before Step 1)
 5701dd83696eab544dfd2c8bc899f5f7a5a4ed4ff41b80555aba9dac5350f922  web/app/login/otp/page.jsx  original repository (unchanged since before Step 1)
-e56656b5a0dc065d6914acf26d5edf0f2f4c098d00e9ba82d1b3fd79ecd0ff7d  web/app/login/page.jsx  Step 15: claude/APEX-REV-STEP15-final.md
+17293785e3965112287b1a438ebf56355c46e4383408cb5e0f33c50e2c9ffa4a  web/app/login/page.jsx  Step 25d: images (chat reply 10 Dec)
 13098c30b3d16a2e98a13de26b7517db9140c9f182d8b196b7ba11b4d489f78f  web/app/page.jsx  original repository (unchanged since before Step 1)
 9ebd250df4d4373ee95a071a666390d967fc612dcda8f19d122265f21b92661e  web/app/setup/[token]/page.jsx  Step 12: claude/APEX-REV-STEP12-final.md
-58681d56470ea1226b8853a2772a0e999bb89389e7cfe60510b87f76ed4e4eb6  web/components/AnnouncementBar.jsx  original repository (unchanged since before Step 1)
+41723852d2ebf889731d3f5ae22ea5b4b1668dae4bd329a4ba3d810876ad1827  web/components/AnnouncementBar.jsx  Step 25d: images (chat reply 10 Dec)
 f81e26a328bced52acbd8d280f540dd551b68ca772f8ac9a698293567dc3c43e  web/components/RequirePrivilege.jsx  original repository (unchanged since before Step 1)
 b8b2dc959dadc4d38ea1b6c4f24a38c3f8a191d7d0c8a16b9148bf101dfe4333  web/components/content/GalleryPhotos.css  Step 15: claude/APEX-REV-STEP15-final.md
-69634d26f35bc6a3f9a7981d321a99c12e85a491417b5fa83f2b3901e29bf7bd  web/components/content/GalleryPhotos.jsx  Step 15: claude/APEX-REV-STEP15-final.md
-aa9ebb294a6cd3f38090ed0fa9a2bf67619ffb0a226c8b7eb5e9957babf37859  web/components/dashboard/Sidebar.jsx  Step 4: claude/APEX-REV-STEP4-CODE-part1.md / part2.md
+a9c9c914bd7c247eb612474a5e9f939277d4b1185a44d776c23255f68eb75277  web/components/content/GalleryPhotos.jsx  Step 25d: images (chat reply 10 Dec)
+aebd5b5fdd344492b1c4230e21578b8cf156849fc527b1cf625b6a5d1829a997  web/components/dashboard/Sidebar.jsx  Step 25d: images (chat reply 10 Dec)
 dac45730f5d11e3925094d15025b4ca76ce17efe2ae0cc69ce14ca6e804c8e7e  web/components/dashboard/StatsCard.jsx  original repository (unchanged since before Step 1)
 7764ddfde385d8228176ba810bbb6169280e3df17fe94b7f3d092c2f71515fb6  web/components/dashboard/Topbar.jsx  Step 9: claude/APEX-REV-STEP9-part1.md
 6bbf1b179e32abd21e489c3c9d3c056b299d1e718c2112a0d4af62de4a2ac1f9  web/components/dashboard/charts/BarChart.jsx  original repository (unchanged since before Step 1)
 450d381d1cf7eaa16d423c77ef36873d6bd08f73a2c2254986b62e479a8aa7f6  web/components/events/EventSetup.jsx  Step 24: claude/APEX-REV-STEP24-polish.md
 dd732df1c10bc35bf2638189d92d32d86f9373c29dd798c74f32fa5ce9925f1b  web/components/forms/BannerTemplates.jsx  Step 12: claude/APEX-REV-STEP12-final.md
-fcbb945a587b5fb5771e18f47b1fac1e79b4246d0051ac8748f56e1589361469  web/components/forms/CoverPicker.jsx  Step 9: claude/APEX-REV-STEP9-part1.md
+797993e8183c35d438a6e2775e1af46b0f79ec115c0cc77f510d3a98d970663c  web/components/forms/CoverPicker.jsx  Step 25d: images (chat reply 10 Dec)
 1fdb533eb4190d5d461c01b640b24ace9b92284fdd21814a1a41adf90f7ec22e  web/components/forms/MarkdownEditor.jsx  Step 9: claude/APEX-REV-STEP9-part1.md
 4abd4e05d8ea94896d239755b0b136b127370474406e33621f43c4a6f0883558  web/components/forms/MultilangInput.jsx  Step 9: claude/APEX-REV-STEP9-part1.md
 00962de76e9302266e01980da1b73f5d2fa5733d2b5bcfecc5a3f634427bc2f3  web/components/forms/RwFields.jsx  Step 9: claude/APEX-REV-STEP9-part1.md
@@ -764,13 +765,13 @@ a1050175b67a6027d26a8bf8860bf764122f7eb7170a032d5ccaa86b789f5eef  web/components
 bea0323a8cd4c9bcf738ce6983e75fc87c766a683004f1d8df7d1f8a4cf678a7  web/components/people/CeoShare.jsx  Step 11: claude/APEX-REV-STEP11-final.md
 2f4d8fdb435ac02756212ffc4541b51dd305bf97d97c874608e3c93c3bdae6c0  web/components/people/HrPanels.jsx  Step 15: claude/APEX-REV-STEP15-final.md
 095543ef35428186f64d7840808e3cabde0530bd0231aa25ac04e05519c6138b  web/components/people/IdCard.css  Step 14: claude/APEX-REV-STEP14-final.md
-c09a7d272ca4fa58e7ae8005b34b912739cdb739b5e4dd234e28a74279f569d7  web/components/people/IdCard.jsx  Step 12: claude/APEX-REV-STEP12-final.md
+e58fcb1aafe8cbeae250b92e29fc89efd09215b5d6a23f2f10abfc24fb0b7e14  web/components/people/IdCard.jsx  Step 25d: images (chat reply 10 Dec)
 66fe629bbeb4e8ecb7853d94874271d02204ed74408b252979d65e4e1cfcfac1  web/components/sms/SmsMode.jsx  Step 25: claude/APEX-REV-STEP25-golive-sms.md
 1ff94cbda117eb37cbcf0ec55640b0839c0be9bdcea670751d292e31efd522d6  web/components/system/BackupsPanel.jsx  Step 17: claude/APEX-REV-STEP17-final.md
 0555421dea884f3dda6148a52d9c1158e258c4f84758ec2f314e2a345ac839f9  web/components/trade/Applications.jsx  Step 12: claude/APEX-REV-STEP12-final.md
 51cb32d4830e8ebba178bad095fd20c3b5827c92c8fb0269c28fdf59fdeec552  web/components/trade/FormEditor.jsx  Step 14: claude/APEX-REV-STEP14-final.md
 214ca1befc6239f1f074dc65b3557a0894e1f2c353cc6f916aadd9c125a7989e  web/components/ui/Icon.jsx  Step 10: claude/APEX-REV-STEP10-golive.md
-33f2f6c52e7f97a7cce2b0e33ae3073e6f7beb69e807febe5941390915d1facf  web/components/ui/kit.jsx  Step 9: claude/APEX-REV-STEP9-part1.md
+fc458a703d8b286c0de84a07a71f84607f035c8eded6844331885411d6f6c123  web/components/ui/kit.jsx  Step 25d: images (chat reply 10 Dec)
 427893e2f9fb008191f613ab969db7d5aac3a08b2f442bb3d0441ad3b9e40f9f  web/jsconfig.json  original repository (unchanged since before Step 1)
 e6964fdb1d61393c3ff9ecba5f0659743e7870990d7746a363248d87808cf70f  web/lib/admin/announcements/api.js  original repository (unchanged since before Step 1)
 308967f61b509a09b645add69e19b147ab241aa1acb6aafc12252e7aed42099c  web/lib/admin/announcements/labels.js  original repository (unchanged since before Step 1)

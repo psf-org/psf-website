@@ -37,7 +37,7 @@ function LoginForm() {
       <div className="psf-auth__shell">
         <div className="psf-login__card">
           <div className="psf-login__brand">
-            <img src="/logo/logo-icon.png" alt="PSF" className="psf-login__logo" />
+            <img loading="lazy" decoding="async" src="/logo/logo-icon.png" alt="PSF" className="psf-login__logo" />
             <div>
               <div className="psf-login__org">Private Sector Federation</div>
               <div className="psf-login__app">Staff Accounts</div>
