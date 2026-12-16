@@ -40,6 +40,18 @@
 #   sudo psf sms [status]              SMS: password check (api/.env only), paused or not, who was blocked from InTouch
 #   sudo psf sms resume                after InTouch unblocked the account (same password): allow ONE new try
 #   sudo psf ai on [model]|off         private assistant (Ollama, local only; default qwen2.5:1.5b, bigger: qwen2.5:3b)
+#   sudo psf www on|off|status         main address: on = https://www.psf.org.rw (psf.org.rw redirects to it), off = the reverse
+# HELPERS, CHANGES, UNDO (GUIDE-031; psfadmin only; rules in claude/APEX-REV-STEP26-security-rules.md)
+#   sudo psf helper add <name> <key.pub> [days]   SSH account for a PSF admin/helper (default 30 days), "sudo psf" only;
+#                                      more with "psf grant <name> <hours> ops|admin". All commands + terminal recorded
+#   sudo psf helper list | remove <name>          who has access, until when, last login
+#   sudo psf lockdown                  EMERGENCY: remove every access except psfadmin (helpers, uploader, grants,
+#                                      sandboxes' keys), close their sessions, list all SSH keys left
+#   sudo psf keys                      every SSH key that can log in to this server (check for unknown ones)
+#   sudo psf changes [24h|7d|30d|all] [path]      what changed on the server, when, who was logged in
+#   sudo psf changes show <id> [path]  the exact change
+#   sudo psf rollback <id> [path…]     put files back as they were before that change (itself undoable)
+#   sudo psf replay [user]             terminal recordings of helpers' sudo sessions (sudoreplay)
 set -uo pipefail
 APP=${PSF_APP:-/opt/apps/psf-site}
 APP_USER=${PSF_APP_USER:-psfapp}
@@ -105,8 +117,8 @@ cmd_status(){
   for u in "${UNITS[@]}" nginx postgresql; do
     systemctl is-active -q "$u" && ok "$u running" || bad "$u NOT running  → sudo psf logs ${u#psf-}"
   done
-  local host path code
-  for c in "psf.org.rw /api/v1/health/db" "psf.org.rw /" "accounts.psf.org.rw /login"; do
+  local host path code main; main=$(cat "$ETC/canonical-host" 2>/dev/null || echo psf.org.rw)   # GUIDE-031
+  for c in "$main /api/v1/health/db" "$main /" "accounts.psf.org.rw /login"; do
     host=${c%% *}; path=${c#* }
     code=$(curl -sk -o /dev/null -m 10 -w '%{http_code}' --resolve "$host:443:127.0.0.1" "https://$host$path" || true)
     [ "$code" = 200 ] && ok "https://$host$path answers 200" || bad "https://$host$path answers ${code:-nothing}"
@@ -284,7 +296,7 @@ cmd_grant(){
   local exp=$(( $(date +%s) + h * 3600 ))
   echo "$lv $exp $WHO $reason" > "$GRANTS/$u"; chmod 640 "$GRANTS/$u"
   if [ "$lv" = admin ]; then
-    local tmp; tmp=$(mktemp); echo "$u ALL=(ALL:ALL) NOPASSWD: ALL" > "$tmp"
+    local tmp; tmp=$(mktemp); printf 'Defaults:%s log_input, log_output\n%s ALL=(ALL:ALL) NOPASSWD: ALL\n' "$u" "$u" > "$tmp"   # GUIDE-031: recorded
     if visudo -cf "$tmp" >/dev/null 2>&1; then install -m 440 "$tmp" "/etc/sudoers.d/45-psf-grant-$u"; else rm -f "$tmp"; end_grant "$u" failed; die "sudoers check failed: nothing granted"; fi
     rm -f "$tmp"
   fi
@@ -347,6 +359,152 @@ cmd_sms(){ # GUIDE-029: one InTouch password (api/.env), never a retry after a r
     *) die "psf sms [status|resume]" ;;
   esac
 }
+
+# ---------------------------------------------------------------- GUIDE-031: main address (www or not)
+cmd_www(){
+  real_admin
+  local conf=/etc/nginx/conf.d/psf-canonical.conf cur host
+  cur=$(sed -nE 's/.*default ([a-z.]+);.*/\1/p' "$conf" 2>/dev/null); cur=${cur:-psf.org.rw}
+  case "${1:-status}" in
+    status) ok "main address: https://$cur (the other name redirects to it)"; return ;;
+    on) host=www.psf.org.rw ;; off) host=psf.org.rw ;; *) die "psf www on|off|status" ;;
+  esac
+  local d
+  for d in psf.org.rw www.psf.org.rw; do
+    [ -f "/etc/ssl/managed/live/$d/fullchain.pem" ] || die "no certificate for $d: sudo psf ssl free  (it covers both names)"
+    openssl x509 -checkend 86400 -noout -in "/etc/ssl/managed/live/$d/fullchain.pem" >/dev/null || die "certificate of $d expired: sudo psf ssl free"
+  done
+  grep -q 'psf-apex-app.conf' /etc/nginx/sites-available/05-psf-apex.conf 2>/dev/null || {
+    install -m 644 "$APP/ops/nginx/snippets/psf-apex-app.conf" /etc/nginx/snippets/psf-apex-app.conf
+    cp -a /etc/nginx/sites-available/05-psf-apex.conf "/root/05-psf-apex.conf.$(date +%Y%m%d-%H%M%S)" 2>/dev/null || true
+    install -m 644 "$APP/ops/nginx/sites/05-psf-apex.conf" /etc/nginx/sites-available/05-psf-apex.conf
+    [ -s /proc/net/if_inet6 ] || sed -i '/listen \[::\]/d' /etc/nginx/sites-available/05-psf-apex.conf
+  }
+  local old; old=$(cat "$conf" 2>/dev/null || true)
+  printf '# main address of the public site (sudo psf www on|off)\nmap $host $psf_canonical { default %s; }\n' "$host" > "$conf"
+  if ! nginx -t >/dev/null 2>&1; then
+    if [ -n "$old" ]; then printf '%s\n' "$old" > "$conf"; else rm -f "$conf"; fi
+    nginx -t; die "nginx refused the change: nothing changed"
+  fi
+  systemctl reload nginx
+  local url="https://$host"
+  sed -i -E "s#^PUBLIC_SITE_URL=.*#PUBLIC_SITE_URL=$url#" "$APP/api/.env"
+  grep -q '^NEXT_PUBLIC_SITE_URL=' "$APP/web-apex/.env.local" && sed -i -E "s#^NEXT_PUBLIC_SITE_URL=.*#NEXT_PUBLIC_SITE_URL=$url#" "$APP/web-apex/.env.local" \
+    || echo "NEXT_PUBLIC_SITE_URL=$url" >> "$APP/web-apex/.env.local"
+  grep -q '^NEXT_PUBLIC_PUBLIC_SITE_URL=' "$APP/web/.env.local" && sed -i -E "s#^NEXT_PUBLIC_PUBLIC_SITE_URL=.*#NEXT_PUBLIC_PUBLIC_SITE_URL=$url#" "$APP/web/.env.local" \
+    || echo "NEXT_PUBLIC_PUBLIC_SITE_URL=$url" >> "$APP/web/.env.local"
+  echo "$host" > "$ETC/canonical-host"
+  ok "nginx: https://$host serves the site, the other name redirects to it (both certificates checked)"
+  ok "links, QR codes and sitemap will use $url: rebuilding the sites now (about 3 minutes)"
+  "$0" deploy --all
+  restart_units psf-api
+  notify "main address is now $url (by $WHO)"
+}
+
+# ---------------------------------------------------------------- GUIDE-031: helpers, lockdown, keys
+HELPERS=psf-helpers
+cmd_helper(){
+  real_admin
+  getent group "$HELPERS" >/dev/null || groupadd "$HELPERS"
+  local u=${2:-}
+  case "${1:-list}" in
+    add)
+      local k=${3:?psf helper add <name> <key.pub> [days]} days=${4:-30}
+      [[ "$u" =~ ^[a-z][a-z0-9-]{1,30}$ ]] || die "name: lowercase letters, digits, dashes (e.g. jean-claude)"
+      [[ "$days" =~ ^[0-9]+$ ]] && [ "$days" -ge 1 ] && [ "$days" -le 365 ] || die "days: 1 to 365"
+      grep -qE '^(ssh-ed25519|ecdsa-sha2-nistp256|ssh-rsa) ' "$k" || die "$k is not a public key"
+      if id "$u" >/dev/null 2>&1; then
+        id -nG "$u" | tr ' ' '\n' | grep -qx "$HELPERS" || die "$u exists and is not a helper: choose another name"
+      else useradd -m -s /bin/bash -c "PSF helper (recorded)" -G "$HELPERS" "$u"; fi
+      usermod -U "$u" 2>/dev/null; usermod -aG psf-ssh "$u"
+      chage -E "$(date -d "+$days days" +%F)" "$u"
+      install -d -m 700 -o "$u" -g "$u" "/home/$u/.ssh"
+      install -m 600 -o "$u" -g "$u" "$k" "/home/$u/.ssh/authorized_keys"
+      local tmp; tmp=$(mktemp)
+      printf 'Defaults:%s log_input, log_output\n%s ALL=(root) NOPASSWD: /usr/local/sbin/psf, /usr/local/sbin/psf *\n' "$u" "$u" > "$tmp"
+      if visudo -cf "$tmp" >/dev/null 2>&1; then install -m 440 "$tmp" "/etc/sudoers.d/41-psf-helper-$u"; else rm -f "$tmp"; die "sudoers check failed"; fi
+      rm -f "$tmp"
+      echo "-a always,exit -F arch=b64 -S execve -F auid=$(id -u "$u") -k psf_helper" > "/etc/audit/rules.d/psf-helper-$u.rules"
+      augenrules --load >/dev/null 2>&1 || true
+      command -v psf-track >/dev/null && psf-track snapshot --quiet "helper $u added by $WHO"
+      ok "$u can log in until $(date -d "+$days days" '+%d %b %Y'): ssh -p 2223 $u@<server>. Only 'sudo psf' (limited)."
+      ok "more rights for a few hours: sudo psf grant $u <hours> ops|admin  ·  what $u did: sudo psf audit $u 7d / sudo psf replay $u"
+      notify "helper account $u added by $WHO for $days days" ;;
+    remove)
+      [ -n "$u" ] || die "psf helper remove <name>"
+      id -nG "$u" 2>/dev/null | tr ' ' '\n' | grep -qx "$HELPERS" || die "$u is not a helper"
+      end_grant "$u" removed 2>/dev/null; pkill -KILL -u "$u" 2>/dev/null
+      rm -f "/etc/sudoers.d/41-psf-helper-$u" "/home/$u/.ssh/authorized_keys"
+      usermod -L "$u"; chage -E 0 "$u"; gpasswd -d "$u" psf-ssh >/dev/null 2>&1
+      ok "$u can no longer log in (account kept locked for the audit trail: sudo psf audit $u 7d)"
+      notify "helper account $u removed by $WHO" ;;
+    list)
+      hdr "Helpers (group $HELPERS)"
+      local m any=0
+      for m in $(getent group "$HELPERS" | cut -d: -f4 | tr ',' ' '); do
+        any=1
+        local exp key last
+        exp=$(chage -l "$m" 2>/dev/null | sed -n 's/^Account expires *: //p')
+        key=$([ -s "/home/$m/.ssh/authorized_keys" ] && echo "key" || echo "no key")
+        last=$(last -w -n1 "$m" 2>/dev/null | head -1 | awk '{print $4, $5, $6, $7}')
+        printf '  %-18s %-8s expires %-14s last login %s %s\n' "$m" "$key" "${exp:-never}" "${last:-never}" "$([ -f "$GRANTS/$m" ] && echo "(temporary $(cut -d' ' -f1 "$GRANTS/$m"))")"
+      done
+      [ "$any" = 1 ] || echo "  none" ;;
+    *) die "psf helper add <name> <key.pub> [days] | remove <name> | list" ;;
+  esac
+}
+cmd_keys(){
+  real_admin
+  hdr "SSH keys that can log in (check every line: remove what you do not recognise)"
+  local h f
+  for h in /root /home/*; do
+    for f in "$h"/.ssh/authorized_keys "$h"/.ssh/authorized_keys2; do
+      [ -s "$f" ] || continue
+      ssh-keygen -lf "$f" 2>/dev/null | sed "s#^#  $(basename "$h")  #"
+    done
+  done
+}
+cmd_lockdown(){
+  real_admin
+  printf '%s' "Remove EVERY access except psfadmin (helpers, uploader, temporary grants, sandbox keys) and close their sessions? Type LOCKDOWN: "
+  local a; read -r a; [ "$a" = LOCKDOWN ] || die "nothing changed"
+  local keep=/root/psf-lockdown-$(date +%Y%m%d-%H%M%S) u f
+  install -d -m 700 "$keep"
+  for f in "$GRANTS"/*; do [ -f "$f" ] && end_grant "$(basename "$f")" lockdown; done
+  for u in $(getent passwd | awk -F: '$3>=1000 && $3<60000 {print $1}'); do
+    [ "$u" = psfadmin ] && continue
+    id -nG "$u" | tr ' ' '\n' | grep -qx sudo && { warn "$u is in the sudo group: left as is (check: sudo deluser $u sudo)"; continue; }
+    if [ -s "/home/$u/.ssh/authorized_keys" ]; then cp -a "/home/$u/.ssh/authorized_keys" "$keep/$u.authorized_keys"; : > "/home/$u/.ssh/authorized_keys"; fi
+    usermod -L "$u" 2>/dev/null; pkill -KILL -u "$u" 2>/dev/null
+    rm -f "/etc/sudoers.d/41-psf-helper-$u"
+    ok "$u: keys removed, account locked, sessions closed"
+  done
+  command -v psf-track >/dev/null && psf-track snapshot --quiet "LOCKDOWN by $WHO"
+  ok "removed keys kept in $keep (root only). Re-open one person later: sudo psf helper add <name> <key.pub>"
+  notify "LOCKDOWN by $WHO: every access except psfadmin removed"
+  cmd_keys
+  warn "if a psfadmin key above is not yours, remove that line: sudo nano /home/psfadmin/.ssh/authorized_keys"
+}
+cmd_changes(){
+  real_admin
+  command -v psf-track >/dev/null || die "psf-track missing: sudo bash $APP/ops/server/bootstrap.sh cli"
+  if [ "${1:-}" = show ]; then shift; psf-track show "$@"; else psf-track snapshot --quiet; psf-track log "$@"; fi
+}
+cmd_rollback(){
+  real_admin
+  command -v psf-track >/dev/null || die "psf-track missing: sudo bash $APP/ops/server/bootstrap.sh cli"
+  [ $# -ge 1 ] || die "psf rollback <id> [path…]   (ids: sudo psf changes)"
+  psf-track show "$1" | head -30
+  printf '%s' "Put these files back as they were BEFORE $1? [y/N] "; local a; read -r a
+  [ "$a" = y ] || [ "$a" = Y ] || die "nothing changed"
+  psf-track rollback "$@"
+  notify "rollback of change $1 by $WHO"
+}
+cmd_replay(){
+  real_admin
+  if [ -n "${1:-}" ]; then sudoreplay -l user "$1" 2>/dev/null | tail -30; else sudoreplay -l 2>/dev/null | tail -30; fi
+  echo "  watch one: sudo sudoreplay <TSID from the list>   (speed: -s 4)"
+}
 cmd_motd(){ # called by /etc/update-motd.d/99-psf (as root)
   echo; echo "=== PSF server $(hostname) === $(date '+%Y-%m-%d %H:%M')  load $(cut -d' ' -f1-3 /proc/loadavg)"
   local u down=(); for u in "${UNITS[@]}"; do systemctl is-active -q "$u" 2>/dev/null || down+=("$u"); done
@@ -363,6 +521,8 @@ case "$CMD" in
   whoami) cmd_whoami ;; motd) cmd_motd ;;
   watch) real_admin; psf-watch "${@:-status}" ;;
   sms) cmd_sms "$@" ;;
+  www) cmd_www "$@" ;; helper|helpers) cmd_helper "$@" ;; keys) cmd_keys ;; lockdown) cmd_lockdown ;;
+  changes) cmd_changes "$@" ;; rollback) cmd_rollback "$@" ;; replay) cmd_replay "$@" ;;
   ai) need admin; case "${1:-}" in on) m="${2:-qwen2.5:1.5b}"; [[ "$m" =~ ^[a-z0-9._-]+(:[a-z0-9._-]+)?$ ]] || die "model name like qwen2.5:3b"
         AI_MODEL="$m" bash "$APP/ops/server/bootstrap.sh" ai ;; off)
         sed -i 's/^AI_PROVIDER=.*/AI_PROVIDER=builtin/' "$APP/api/.env"; systemctl disable --now ollama 2>/dev/null; restart_units psf-api ;;

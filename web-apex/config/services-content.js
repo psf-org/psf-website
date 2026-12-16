@@ -82,6 +82,23 @@ Explore upcoming schedules through the PSF Events calendar or on the [IBI websit
       "Official institutional endorsements to fast-track compliance, permits, and travel.",
     icon: "book",
     accent: "#3b82f6",
+    // GUIDE-031: "Apply online" cards (open in a new tab)
+    applyOnline: [
+      {
+        title: "Quitus Fiscal recommendation",
+        text: "Request the PSF tax-clearance recommendation (Quitus Fiscal) online: fill in the form with your company details.",
+        href: "https://forms.cloud.microsoft/r/7enR1TddAL",
+        cta: "Apply for Quitus Fiscal",
+        icon: "file",
+      },
+      {
+        title: "PET recommendation",
+        text: "PET and packaging compliance recommendations are requested on the REPRO platform.",
+        href: "https://repro.rw/",
+        cta: "Apply on repro.rw",
+        icon: "award",
+      },
+    ],
     markdown: `
 ## Official PSF Endorsements
 

@@ -16,6 +16,7 @@ export default function ExpoFeedback({ slug, title, phase, eventType, qrUrl }) {
   const noun = expo ? "expo" : "event";
   const [f, setF] = useState({ kind: "idea", rating: 0, message: "", name: "", email: "", phone: "", organization: "", role: "visitor", website: "" });
   const [state, setState] = useState(null);
+  const [showQr, setShowQr] = useState(false);   // GUIDE-031: hidden by default; staff open it when needed
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   async function send(e) {
@@ -36,7 +37,15 @@ export default function ExpoFeedback({ slug, title, phase, eventType, qrUrl }) {
           <h2>{phase === "ongoing" ? `You are at the ${noun}? Tell us how it is going` : phase === "past" ? "Were you there? Tell us how it went" : `Help us shape this ${noun}`}</h2>
           <p className="xf__lead">Ideas, praise, problems or questions about <b>{title}</b>. The organising team reads every message.</p>
         </div>
-        {qrUrl && <RegisterQR url={qrUrl} size={96} label="Scan to give feedback" />}
+        {qrUrl && (
+          <div className="xf__qr">
+            {showQr && <RegisterQR url={qrUrl} size={96} label="Scan to give feedback" />}
+            <div className="xf__qr-btns">
+              <button type="button" onClick={() => setShowQr((v) => !v)}>{showQr ? "Hide QR code" : "Show QR code"}</button>
+              <a href={`/events/${slug}/feedback-poster`} target="_blank" rel="noopener">Print A4 poster</a>
+            </div>
+          </div>
+        )}
       </div>
       <div className="xf__kinds" role="radiogroup" aria-label="Type of feedback">
         {kinds.map(([k, l]) => (

@@ -166,6 +166,31 @@ async def _del_edu(db: AsyncSession, user_id: int, education_id: int) -> dict:
     return {"ok": True}
 
 
+async def _upd_edu(db: AsyncSession, user_id: int, education_id: int, body: EducationIn) -> dict:
+    """GUIDE-031: edit a diploma line instead of deleting and adding it again."""
+    e = (await db.execute(select(StaffEducation).where(StaffEducation.education_id == education_id,
+                                                       StaffEducation.user_id == user_id))).scalar_one_or_none()
+    if e is None:
+        raise HTTPException(status_code=404, detail="Education record not found")
+    for k, v in body.model_dump().items():
+        setattr(e, k, v)
+    await db.commit()
+    await db.refresh(e)
+    return _edu(e)
+
+
+@router.put("/me/education/{education_id}")
+async def update_my_education(education_id: int, body: EducationIn, user: CurrentUser,
+                              db: AsyncSession = Depends(get_accounts_db)):
+    return await _upd_edu(db, user.user_id, education_id, body)
+
+
+@router.put("/{user_id}/education/{education_id}")
+async def update_education(user_id: int, education_id: int, body: EducationIn, _: Account = HR,
+                           db: AsyncSession = Depends(get_accounts_db)):
+    return await _upd_edu(db, user_id, education_id, body)
+
+
 @router.post("/me/education", status_code=201)
 async def add_my_education(body: EducationIn, user: CurrentUser, db: AsyncSession = Depends(get_accounts_db)):
     return await _add_edu(db, user.user_id, body)

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import ProgrammeEditor from "@/components/events/ProgrammeEditor";
 import MarkdownEditor from "@/components/forms/MarkdownEditor";
 import { useAuth } from "@/lib/auth/context";
 import {
@@ -72,6 +73,7 @@ export default function EditEventPage() {
         reg_mode: data.registration?.mode || (data.registration_url ? "external" : "none"),
         reg_fields: [...(data.registration?.fields || []), "", "", ""].slice(0, 3),
         reg_open: data.registration?.open !== false,
+        programme: Array.isArray(data.programme) ? data.programme : [],
         registration_deadline: toLocalInput(data.registration_deadline),
         registration_url: data.registration_url || "",
         contact_email: data.contact_email || "",
@@ -102,6 +104,8 @@ export default function EditEventPage() {
     try {
       const { reg_mode, reg_fields, reg_open, ...rest } = form;
       const payload = { ...rest, registration: { mode: reg_mode, fields: reg_fields.filter((f) => f.trim()), open: reg_open } };
+      payload.programme = (rest.programme || []).filter((r) => r.date && (r.title || "").trim());
+      if (JSON.stringify(payload.programme) === JSON.stringify(ev?.programme || [])) delete payload.programme;   // unchanged
       if (ev.slug_locked || payload.slug === ev.slug) delete payload.slug;
       Object.keys(payload).forEach((k) => {
         if (payload[k] === "") payload[k] = null;
@@ -341,6 +345,15 @@ export default function EditEventPage() {
             onChange={(v) => setForm((f) => ({ ...f, description_en: v.en, description_rw: v.rw, description_fr: v.fr }))}
             minHeight={360}
           />
+        </section>
+
+        <section className="psf-profile__section">
+          <h2 className="psf-profile__section-title">Programme & line-up</h2>
+          <p style={{ margin: "0 0 12px", color: "#64748b", fontSize: 13.5 }}>
+            Official opening, artists by day, activities. Keep adding as the line-up grows: visitors see it on the event page
+            and on Exhibitions.{ev?.programme_updated_at ? ` Last saved ${new Date(ev.programme_updated_at).toLocaleString("en-GB")}.` : ""}
+          </p>
+          <ProgrammeEditor value={form.programme} startDate={form.starts_at} onChange={(v) => set("programme", v)} />
         </section>
 
         <section className="psf-profile__section">

@@ -77,6 +77,19 @@ class Event(ApexBase):
           "open": r.get("open", True) is not False}
 
  @property
+ def programme(self) -> list[dict]:
+  """GUIDE-031: the day-by-day programme / line-up (opening, artists, activities), updated while the event runs.
+  Stored in metadata.programme; returned sorted by day and time."""
+  m = self.extra_metadata if isinstance(self.extra_metadata, dict) else {}
+  items = [i for i in (m.get("programme") or []) if isinstance(i, dict) and i.get("date") and i.get("title")]
+  return sorted(items, key=lambda i: (str(i.get("date")), str(i.get("time") or "99:99")))
+
+ @property
+ def programme_updated_at(self) -> str | None:
+  m = self.extra_metadata if isinstance(self.extra_metadata, dict) else {}
+  return m.get("programme_updated_at")
+
+ @property
  def registration_mode(self) -> str:
   return self.registration["mode"]
 

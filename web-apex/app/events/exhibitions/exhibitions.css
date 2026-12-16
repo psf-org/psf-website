@@ -1,0 +1,30 @@
+/* GUIDE-031: exhibitions spotlight (what is on now, or next) */
+.xspot { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 28px; background: #fff; border: 1px solid var(--psf-ink-100, #eef2f6); border-radius: 22px; padding: 18px; box-shadow: 0 10px 30px -18px rgba(15, 23, 42, .25); }
+.xspot + .xspot { margin-top: 22px; }
+.xspot__media { position: relative; min-height: 320px; border-radius: 16px; overflow: hidden; background: #f1f5f9; display: block; }
+.xspot__blur { object-fit: cover; filter: blur(22px) saturate(1.2); transform: scale(1.15); opacity: .55; }
+.xspot__fallback { position: absolute; inset: 0; display: grid; place-items: center; }
+.xspot__body { display: flex; flex-direction: column; gap: 12px; padding: 6px 8px 6px 0; min-width: 0; }
+.xspot__tags { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.xspot__state { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 4px 10px; border-radius: 999px; background: #ecfdf5; color: #047857; }
+.xspot__state--on { background: #dc2626; color: #fff; }
+.xspot__region { font-size: 13px; color: var(--psf-ink-500); }
+.xspot__title { margin: 0; font-size: clamp(22px, 2.6vw, 32px); line-height: 1.2; }
+.xspot__title a { color: inherit; text-decoration: none; }
+.xspot__text { margin: 0; color: var(--psf-ink-700, #334155); font-size: 15px; line-height: 1.55; }
+.xspot__facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14.5px; color: var(--psf-ink-700, #334155); }
+.xspot__facts li { display: flex; gap: 8px; align-items: center; }
+.xspot__prog { display: grid; gap: 8px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 14px; padding: 12px; }
+.xspot__prog > b { font-size: 13px; color: #92400e; text-transform: uppercase; letter-spacing: .04em; }
+.xspot__ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; padding-top: 4px; }
+.xspot__cta { display: inline-flex; align-items: center; gap: 6px; background: #059669; color: #fff; font-weight: 600; font-size: 14.5px; padding: 11px 18px; border-radius: 10px; text-decoration: none; }
+.xspot__fb { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #f59e0b; color: #b45309; font-weight: 600; font-size: 14.5px; padding: 10px 16px; border-radius: 10px; text-decoration: none; }
+.xbadge { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; }
+.xbadge--ritf { background: #0f172a; color: #fbbf24; }
+.xbadge--provincial { background: #dbeafe; color: #1e40af; }
+.xbadge--exhibition { background: #f1f5f9; color: #334155; }
+@media (max-width: 900px) {
+  .xspot { grid-template-columns: 1fr; gap: 16px; padding: 14px; }
+  .xspot__media { min-height: 220px; }
+  .xspot__body { padding: 0 4px 4px; }
+}

@@ -30,8 +30,10 @@
   .idc-printroot .idc-sheet { display: block; padding: 0; margin: 0; background: none; border-radius: 0; overflow: visible; gap: 0; }
   /* card size: each side exactly one page, edge to edge */
   .idc-printroot .idc-sheet--cr80 .idc-sheet__card { display: block; padding: 0; margin: 0; gap: 0; box-shadow: none; border-radius: 0; background: none; }
-  .idc-printroot .idc-sheet--cr80 .idc { width: 54mm; height: 85.6mm; margin: 0; border-radius: 0; box-shadow: none;
-    break-after: page; page-break-after: always; break-inside: avoid; }
+  /* GUIDE-031: a hair (0.2 mm) under the page so rounding never spills onto an extra page; content is clipped */
+  .idc-printroot .idc-sheet--cr80 .idc { width: 54mm; height: 85.4mm; max-height: 85.4mm; overflow: hidden; margin: 0; border-radius: 0; box-shadow: none;
+    box-sizing: border-box; break-after: page; page-break-after: always; break-inside: avoid; }
+  .idc-printroot .idc * { max-width: 100%; }
   .idc-printroot .idc-sheet--cr80 .idc-sheet__card:last-child .idc--back { break-after: auto; page-break-after: auto; }
   /* A4 */
   .idc-printroot .idc-a4 { box-shadow: none; margin: 0; break-after: page; page-break-after: always; }

@@ -39,7 +39,7 @@ export const GUIDE = {
 
   "engage.inbox": { what: "Messages from the website contact forms (and e-mail requests for staff).", steps: ["Open New messages one by one.", "Reply, forward to the right department, or mark Done.", "Spam: mark it; the sender is ignored next time."] },
   "engage.feedback": { what: "Questions people asked the website assistant.", steps: ["Open questions the assistant could not answer.", "Write the answer and tick \"Reuse this answer for similar questions\" so the assistant learns it."] },
-  "engage.expo_feedback": { what: "Feedback visitors and exhibitors send from each exhibition page.", steps: ["Pick the exhibition tab.", "Read New messages; reply by e-mail or phone if they left contacts.", "Mark Read or Done; add a staff note for colleagues."] },
+  "engage.expo_feedback": { what: "Feedback people send from each event page (expos, NBF, GBF, forums), one tab per event.", steps: ["Pick the exhibition tab.", "Read New messages; reply by e-mail or phone if they left contacts.", "Mark Read or Done; add a staff note for colleagues."] },
   "engage.ai_memory": { what: "What the website assistant knows.", steps: ["Add answers to common questions in plain words.", "Try a question in the test box to check the reply.", "After big website changes, refresh its memory (button on the same page)."] },
   "engage.sms": { what: "SMS campaigns to members and staff.", steps: ["Send a test SMS to yourself first.", "New campaign: list of numbers or a group, the message (watch the number of parts).", "Preview, then Send. Results show per number."] },
 

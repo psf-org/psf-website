@@ -13,7 +13,7 @@ export function CardFront({ c, layout: l }) {
   return (
     <div className={`idc idc--front${isLeader(c) ? " idc--leader" : ""}`} style={{ "--accent": l.accent, "--band": l.band, "--hl": l.highlight }}>
       <div className="idc__top">
-        <img loading="lazy" decoding="async" src="/logo/logo-icon.png" alt="" className="idc__logo" />
+        <img src="/logo/logo-icon.png" alt="" className="idc__logo" />
         <div className="idc__org"><b>Private Sector Federation</b><span>Rwanda</span></div>
       </div>
       <div className="idc__stripe" />
@@ -55,7 +55,7 @@ export function CardBack({ c, layout: l }) {
         </dl>
         {l.back_note && <p className="idc__note">{l.back_note}</p>}
         <div className="idc__sign">
-          <span className="idc__sign-ink">{l.signature_path ? <img loading="lazy" decoding="async" src={l.signature_path} alt="" /> : null}</span>
+          <span className="idc__sign-ink">{l.signature_path ? <img src={l.signature_path} alt="" /> : null}</span>
           <small>{l.signatory_name ? <><b>{l.signatory_name}</b>{l.signatory_title ? `, ${l.signatory_title}` : ""}</> : "Authorised signature"}</small>
         </div>
         {verify && (

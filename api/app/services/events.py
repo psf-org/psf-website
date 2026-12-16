@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException
 from pydantic import Field
@@ -152,6 +153,22 @@ async def update_event(
         fields = [str(f).strip()[:60] for f in (reg.get("fields") or []) if str(f).strip()][:3]
         meta["registration"] = {"mode": mode, "fields": fields, "open": reg.get("open", True) is not False}
         updates["registration_required"] = mode != "none"
+    prog = updates.pop("programme", None)
+    if prog is not None:                       # GUIDE-031: day-by-day programme / line-up
+        kinds = ("opening", "artist", "activity", "closing", "other")
+        clean = []
+        for i in prog[:80]:
+            if not isinstance(i, dict):
+                continue
+            d, t = str(i.get("date") or "")[:10], str(i.get("time") or "")[:5]
+            title = str(i.get("title") or "").strip()[:120]
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d) or not title:
+                continue
+            clean.append({"date": d, "time": t if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t) else "",
+                          "kind": i.get("kind") if i.get("kind") in kinds else "other", "title": title,
+                          "description": str(i.get("description") or "").strip()[:400]})
+        meta["programme"] = clean
+        meta["programme_updated_at"] = datetime.now(timezone.utc).isoformat()
     # GUIDE-029: new dates typed in = the dates are known. "To be confirmed" goes off by itself, unless the editor
     # ticked it again in the same save.
     def _moved(k):

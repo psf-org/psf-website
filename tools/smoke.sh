@@ -5,8 +5,9 @@
 set -u
 M=${1:-prod}
 X=()
-if [ "$M" = local ];then A=http://127.0.0.1:8000;W=http://127.0.0.1:3000;P=http://127.0.0.1:3001;else A=https://psf.org.rw;W=https://accounts.psf.org.rw;P=https://psf.org.rw;fi
-[ "$M" = server ] && X=(-k --resolve psf.org.rw:443:127.0.0.1 --resolve accounts.psf.org.rw:443:127.0.0.1)
+H=$(cat /etc/psf/canonical-host 2>/dev/null || echo psf.org.rw)   # GUIDE-031: main address (sudo psf www on|off)
+if [ "$M" = local ];then A=http://127.0.0.1:8000;W=http://127.0.0.1:3000;P=http://127.0.0.1:3001;else A=https://$H;W=https://accounts.psf.org.rw;P=https://$H;fi
+[ "$M" = server ] && X=(-k --resolve psf.org.rw:443:127.0.0.1 --resolve www.psf.org.rw:443:127.0.0.1 --resolve accounts.psf.org.rw:443:127.0.0.1)
 if [ "$M" != local ] && [ -f /var/lib/psf/maintenance.on ]; then   # GUIDE-029: maintenance page on → test the apps behind it
   echo "(maintenance page is on: testing the apps directly on 127.0.0.1)"
   A=http://127.0.0.1:8000;W=http://127.0.0.1:3000;P=http://127.0.0.1:3001;X=()

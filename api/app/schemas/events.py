@@ -69,6 +69,8 @@ class EventDetail(BaseModel):
  ai_indexable: bool = True
  registration: dict = Field(default_factory=dict)   # GUIDE-029: {"mode": none|external|self, "fields": [up to 3 labels]}
  slug_locked: bool = False                          # the address cannot change once published
+ programme: list[dict] = Field(default_factory=list)   # GUIDE-031: day-by-day programme / line-up
+ programme_updated_at: str | None = None
  published_at: datetime | None = None
  author_user_id: int | None = None
  author_name_cached: str | None = None
@@ -114,6 +116,7 @@ class EventUpdate(BaseModel):
  registration_deadline: datetime | None = None
  ai_indexable: bool | None = None
  registration: dict | None = None
+ programme: list[dict] | None = Field(default=None, max_length=80)   # GUIDE-031
  title_en: str | None = None
  title_rw: str | None = None
  title_fr: str | None = None
@@ -191,6 +194,8 @@ class PublicEventSummary(BaseModel):
  subtitle_fr: str | None = None
  placeholder: bool = False                     # GUIDE-029: "details being confirmed" only while this is true
  registration_mode: str = "none"               # none | external | self
+ programme: list[dict] = Field(default_factory=list)   # GUIDE-031: opening, artists, activities by day
+ programme_updated_at: str | None = None
 class PublicEventDetail(PublicEventSummary):
  """Detail view for the public site"""
  description_en: str | None = None

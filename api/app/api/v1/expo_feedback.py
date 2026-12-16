@@ -5,7 +5,7 @@ Public:
   POST /public/expo-feedback/{slug}     kind, message, rating 1-5, optional name / e-mail / phone / organization, role.
                                         Only for published exhibitions (expo types) from 60 days before the start until
                                         30 days after the end. 5 per address per hour; hidden "website" field traps bots.
-Staff (inbox_manage), one exhibition at a time so nothing loads all at once:
+Staff with event_feedback_view (Super Admin, Regional Managers, anyone granted it), one event at a time so nothing loads all at once:
   GET   /admin/expo-feedback/expos      the exhibitions that have feedback (or are open now), with new/total counts
   GET   /admin/expo-feedback?event_id=&status=&kind=&page=&size=
   PATCH /admin/expo-feedback/{id}       status (new / read / done / spam) and a staff note
@@ -75,7 +75,7 @@ async def give_feedback(slug: str, body: FeedbackIn, request: Request, db: Async
 
 
 @router.get("/admin/expo-feedback/expos")
-async def expos(db: AsyncSession = Depends(get_apex_db), _: Account = Depends(require_privilege("inbox_manage"))):
+async def expos(db: AsyncSession = Depends(get_apex_db), _: Account = Depends(require_privilege("event_feedback_view"))):
     rows = (await db.execute(text(
         "SELECT e.event_id, e.slug, e.title_en, e.starts_at, e.ends_at, "
         "  count(f.feedback_id) AS total, count(f.feedback_id) FILTER (WHERE f.status = 'new') AS new, "
@@ -94,7 +94,7 @@ async def expos(db: AsyncSession = Depends(get_apex_db), _: Account = Depends(re
 async def list_feedback(event_id: int, status: str | None = Query(None, pattern="^(new|read|done|spam)$"),
                         kind: str | None = Query(None, pattern="^(idea|praise|problem|question|exhibitor)$"),
                         page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100),
-                        db: AsyncSession = Depends(get_apex_db), _: Account = Depends(require_privilege("inbox_manage"))):
+                        db: AsyncSession = Depends(get_apex_db), _: Account = Depends(require_privilege("event_feedback_view"))):
     where = ["event_id = :e"] + (["status = :s"] if status else ["status <> 'spam'"]) + (["kind = :k"] if kind else [])
     params = {"e": event_id, "s": status, "k": kind, "lim": size, "off": (page - 1) * size}
     w = " AND ".join(where)
@@ -113,7 +113,7 @@ class FeedbackPatch(BaseModel):
 
 @router.patch("/admin/expo-feedback/{fid}")
 async def update_feedback(fid: int, body: FeedbackPatch, db: AsyncSession = Depends(get_apex_db),
-                          _: Account = Depends(require_privilege("inbox_manage"))):
+                          _: Account = Depends(require_privilege("event_feedback_view"))):
     sets, params = ["updated_at = now()"], {"id": fid}
     if body.status:
         sets.append("status = :s"); params["s"] = body.status  # noqa: E702

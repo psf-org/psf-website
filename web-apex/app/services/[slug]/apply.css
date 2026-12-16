@@ -1,0 +1,12 @@
+/* GUIDE-031: "Apply online" on service pages */
+.svc-apply { background: linear-gradient(135deg, #f0fdf4 0%, #fff7ed 100%); border: 1px solid #d1fae5; border-radius: 20px; padding: 22px; display: grid; gap: 16px; }
+.svc-apply__head h2 { margin: 0; font-size: clamp(20px, 2.2vw, 26px); }
+.svc-apply__head p { margin: 4px 0 0; color: var(--psf-ink-500); font-size: 14.5px; }
+.svc-apply__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.svc-apply__card { display: flex; gap: 14px; align-items: flex-start; background: #fff; border: 1px solid var(--psf-ink-100, #e2e8f0); border-radius: 16px; padding: 18px; text-decoration: none; color: inherit; transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
+.svc-apply__card:hover { transform: translateY(-2px); border-color: var(--acc); box-shadow: 0 10px 24px -16px rgba(15,23,42,.35); }
+.svc-apply__icon { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--acc) 14%, white); color: var(--acc); }
+.svc-apply__body { display: grid; gap: 6px; }
+.svc-apply__body b { font-size: 16.5px; color: var(--psf-ink-900, #0f172a); }
+.svc-apply__body > span { font-size: 14px; color: var(--psf-ink-700, #334155); line-height: 1.5; }
+.svc-apply__body em { font-style: normal; font-weight: 700; font-size: 14px; color: var(--acc); display: inline-flex; align-items: center; gap: 4px; }

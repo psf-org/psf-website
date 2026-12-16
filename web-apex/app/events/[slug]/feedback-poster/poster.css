@@ -1,0 +1,27 @@
+/* GUIDE-031: A4 feedback poster */
+.fposter-wrap { display: grid; justify-items: center; gap: 14px; padding: 24px 12px 48px; background: #e5e7eb; }
+.fposter-tools { display: flex; gap: 12px; align-items: center; font-size: 13px; color: #475569; }
+.fposter-tools button { font: inherit; font-weight: 700; background: #059669; color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer; }
+.fposter { width: 210mm; height: 297mm; box-sizing: border-box; background: #fff; padding: 16mm 18mm 0; display: flex; flex-direction: column; align-items: center; text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.15); position: relative; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.fposter__top { align-self: stretch; display: flex; align-items: center; gap: 4mm; text-align: left; }
+.fposter__logo { width: 16mm; height: 16mm; object-fit: contain; }
+.fposter__top b { display: block; font-size: 6mm; color: #10251a; }
+.fposter__top span { font-size: 4mm; text-transform: uppercase; letter-spacing: .6mm; color: #64748b; }
+.fposter__title { margin: 14mm 0 0; font-size: 13mm; line-height: 1.1; color: #0f172a; letter-spacing: -.2mm; }
+.fposter__sub { margin: 6mm 0 0; font-size: 6mm; line-height: 1.35; color: #334155; max-width: 165mm; }
+.fposter__rw { margin: 3mm 0 0; font-size: 5mm; color: #1a7a3f; font-weight: 600; }
+.fposter__qr { width: 120mm; height: 120mm; margin-top: 10mm; padding: 4mm; border: 1.2mm solid #1a7a3f; border-radius: 6mm; box-sizing: border-box; }
+.fposter__url { margin: 6mm 0 0; font-size: 4.6mm; font-weight: 700; color: #0f172a; font-family: ui-monospace, monospace; overflow-wrap: anywhere; line-height: 1.35; }
+.fposter__meta { margin: 3mm 0 0; font-size: 5mm; color: #64748b; }
+.fposter__foot { position: absolute; left: 0; right: 0; bottom: 0; height: 6mm; display: flex; }
+.fposter__o { flex: 62; background: #ee7f24; }
+.fposter__g { flex: 38; background: #1a7a3f; }
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+  html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  body * { visibility: hidden !important; }
+  .fposter, .fposter * { visibility: visible !important; }
+  .fposter { position: fixed; left: 0; top: 0; box-shadow: none; }
+  .fposter-tools { display: none !important; }
+}
+@media screen and (max-width: 860px) { .fposter { transform: scale(.42); transform-origin: top center; margin-bottom: -172mm; } }
