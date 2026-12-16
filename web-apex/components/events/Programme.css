@@ -1,0 +1,28 @@
+/* GUIDE-031: programme / line-up */
+.prog { display: grid; gap: 18px; }
+.prog__head h2 { margin: 0 0 4px; font-size: clamp(22px, 2.4vw, 28px); }
+.prog__head p { margin: 0; color: var(--psf-ink-500); font-size: 14.5px; }
+.prog__head p span { white-space: nowrap; }
+.prog__days { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.prog__day { display: grid; grid-template-columns: 210px 1fr; gap: 16px; background: #fff; border: 1px solid var(--psf-ink-100, #eef2f6); border-radius: 16px; padding: 16px 18px; }
+.prog__day--today { border-color: #f59e0b; box-shadow: 0 0 0 3px #fef3c7; }
+.prog__day--past { opacity: .62; }
+.prog__date { display: flex; flex-direction: column; gap: 6px; font-weight: 700; color: var(--psf-ink-900, #0f172a); font-size: 15px; }
+.prog__date em { align-self: flex-start; font-style: normal; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: #f59e0b; color: #fff; padding: 3px 9px; border-radius: 999px; }
+.prog__items { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.prog__item { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: start; }
+.prog__time { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--psf-ink-500); font-size: 13.5px; padding-top: 2px; }
+.prog__kind { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 2px 8px; border-radius: 999px; margin-right: 8px; vertical-align: 2px; }
+.prog__kind--opening { background: #dcfce7; color: #166534; }
+.prog__kind--artist { background: #fce7f3; color: #9d174d; }
+.prog__kind--activity { background: #e0f2fe; color: #075985; }
+.prog__kind--closing { background: #ede9fe; color: #5b21b6; }
+.prog__kind--other { background: #f1f5f9; color: #334155; }
+.prog__title { font-size: 15.5px; color: var(--psf-ink-900, #0f172a); }
+.prog__desc { margin: 4px 0 0; font-size: 14px; color: var(--psf-ink-700, #334155); line-height: 1.55; }
+.prog--compact .prog__day { grid-template-columns: 1fr; padding: 12px 14px; gap: 8px; }
+.prog--compact .prog__date { flex-direction: row; align-items: center; font-size: 13.5px; }
+@media (max-width: 640px) {
+  .prog__day { grid-template-columns: 1fr; gap: 10px; padding: 14px; }
+  .prog__date { flex-direction: row; align-items: center; }
+}

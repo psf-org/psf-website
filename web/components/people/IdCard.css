@@ -62,7 +62,8 @@
    top band on the back) plus a thin gold line and a black ring around the photo. No black frame: the printed card stays
    clean edge to edge. */
 .idc--leader .idc__top { background: #111111; }
-.idc--leader .idc__stripe { background: linear-gradient(90deg, #c9a227 0 62%, var(--accent) 62% 100%); }
+/* GUIDE-031: CEO / DCEO / Board: PSF orange + PSF green line, twice as thick */
+.idc--leader .idc__stripe { height: 2.2mm; background: linear-gradient(90deg, #ee7f24 0 62%, #1a7a3f 62% 100%); }
 .idc--leader .idc__photo { box-shadow: 0 0 0 0.35mm #111111; }
 .idc--leader.idc--back .idc__band-sm:not(.idc__band-sm--bottom) { background: #111111; }
-.idc--leader.idc--back .idc__band-sm:not(.idc__band-sm--bottom)::after { background: #c9a227; }
+.idc--leader.idc--back .idc__band-sm:not(.idc__band-sm--bottom)::after { background: linear-gradient(90deg, #ee7f24 0 62%, #1a7a3f 62% 100%); height: 2mm; bottom: -2mm; }

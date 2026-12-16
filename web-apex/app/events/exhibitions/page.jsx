@@ -8,6 +8,12 @@ import EventCard from "@/components/events/EventCard";
 import ExpoCard from "@/components/events/ExpoCard";
 import Pager from "@/components/events/Pager";
 import "@/components/events/EventCard.css";
+import Programme from "@/components/events/Programme";
+import Icon from "@/components/common/Icon";
+import Image from "next/image";
+import { resolveMediaUrl } from "@/lib/media";
+import { eventWhen, feedbackOpen } from "@/lib/event-dates";
+import "./exhibitions.css";
 
 export const metadata = {
   title: "Exhibitions",
@@ -42,8 +48,18 @@ export default async function ExhibitionsPage({ searchParams }) {
     .filter((e) => e.start_at && new Date(e.start_at).getFullYear() === year)
     .sort((a, b) => new Date(a.start_at) - new Date(b.start_at));
   const today = Date.now();
+  // An expo runs until its end date, or the last day of its programme if that is later (no end date = one day).
+  const endMs = (e) => {
+    const s = new Date(e.start_at).getTime();
+    let end = e.end_at ? new Date(e.end_at).getTime() : s + 86400000;
+    for (const it of e.programme || []) {
+      const d = Date.parse(`${it.date}T23:59:59+02:00`);
+      if (!Number.isNaN(d) && d > end) end = d;
+    }
+    return end;
+  };
   const phase = (e) => {
-    const s = new Date(e.start_at).getTime(), end = e.end_at ? new Date(e.end_at).getTime() : s + 86400000;
+    const s = new Date(e.start_at).getTime(), end = endMs(e);
     if (end < today) return ["done", "Completed"];          // a past event's dates are known: never "to be confirmed"
     if (e.date_tbc) return ["tbc", "Date to be confirmed"];
     if (s <= today) return ["now", "Happening now"];
@@ -55,44 +71,103 @@ export default async function ExhibitionsPage({ searchParams }) {
   // per series: the edition happening now / next, otherwise the latest one
   const pick = (key) => {
     const evs = (all.items || []).filter((e) => e.series === key && e.start_at);
-    const up = evs.filter((e) => new Date(e.end_at || e.start_at).getTime() >= today)
+    const up = evs.filter((e) => endMs(e) >= today)
       .sort((a, b) => new Date(a.start_at) - new Date(b.start_at));
     return up[0] || evs.sort((a, b) => new Date(b.start_at) - new Date(a.start_at))[0] || null;
   };
   const byKey = Object.fromEntries((series.items || []).map((s) => [s.series_key, s]));
-  const mainKeys = new Set(MAIN.map(([k]) => k));
-  const mainCards = MAIN.filter(([k]) => byKey[k] || pick(k)).map(([k, region]) => ({ key: k, region, series: byKey[k], event: pick(k) }));
-  const otherSeries = (series.items || []).filter((s) => !mainKeys.has(s.series_key))
-    .map((s) => ({ key: s.series_key, series: s, event: pick(s.series_key) }));
-  const loose = (all.items || []).filter((e) => !e.series && e.start_at && new Date(e.end_at || e.start_at).getTime() >= today)
-    .map((e) => ({ key: e.slug, event: e }));
-  const otherCards = [...otherSeries, ...loose];
+  const REGION = Object.fromEntries(MAIN);
+  // GUIDE-031: one card per expo, never twice. Each card says what it is: RITF or Provincial (or Exhibition).
+  const kindOf = (key, ev) => {
+    if (key === "ritf-expo" || (ev?.slug || "").startsWith("ritf")) return ["RITF", "Kigali City"];
+    if (REGION[key]) return ["Provincial", REGION[key]];
+    return ["Exhibition", null];
+  };
+  const cards = [
+    ...(series.items || []).map((s) => ({ key: s.series_key, series: s, event: pick(s.series_key) })),
+    ...MAIN.filter(([k]) => !byKey[k] && pick(k)).map(([k]) => ({ key: k, event: pick(k) })),
+    ...(all.items || []).filter((e) => !e.series && e.start_at && endMs(e) >= today)
+      .map((e) => ({ key: e.slug, event: e })),
+  ].map((c) => {
+    const [kind, region] = kindOf(c.key, c.event);
+    const ev = c.event;
+    const s = ev?.start_at ? new Date(ev.start_at).getTime() : null;
+    const end = ev && s !== null ? endMs(ev) : null;
+    // order: on now → coming up (soonest first) → dates not set yet → completed (latest first)
+    const rank = !ev || s === null ? 2 : end < today ? 3 : s <= today ? 0 : 1;
+    return { ...c, kind, region, rank, s: s || 0 };
+  }).sort((a, b) => a.rank - b.rank || (a.rank === 3 ? b.s - a.s : a.s - b.s));
+  // Spotlight: what is on now, otherwise the next one coming
+  const live = cards.filter((c) => c.rank === 0 && c.event);
+  const spot = live.length ? live : cards.filter((c) => c.rank === 1 && c.event).slice(0, 1);
+  const spotSlugs = new Set(spot.map((c) => c.event.slug));
+  const listCards = cards.filter((c) => !c.event || !spotSlugs.has(c.event.slug));
+  // Earlier editions = completed events that are not already one of the cards
+  const shown = new Set(cards.filter((c) => c.event).map((c) => c.event.slug));
+  const earlier = (done.items || []).filter((e) => !shown.has(e.slug));
+  const daysTo = (e) => Math.max(0, Math.ceil((new Date(e.start_at).getTime() - today) / 86400000));
+  const withProgramme = spot.filter((c) => (c.event.programme || []).length > 0);
   return (
     <>
       <PageHero
         title="Exhibitions"
         kicker="Trade showcases"
-        subtitle="The Rwanda International Trade Fair, the provincial expos and regional shows: buyers, sellers and partners under one roof."
+        subtitle="The Rwanda International Trade Fair and the provincial expos: buyers, sellers and partners under one roof."
         breadcrumb={[{ label: "Events", href: "/events" }, { label: "Exhibitions" }]}
       />
 
-      {page === 1 && mainCards.length > 0 && (
+      {page === 1 && spot.length > 0 && (
         <Section padding="default">
           <Container>
-            <div className="evsec__head"><h2>Provincial expos</h2><span className="evsec__count">Four provinces and Kigali City</span></div>
-            <div className="expo-grid">
-              {mainCards.map((c) => <ExpoCard key={c.key} series={c.series} event={c.event} region={c.region} />)}
-            </div>
+            {spot.map(({ event: ev, kind, region }) => {
+              const cover = resolveMediaUrl(ev.cover_image_path);
+              const on = live.length > 0;
+              return (
+                <article key={ev.slug} className="xspot">
+                  <Link href={`/events/${ev.slug}`} className="xspot__media" aria-label={ev.title_en || ev.title}>
+                    {cover ? (
+                      <>
+                        <Image src={cover} alt="" aria-hidden="true" fill sizes="30vw" className="xspot__blur" />
+                        <Image src={cover} alt="" fill sizes="(max-width: 900px) 100vw, 50vw" style={{ objectFit: "contain" }} priority />
+                      </>
+                    ) : <span className="xspot__fallback"><Icon name="calendar" size={40} color="#10b981" /></span>}
+                  </Link>
+                  <div className="xspot__body">
+                    <div className="xspot__tags">
+                      <span className={`xspot__state ${on ? "xspot__state--on" : ""}`}>{on ? "Happening now" : `Next · in ${daysTo(ev)} day${daysTo(ev) === 1 ? "" : "s"}`}</span>
+                      <span className={`xbadge xbadge--${kind.toLowerCase()}`}>{kind}</span>
+                      {region && <span className="xspot__region">{region}</span>}
+                    </div>
+                    <h2 className="xspot__title"><Link href={`/events/${ev.slug}`}>{ev.title_en || ev.title}</Link></h2>
+                    {ev.subtitle_en && <p className="xspot__text">{ev.subtitle_en}</p>}
+                    <ul className="xspot__facts">
+                      <li><Icon name="calendar" size={15} /><span>{eventWhen(ev)}</span></li>
+                      <li><Icon name="mapPin" size={15} /><span>{ev.venue || ev.location_summary || "Venue to be announced"}</span></li>
+                    </ul>
+                    {(ev.programme || []).length > 0 && (
+                      <div className="xspot__prog">
+                        <b>Coming up on the programme</b>
+                        <Programme items={ev.programme} compact limit={3} />
+                      </div>
+                    )}
+                    <div className="xspot__ctas">
+                      <Link href={`/events/${ev.slug}`} className="xspot__cta">Details{(ev.programme || []).length ? " & full line-up" : ""} <Icon name="arrowRight" size={14} /></Link>
+                      {feedbackOpen(ev) && <Link href={`/events/${ev.slug}#feedback`} className="xspot__fb"><Icon name="chat" size={14} /> Give feedback</Link>}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </Container>
         </Section>
       )}
 
-      {page === 1 && otherCards.length > 0 && (
+      {page === 1 && listCards.length > 0 && (
         <Section padding="default" variant="tinted">
           <Container>
-            <div className="evsec__head"><h2>Other exhibitions</h2></div>
+            <div className="evsec__head"><h2>{spot.length ? "All expos" : "Our expos"}</h2><span className="evsec__count">On now and coming up first, then completed</span></div>
             <div className="expo-grid">
-              {otherCards.map((c) => <ExpoCard key={c.key} series={c.series} event={c.event} />)}
+              {listCards.map((c) => <ExpoCard key={c.key} series={c.series} event={c.event} region={c.region ? `${c.kind} · ${c.region}` : c.kind} />)}
             </div>
           </Container>
         </Section>
@@ -119,45 +194,29 @@ export default async function ExhibitionsPage({ searchParams }) {
         </Section>
       )}
 
-      {page === 1 && now.items.length > 0 && (
-        <Section padding="default">
+      {earlier.length > 0 && (
+        <Section padding="default" variant={page === 1 ? "tinted" : "default"}>
           <Container>
-            <Eyebrow>Happening now</Eyebrow>
-            <div className="evgrid evgrid--two" style={{ marginTop: "var(--s-4)" }}>
-              {now.items.map((ev) => <EventCard key={ev.slug} event={ev} variant={now.items.length === 1 ? "featured" : "row"} />)}
+            <div className="evsec__head">
+              <h2>Earlier editions</h2>
+              <span className="evsec__count">{done.pages > 1 ? `page ${page} of ${done.pages}` : ""}</span>
             </div>
+            <div className="evgrid evgrid--two">{earlier.map((ev) => <EventCard key={ev.slug} event={ev} variant="row" />)}</div>
+            <Pager page={page} pages={done.pages} href={(n) => `/events/exhibitions${n > 1 ? `?page=${n}` : ""}`} label="Earlier editions" />
           </Container>
         </Section>
       )}
 
-      {page === 1 && (
-        <Section padding="default" variant={now.items.length ? "tinted" : "default"}>
+      {page === 1 && withProgramme.map(({ event: ev }) => (
+        <Section key={`p-${ev.slug}`} padding="default">
           <Container>
-            <div className="evsec__head">
-              <h2>Coming up</h2>
-              {next.total > next.items.length && <Link href="/events/calendar" className="evsec__count">All {next.total} on the calendar →</Link>}
+            <Eyebrow>{ev.title_en || ev.title}</Eyebrow>
+            <div style={{ marginTop: "var(--s-3)" }}>
+              <Programme items={ev.programme} updatedAt={ev.programme_updated_at} />
             </div>
-            {next.items.length ? (
-              <div className="evgrid evgrid--two">{next.items.map((ev) => <EventCard key={ev.slug} event={ev} variant="row" />)}</div>
-            ) : (
-              <p style={{ color: "var(--psf-ink-500)", margin: 0 }}>Dates of the next exhibitions will be published here. Each expo below shows when it usually happens.</p>
-            )}
           </Container>
         </Section>
-      )}
-
-      {done.items.length > 0 && (
-        <Section padding="default" variant="tinted">
-          <Container>
-            <div className="evsec__head">
-              <h2>Completed exhibitions</h2>
-              <span className="evsec__count">{done.total} in the archive{done.pages > 1 ? ` · page ${page} of ${done.pages}` : ""}</span>
-            </div>
-            <div className="evgrid evgrid--two">{done.items.map((ev) => <EventCard key={ev.slug} event={ev} variant="row" />)}</div>
-            <Pager page={page} pages={done.pages} href={(n) => `/events/exhibitions${n > 1 ? `?page=${n}` : ""}`} label="Completed exhibitions" />
-          </Container>
-        </Section>
-      )}
+      ))}
 
       {nothing && (
         <Section padding="loose">

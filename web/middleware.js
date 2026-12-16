@@ -3,6 +3,18 @@ import { NextResponse } from "next/server";
 const PROTECTED_PREFIXES = ["/dashboard"];
 const SESSION_COOKIE = "psf_session";
 
+// GUIDE-031: behind nginx, request.nextUrl carries the INTERNAL address (http://localhost:3000), so a redirect built
+// from it sent people to https://localhost:3000/… . Build redirects from the address the browser actually used.
+function publicUrl(request, pathname, params) {
+  const h = request.headers;
+  const host = (h.get("x-forwarded-host") || h.get("host") || request.nextUrl.host).split(",")[0].trim();
+  const local = /^(localhost|127\.|\[::1\])/.test(host);
+  const proto = (h.get("x-forwarded-proto") || (local ? "http" : "https")).split(",")[0].trim();
+  const url = new URL(pathname, `${proto}://${host}`);
+  for (const [k, v] of Object.entries(params || {})) url.searchParams.set(k, v);
+  return url;
+}
+
 export function middleware(request) {
   const { pathname, searchParams } = request.nextUrl;
 
@@ -12,10 +24,7 @@ export function middleware(request) {
 
   if (PROTECTED_PREFIXES.some((p) => pathname.startsWith(p))) {
     if (!hasRefresh) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/login";
-      url.searchParams.set("next", pathname);
-      return NextResponse.redirect(url);
+      return NextResponse.redirect(publicUrl(request, "/login", { next: pathname }));
     }
   }
 
@@ -26,9 +35,7 @@ export function middleware(request) {
     // Let them reach the login form.
     const kickedOut = searchParams.has("next");
     if (!kickedOut) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/dashboard";
-      return NextResponse.redirect(url);
+      return NextResponse.redirect(publicUrl(request, "/dashboard"));
     }
   }
 

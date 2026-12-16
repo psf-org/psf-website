@@ -138,9 +138,18 @@ def save(name: str, data) -> None:
     (STATE / name).write_text(json.dumps(data, indent=1, sort_keys=True))
 
 
+# GUIDE-031: fail2ban bans/unbans an address by adding/removing a "deny from <ip>" rule in /etc/ufw/user*.rules
+# (banaction = ufw): that is normal, several times a day, and was the most frequent false alarm. Those lines are left
+# out of the fingerprint; any other change to the firewall (a port opened, SSH rule changed) still alerts.
+_F2B_LINE = re.compile(r"^(### tuple ### deny any any \S+ any \S+ in\b.*|-A ufw6?-user-input -s \S+ -j (DROP|REJECT)\b.*)$")
+
+
 def sha(path: Path) -> str:
     try:
-        return hashlib.sha256(path.read_bytes()).hexdigest()[:20]
+        data = path.read_bytes()
+        if path.name in ("user.rules", "user6.rules") and str(path).startswith("/etc/ufw"):
+            data = b"\n".join(ln for ln in data.splitlines() if not _F2B_LINE.match(ln.decode("utf-8", "replace")))
+        return hashlib.sha256(data).hexdigest()[:20]
     except OSError:
         return "unreadable"
 
@@ -163,7 +172,10 @@ def facts() -> dict:
         ak = Path(u.pw_dir) / ".ssh/authorized_keys"
         if ak.exists():
             keys[u.pw_name] = sha(ak)
-    ports = sorted({f"{m.group(1)}:{m.group(2)}" for m in re.finditer(r"^(tcp|udp)\s+\S+\s+\d+\s+\d+\s+(\S+)", sh("ss -Htuln"), re.M)})
+    # GUIDE-031: only ports other machines can reach. Programs listening on 127.0.0.1 / ::1 (e.g. the AI model's
+    # worker, which takes a new random port each time it loads) are invisible from outside: no alert for those.
+    ports = sorted({f"{m.group(1)}:{m.group(2)}" for m in re.finditer(r"^(tcp|udp)\s+\S+\s+\d+\s+\d+\s+(\S+)", sh("ss -Htuln"), re.M)
+                    if not re.match(r"^(127\.|\[::1\]|::1|\[::ffff:127\.)", m.group(2))})
     crons = {}
     for u in pwd.getpwall():
         c = sh(f"crontab -l -u {u.pw_name} 2>/dev/null").strip()
@@ -460,6 +472,10 @@ def cmd_check(quiet=False) -> int:
     else:
         for d in diff(base, now):
             (high if not d.startswith(("file changed: /etc/nginx", "file added: /etc/letsencrypt")) else warn).append(d)
+    try:   # GUIDE-031: file history for "sudo psf changes" / "sudo psf rollback"
+        subprocess.run(["/usr/local/sbin/psf-track", "snapshot", "--quiet"], timeout=120, capture_output=True)
+    except (OSError, subprocess.SubprocessError):
+        pass
     try:
         high.extend(sms_guard())
     except Exception as ex:  # noqa: BLE001 - the guard must never stop the other checks

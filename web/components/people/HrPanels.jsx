@@ -14,18 +14,30 @@ export function EducationPanel({ userId, self }) {
   const st = useLoad(`/api/v1/people/${userId}/hr`);
   const [f, setF] = useState({ level: "bachelor", field_of_study: "", institution: "", start_year: "", end_year: "", status: "completed" });
   const [err, setErr] = useState("");
+  const [editing, setEditing] = useState(null);   // GUIDE-031: education lines can be edited, not only deleted
   const base = self ? "/api/v1/people/me/education" : `/api/v1/people/${userId}/education`;
+  const blank = { level: "bachelor", field_of_study: "", institution: "", start_year: "", end_year: "", status: "completed" };
   const add = async (e) => {
     e.preventDefault();
     setErr("");
     try {
-      await api(base, { method: "POST", body: { ...f, start_year: f.start_year ? Number(f.start_year) : null, end_year: f.end_year ? Number(f.end_year) : null } });
-      setF({ ...f, field_of_study: "", institution: "", start_year: "", end_year: "" });
+      const body = { ...f, start_year: f.start_year ? Number(f.start_year) : null, end_year: f.end_year ? Number(f.end_year) : null };
+      if (editing) await api(`${base}/${editing}`, { method: "PUT", body });
+      else await api(base, { method: "POST", body });
+      setF(editing ? blank : { ...f, field_of_study: "", institution: "", start_year: "", end_year: "" });
+      setEditing(null);
       st.reload();
     } catch (x) {
       setErr(x.message);
     }
   };
+  const edit = (e) => {
+    setEditing(e.education_id);
+    setF({ level: e.level, field_of_study: e.field_of_study || "", institution: e.institution || "", start_year: e.start_year || "",
+      end_year: e.end_year || "", status: e.status || "completed" });
+    setErr("");
+  };
+  const cancel = () => { setEditing(null); setF(blank); setErr(""); };
   const remove = async (id) => {
     await api(`${base}/${id}`, { method: "DELETE" });
     st.reload();
@@ -40,12 +52,14 @@ export function EducationPanel({ userId, self }) {
           <div key={e.education_id} style={{ display: "flex", gap: 10, alignItems: "center" }}>
             <span className="ui-badge ui-badge--green">{LEVELS[e.level]}</span>
             <span style={{ flex: 1 }}><b>{e.field_of_study}</b>, {e.institution}<span className="ui-muted"> {e.start_year || ""}{e.end_year ? `–${e.end_year}` : ""}{e.status === "ongoing" ? " (ongoing)" : ""}</span></span>
-            <button type="button" className="ui-btn ui-btn--danger ui-btn--sm ui-btn--icon" onClick={() => remove(e.education_id)} aria-label="Remove"><Icon name="trash" /></button>
+            <button type="button" className="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon" onClick={() => edit(e)} aria-label="Edit" title="Edit"><Icon name="edit" /></button>
+            <button type="button" className="ui-btn ui-btn--danger ui-btn--sm ui-btn--icon" onClick={() => remove(e.education_id)} aria-label="Remove" title="Remove"><Icon name="trash" /></button>
           </div>
         ))}
         {!list.length && !st.loading && <p className="ui-muted">No education added yet.</p>}
       </div>
       <form className="ui-form" onSubmit={add}>
+        {editing && <p className="psf-page__note" style={{ margin: 0 }}>Editing the selected line. Save or cancel.</p>}
         <div className="ui-row">
           <label className="ui-field">Level<select value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })}>{Object.entries(LEVELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
           <label className="ui-field">Field of study<input required minLength={2} value={f.field_of_study} onChange={(e) => setF({ ...f, field_of_study: e.target.value })} /></label>
@@ -57,7 +71,14 @@ export function EducationPanel({ userId, self }) {
           <label className="ui-field">Status<select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}><option value="completed">Completed</option><option value="ongoing">Ongoing</option></select></label>
         </div>
         <Alert>{err}</Alert>
-        <div><button className="ui-btn ui-btn--ghost"><Icon name="plus" /> Add education</button></div>
+        <div style={{ display: "flex", gap: 8 }}>
+          {editing ? (
+            <>
+              <button className="ui-btn"><Icon name="check" /> Save changes</button>
+              <button type="button" className="ui-btn ui-btn--ghost" onClick={cancel}>Cancel</button>
+            </>
+          ) : <button className="ui-btn ui-btn--ghost"><Icon name="plus" /> Add education</button>}
+        </div>
       </form>
     </section>
   );

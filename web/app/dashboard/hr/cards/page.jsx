@@ -169,7 +169,7 @@ function DesignTab() {
           <fieldset className="idc-signbox">
             <legend>Authorised signature</legend>
             <div className="idc-signbox__row">
-              <span className="idc-signbox__preview">{L.signature_path ? <img loading="lazy" decoding="async" src={L.signature_path} alt="Signature" /> : <em>No signature yet</em>}</span>
+              <span className="idc-signbox__preview">{L.signature_path ? <img src={L.signature_path} alt="Signature" /> : <em>No signature yet</em>}</span>
               <label className="ui-btn ui-btn--ghost">
                 <Icon name="upload" /> {L.signature_path ? "Replace" : "Upload"} signature
                 <input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={async (e) => {

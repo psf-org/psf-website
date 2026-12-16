@@ -14,6 +14,7 @@ import { eventWhen, eventPhase, feedbackOpen } from "@/lib/event-dates";
 import ExpoFeedback from "@/components/events/ExpoFeedback";
 import L, { LBlock } from "@/components/common/L";
 import RegisterQR from "@/components/events/RegisterQR";
+import Programme from "@/components/events/Programme";
 import { SITE } from "@/config/site";
 
 const TYPE_LABEL = { exhibition: "Exhibition", ritf_expo: "RITF Expo", gbf: "Business forum", forum: "Business forum", conference: "Conference",
@@ -260,6 +261,11 @@ export default async function EventDetailPage({ params }) {
               )}
             </aside>
           </div>
+          {(ev.programme || []).length > 0 && (
+            <div id="programme" style={{ marginTop: "var(--s-8)" }}>
+              <Programme items={ev.programme} updatedAt={ev.programme_updated_at} />
+            </div>
+          )}
           {/* Step 16 (GUIDE-026): feedback on exhibitions that are on now or coming up */}
           {feedbackOpen(ev) && (
             <ExpoFeedback slug={ev.slug} title={ev.title_en || ev.title} phase={eventPhase(ev)} eventType={ev.event_type}

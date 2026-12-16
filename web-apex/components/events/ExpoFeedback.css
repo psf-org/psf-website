@@ -23,4 +23,11 @@
 /* GUIDE-030: title + QR side by side (QR under the title on phones) */
 .xf__head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; }
 .xf__head .reg-qr { flex: none; }
-@media (max-width: 560px) { .xf__head .reg-qr { display: none; } }   /* on a phone they are already here */
+
+
+/* GUIDE-031: QR hidden by default, behind two small buttons */
+.xf__qr { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
+.xf__qr-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.xf__qr-btns button, .xf__qr-btns a { font: inherit; font-size: 12.5px; font-weight: 600; color: var(--psf-ink-700, #334155); background: #fff; border: 1px solid var(--psf-ink-100, #e2e8f0); border-radius: 8px; padding: 6px 10px; cursor: pointer; text-decoration: none; }
+.xf__qr-btns button:hover, .xf__qr-btns a:hover { border-color: #10b981; color: #047857; }
+@media (max-width: 560px) { .xf__head { flex-direction: column; } .xf__qr { align-items: flex-start; } }

@@ -232,6 +232,7 @@ step_env(){
   fi
   # values travel in the environment (never on a command line), then psfapp writes its own files
   export ACC_PW="$ACCOUNTS_DB_PASSWORD" APX_PW="$APEX_DB_PASSWORD" SMS_USER="$sms_user" SMS_PW="$sms_pw"
+  export PSF_SITE="https://$(cat /etc/psf/canonical-host 2>/dev/null || echo psf.org.rw)"   # GUIDE-031: sudo psf www on|off
   (cd "$APP_DIR" && runuser -u "$APP_USER" -- python3 - "$APP_DIR" <<'PY'
 import os, re, secrets, sys
 root = sys.argv[1]
@@ -268,7 +269,7 @@ api = {
     "SECRET_KEY": tok(48), "SIGNING_PEPPER": tok(48), "REVALIDATE_SECRET": reval,
     "CORS_ORIGINS": "https://psf.org.rw,https://www.psf.org.rw,https://accounts.psf.org.rw",
     "TRUSTED_PROXIES": "127.0.0.1,::1",
-    "PUBLIC_SITE_URL": "https://psf.org.rw", "ACCOUNTS_SITE_URL": "https://accounts.psf.org.rw",
+    "PUBLIC_SITE_URL": os.environ.get("PSF_SITE", "https://psf.org.rw"), "ACCOUNTS_SITE_URL": "https://accounts.psf.org.rw",
     "PUBLIC_REVALIDATE_URL": "http://127.0.0.1:3001/api/revalidate",
     "UPLOAD_ROOT": "./uploads", "BACKUP_DIR": "/srv/psf/backups/server",
 }
@@ -280,14 +281,14 @@ elif not current("api/.env", "INTOUCH_SMS_PASSWORD"):
 if not current("api/.env", "EMAIL_PROVIDER") or "CHANGE_ME" in current("api/.env", "SMTP_PASSWORD"):
     api["EMAIL_PROVIDER"] = "log"     # until IT sends the no-reply mailbox details (sudo psf env)
 edit("api/.env", api, only_if_empty=keep)
-edit("web-apex/.env.local", {"REVALIDATE_SECRET": reval, "NEXT_PUBLIC_SITE_URL": "https://psf.org.rw",
+edit("web-apex/.env.local", {"REVALIDATE_SECRET": reval, "NEXT_PUBLIC_SITE_URL": os.environ.get("PSF_SITE", "https://psf.org.rw"),
                              "API_INTERNAL_URL": "http://127.0.0.1:8000"})
-edit("web/.env.local", {"API_INTERNAL_URL": "http://127.0.0.1:8000", "NEXT_PUBLIC_PUBLIC_SITE_URL": "https://psf.org.rw"})
+edit("web/.env.local", {"API_INTERNAL_URL": "http://127.0.0.1:8000", "NEXT_PUBLIC_PUBLIC_SITE_URL": os.environ.get("PSF_SITE", "https://psf.org.rw")})
 left = [l.split("=")[0] for l in open(os.path.join(root, "api/.env")) if "CHANGE_ME" in l]
 print("api/.env ready" + (f" (still CHANGE_ME: {', '.join(left)})" if left else ""))
 PY
   )
-  unset ACC_PW APX_PW SMS_USER SMS_PW
+  unset ACC_PW APX_PW SMS_USER SMS_PW PSF_SITE
   if [ -f "$BOOT/data-imported" ]; then
     as_app "api/.venv/bin/python tools/migrate.py up"
   else   # new server: the databases come from your laptop archive in step data (which migrates after restoring)
@@ -361,6 +362,11 @@ step_cli(){
   say "9/9 the psf command, settings folder, login message"
   install -m 755 "$APP_DIR/ops/base/psf" /usr/local/sbin/psf
   install -m 755 "$APP_DIR/ops/security/psf_watch.py" /usr/local/sbin/psf-watch
+  install -m 755 "$APP_DIR/ops/security/psf_track.sh" /usr/local/sbin/psf-track       # GUIDE-031: changes + undo
+  install -m 644 "$APP_DIR/ops/nginx/snippets/psf-apex-app.conf" /etc/nginx/snippets/psf-apex-app.conf 2>/dev/null || true
+  getent group psf-helpers >/dev/null || groupadd psf-helpers
+  command -v sudoreplay >/dev/null || true
+  [ -d /var/lib/psf/track/.git ] || /usr/local/sbin/psf-track snapshot --quiet "starting point" || true
   install -d -m 750 /etc/psf /etc/psf/grants /var/log/psf
   [ -f /etc/psf/ssl-mode ] || echo free > /etc/psf/ssl-mode
   echo "  sudo psf help    (psfadmin: everything · uploader: limited, more with: sudo psf grant uploader <hours> ops)"

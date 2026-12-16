@@ -54,7 +54,9 @@ def _event_card(e, series_names: dict | None = None):
             "starts_at": _iso(e.starts_at), "start_at": _iso(e.starts_at), "ends_at": _iso(e.ends_at), "end_at": _iso(e.ends_at),
             "location_name": e.location_name, "venue": e.location_name, "cover_image_path": e.cover_image_path,
             "registration_url": e.registration_url, "event_type": e.event_type, "series": e.series,
-            "series_name": (series_names or {}).get((e.series or "").lower()), "is_featured": e.is_featured}
+            "series_name": (series_names or {}).get((e.series or "").lower()), "is_featured": e.is_featured,
+            "placeholder": e.placeholder, "title_fr": e.title_fr, "subtitle_fr": e.subtitle_fr,
+            "programme": e.programme, "programme_updated_at": e.programme_updated_at}   # GUIDE-031: line-up
 
 
 async def _series_names(db: AsyncSession) -> dict:

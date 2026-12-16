@@ -21,7 +21,7 @@ function Preview({ c }) {
   return (
     <article className={`bcard bcard--${c.theme}`}>
       <div className="bcard__head">
-        <img loading="lazy" decoding="async" src="/logo/logo-icon.png" alt="" className="bcard__logo" />
+        <img src="/logo/logo-icon.png" alt="" className="bcard__logo" />
         <span>Private Sector Federation</span>
       </div>
       <div className="bcard__body">

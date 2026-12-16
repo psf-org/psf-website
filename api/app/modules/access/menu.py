@@ -62,7 +62,7 @@ REGISTRY: tuple[Group, ...] = (
     Group("engage", "Messages", "message", (
         Item("engage.inbox", "Inbox & feedback", "/dashboard/inbox", ("inbox_manage",)),
         Item("engage.feedback", "Assistant questions", "/dashboard/ai-inquiries", ("inbox_manage",)),
-        Item("engage.expo_feedback", "Exhibition feedback", "/dashboard/expo-feedback", ("inbox_manage",)),
+        Item("engage.expo_feedback", "Event feedback", "/dashboard/expo-feedback", ("event_feedback_view",)),
         Item("engage.ai_memory", "AI assistant memory", "/dashboard/ai-memory", ("ai_knowledge_manage", "inbox_manage")),
         Item("engage.sms", "SMS campaigns", "/dashboard/sms", ("sms_send",)),
     )),
