@@ -70,7 +70,7 @@ step_system(){
   apt-get update -q
   apt-get -y -q full-upgrade
   apt-get install -y -q git nginx postgresql postgresql-contrib build-essential pkg-config curl ca-certificates certbot \
-    ufw jq libpq-dev libmagic1 acl rsync unzip openssl ghostscript \
+    ufw jq libpq-dev libmagic1 acl rsync unzip openssl ghostscript ffmpeg \
     libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui   # "Convert to PDF" for staff
   # Python: the same 3.12 as the laptop and the tests, from uv (no change to Ubuntu's own Python)
   if ! command -v uv >/dev/null; then

@@ -56,7 +56,8 @@ def _event_card(e, series_names: dict | None = None):
             "registration_url": e.registration_url, "event_type": e.event_type, "series": e.series,
             "series_name": (series_names or {}).get((e.series or "").lower()), "is_featured": e.is_featured,
             "placeholder": e.placeholder, "title_fr": e.title_fr, "subtitle_fr": e.subtitle_fr,
-            "programme": e.programme, "programme_updated_at": e.programme_updated_at}   # GUIDE-031: line-up
+            "programme": e.programme, "programme_updated_at": e.programme_updated_at,   # GUIDE-031: line-up
+            "effective_end": _iso(e.effective_end)}   # GUIDE-031-Fix2: on until this moment (same rule as the lists)
 
 
 async def _series_names(db: AsyncSession) -> dict:

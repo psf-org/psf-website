@@ -118,3 +118,9 @@ if (Number.isNaN(d.getTime())) return "";
 const p = (n) => String(n).padStart(2, "0");
 return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
+// GUIDE-031-Fix2: photo for one line of the line-up; returns { url }
+export async function uploadProgrammeImage(token, id, file) {
+const fd = new FormData();
+fd.append("file", file);
+return multipartRequest(`/api/v1/content/events/${id}/programme-image`, fd, token);
+}

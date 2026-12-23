@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import ProgrammeEditor from "@/components/events/ProgrammeEditor";
+import FeedbackFormEditor from "@/components/events/FeedbackFormEditor";
 import MarkdownEditor from "@/components/forms/MarkdownEditor";
 import { useAuth } from "@/lib/auth/context";
 import {
@@ -74,6 +75,7 @@ export default function EditEventPage() {
         reg_fields: [...(data.registration?.fields || []), "", "", ""].slice(0, 3),
         reg_open: data.registration?.open !== false,
         programme: Array.isArray(data.programme) ? data.programme : [],
+        feedback_form: data.feedback_form || {},
         registration_deadline: toLocalInput(data.registration_deadline),
         registration_url: data.registration_url || "",
         contact_email: data.contact_email || "",
@@ -106,6 +108,11 @@ export default function EditEventPage() {
       const payload = { ...rest, registration: { mode: reg_mode, fields: reg_fields.filter((f) => f.trim()), open: reg_open } };
       payload.programme = (rest.programme || []).filter((r) => r.date && (r.title || "").trim());
       if (JSON.stringify(payload.programme) === JSON.stringify(ev?.programme || [])) delete payload.programme;   // unchanged
+      if (payload.feedback_form) payload.feedback_form = { ...payload.feedback_form, extra: (payload.feedback_form.extra || []).filter((q) => (q.q || "").trim()) };
+      if (JSON.stringify(payload.feedback_form) === JSON.stringify(ev?.feedback_form || {})) delete payload.feedback_form;
+      if (payload.starts_at && payload.ends_at && new Date(payload.ends_at) < new Date(payload.starts_at)) {
+        throw Object.assign(new Error("The end date is before the start date. Check the year."), {});
+      }
       if (ev.slug_locked || payload.slug === ev.slug) delete payload.slug;
       Object.keys(payload).forEach((k) => {
         if (payload[k] === "") payload[k] = null;
@@ -353,8 +360,18 @@ export default function EditEventPage() {
             Official opening, artists by day, activities. Keep adding as the line-up grows: visitors see it on the event page
             and on Exhibitions.{ev?.programme_updated_at ? ` Last saved ${new Date(ev.programme_updated_at).toLocaleString("en-GB")}.` : ""}
           </p>
-          <ProgrammeEditor value={form.programme} startDate={form.starts_at} onChange={(v) => set("programme", v)} />
+          <ProgrammeEditor value={form.programme} startDate={form.starts_at} onChange={(v) => set("programme", v)} eventId={id} token={accessToken} />
         </section>
+
+        {["exhibition", "ritf_expo"].includes(form.event_type) && (
+          <section className="psf-profile__section">
+            <h2 className="psf-profile__section-title">Feedback survey (exhibitions)</h2>
+            <p style={{ margin: "0 0 12px", color: "#64748b", fontSize: 13.5 }}>
+              Visitors and exhibitors answer it on the event page. Other events (NBF, forums) keep the short feedback form.
+            </p>
+            <FeedbackFormEditor value={form.feedback_form} onChange={(v) => set("feedback_form", v)} />
+          </section>
+        )}
 
         <section className="psf-profile__section">
           <h2 className="psf-profile__section-title">Registration</h2>

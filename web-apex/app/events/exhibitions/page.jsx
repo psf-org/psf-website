@@ -3,16 +3,15 @@ import { api } from "@/lib/api";
 import PageHero from "@/components/common/PageHero";
 import Section from "@/components/common/Section";
 import Container from "@/components/common/Container";
-import Eyebrow from "@/components/common/Eyebrow";
 import EventCard from "@/components/events/EventCard";
 import ExpoCard from "@/components/events/ExpoCard";
 import Pager from "@/components/events/Pager";
 import "@/components/events/EventCard.css";
-import Programme from "@/components/events/Programme";
 import Icon from "@/components/common/Icon";
 import Image from "next/image";
 import { resolveMediaUrl } from "@/lib/media";
-import { eventWhen, feedbackOpen } from "@/lib/event-dates";
+import { eventWhen, feedbackOpen, eventPhase, effectiveEnd, dayOfEvent } from "@/lib/event-dates";
+import LineUp from "@/components/events/LineUp";
 import "./exhibitions.css";
 
 export const metadata = {
@@ -48,22 +47,13 @@ export default async function ExhibitionsPage({ searchParams }) {
     .filter((e) => e.start_at && new Date(e.start_at).getFullYear() === year)
     .sort((a, b) => new Date(a.start_at) - new Date(b.start_at));
   const today = Date.now();
-  // An expo runs until its end date, or the last day of its programme if that is later (no end date = one day).
-  const endMs = (e) => {
-    const s = new Date(e.start_at).getTime();
-    let end = e.end_at ? new Date(e.end_at).getTime() : s + 86400000;
-    for (const it of e.programme || []) {
-      const d = Date.parse(`${it.date}T23:59:59+02:00`);
-      if (!Number.isNaN(d) && d > end) end = d;
-    }
-    return end;
-  };
+  // GUIDE-031-Fix2: one rule with the API: an expo is on until the end of its last day (or of its programme).
+  const endMs = (e) => effectiveEnd(e)?.getTime() ?? 0;
   const phase = (e) => {
-    const s = new Date(e.start_at).getTime(), end = endMs(e);
-    if (end < today) return ["done", "Completed"];          // a past event's dates are known: never "to be confirmed"
+    const p = eventPhase(e);
+    if (p === "past") return ["done", "Completed"];          // a past event's dates are known: never "to be confirmed"
     if (e.date_tbc) return ["tbc", "Date to be confirmed"];
-    if (s <= today) return ["now", "Happening now"];
-    return ["next", "Coming up"];
+    return p === "ongoing" ? ["now", "Happening now"] : ["next", "Coming up"];
   };
   const day = (e) => new Date(e.start_at).toLocaleDateString("en-GB", e.date_tbc
     ? { month: "long", timeZone: "Africa/Kigali" } : { day: "numeric", month: "short", timeZone: "Africa/Kigali" });
@@ -106,7 +96,8 @@ export default async function ExhibitionsPage({ searchParams }) {
   const shown = new Set(cards.filter((c) => c.event).map((c) => c.event.slug));
   const earlier = (done.items || []).filter((e) => !shown.has(e.slug));
   const daysTo = (e) => Math.max(0, Math.ceil((new Date(e.start_at).getTime() - today) / 86400000));
-  const withProgramme = spot.filter((c) => (c.event.programme || []).length > 0);
+  const dayOf = (e) => dayOfEvent(e);
+  const lineups = spot.filter((c) => (c.event.programme || []).length > 0);
   return (
     <>
       <PageHero
@@ -117,53 +108,70 @@ export default async function ExhibitionsPage({ searchParams }) {
       />
 
       {page === 1 && spot.length > 0 && (
-        <Section padding="default">
+        <Section padding="tight">
           <Container>
-            {spot.map(({ event: ev, kind, region }) => {
-              const cover = resolveMediaUrl(ev.cover_image_path);
-              const on = live.length > 0;
-              return (
-                <article key={ev.slug} className="xspot">
-                  <Link href={`/events/${ev.slug}`} className="xspot__media" aria-label={ev.title_en || ev.title}>
-                    {cover ? (
-                      <>
-                        <Image src={cover} alt="" aria-hidden="true" fill sizes="30vw" className="xspot__blur" />
-                        <Image src={cover} alt="" fill sizes="(max-width: 900px) 100vw, 50vw" style={{ objectFit: "contain" }} priority />
-                      </>
-                    ) : <span className="xspot__fallback"><Icon name="calendar" size={40} color="#10b981" /></span>}
-                  </Link>
-                  <div className="xspot__body">
-                    <div className="xspot__tags">
-                      <span className={`xspot__state ${on ? "xspot__state--on" : ""}`}>{on ? "Happening now" : `Next · in ${daysTo(ev)} day${daysTo(ev) === 1 ? "" : "s"}`}</span>
-                      <span className={`xbadge xbadge--${kind.toLowerCase()}`}>{kind}</span>
-                      {region && <span className="xspot__region">{region}</span>}
-                    </div>
-                    <h2 className="xspot__title"><Link href={`/events/${ev.slug}`}>{ev.title_en || ev.title}</Link></h2>
-                    {ev.subtitle_en && <p className="xspot__text">{ev.subtitle_en}</p>}
-                    <ul className="xspot__facts">
-                      <li><Icon name="calendar" size={15} /><span>{eventWhen(ev)}</span></li>
-                      <li><Icon name="mapPin" size={15} /><span>{ev.venue || ev.location_summary || "Venue to be announced"}</span></li>
-                    </ul>
-                    {(ev.programme || []).length > 0 && (
-                      <div className="xspot__prog">
-                        <b>Coming up on the programme</b>
-                        <Programme items={ev.programme} compact limit={3} />
+            <div className="xstage">
+              {spot.map(({ event: ev, kind, region }, idx) => {
+                const cover = resolveMediaUrl(ev.cover_image_path);
+                const on = live.length > 0;
+                const d = on ? dayOf(ev) : null;
+                const hasLineup = (ev.programme || []).length > 0;
+                return (
+                  <article key={ev.slug} className={`xspot${on ? " xspot--live" : ""}`}>
+                    <Link href={`/events/${ev.slug}`} className="xspot__media" aria-label={ev.title_en || ev.title}>
+                      {cover ? (
+                        <>
+                          <Image src={cover} alt="" aria-hidden="true" fill sizes="30vw" className="xspot__blur" />
+                          <Image src={cover} alt="" fill sizes="(max-width: 900px) 100vw, 50vw" style={{ objectFit: "contain" }} priority={idx === 0} />
+                        </>
+                      ) : <span className="xspot__fallback"><Icon name="calendar" size={40} color="#10b981" /></span>}
+                      {on && <span className="xspot__livebadge"><i /> Live now</span>}
+                    </Link>
+                    <div className="xspot__body">
+                      <div className="xspot__tags">
+                        {!on && <span className="xspot__state">{`Next · in ${daysTo(ev)} day${daysTo(ev) === 1 ? "" : "s"}`}</span>}
+                        <span className={`xbadge xbadge--${kind.toLowerCase()}`}>{kind}</span>
+                        {region && <span className="xspot__region">{region}</span>}
                       </div>
-                    )}
-                    <div className="xspot__ctas">
-                      <Link href={`/events/${ev.slug}`} className="xspot__cta">Details{(ev.programme || []).length ? " & full line-up" : ""} <Icon name="arrowRight" size={14} /></Link>
-                      {feedbackOpen(ev) && <Link href={`/events/${ev.slug}#feedback`} className="xspot__fb"><Icon name="chat" size={14} /> Give feedback</Link>}
+                      <h2 className="xspot__title"><Link href={`/events/${ev.slug}`}>{ev.title_en || ev.title}</Link></h2>
+                      {ev.subtitle_en && <p className="xspot__text">{ev.subtitle_en}</p>}
+                      <ul className="xspot__facts">
+                        <li><Icon name="calendar" size={15} /><span>{eventWhen(ev)}</span></li>
+                        <li><Icon name="mapPin" size={15} /><span>{ev.venue || ev.location_summary || "Venue to be announced"}</span></li>
+                      </ul>
+                      {d && d.total > 1 && (
+                        <div className="xspot__progress" aria-label={`Day ${d.n} of ${d.total}`}>
+                          <div className="xspot__bar"><span style={{ width: `${d.pct}%` }} /></div>
+                          <small>Day {d.n} of {d.total}</small>
+                        </div>
+                      )}
+                      <div className="xspot__ctas">
+                        <Link href={`/events/${ev.slug}`} className="xspot__cta">Event details <Icon name="arrowRight" size={14} /></Link>
+                        {hasLineup && <a href={`#lineup-${ev.slug}`} className="xspot__ghost"><Icon name="star" size={14} /> Line-up</a>}
+                        {feedbackOpen(ev) && <Link href={`/events/${ev.slug}#feedback`} className="xspot__fb"><Icon name="chat" size={14} /> Feedback</Link>}
+                      </div>
                     </div>
-                  </div>
-                </article>
-              );
-            })}
+                  </article>
+                );
+              })}
+            </div>
           </Container>
         </Section>
       )}
 
+      {page === 1 && lineups.map(({ event: ev }) => (
+        <Section key={`lu-${ev.slug}`} padding="tight">
+          <Container>
+            <div id={`lineup-${ev.slug}`} className="xlineup">
+              <LineUp items={ev.programme} updatedAt={ev.programme_updated_at}
+                title={lineups.length > 1 ? `${ev.title_en || ev.title}: line-up` : "Programme & line-up"} />
+            </div>
+          </Container>
+        </Section>
+      ))}
+
       {page === 1 && listCards.length > 0 && (
-        <Section padding="default" variant="tinted">
+        <Section padding="tight" variant="tinted">
           <Container>
             <div className="evsec__head"><h2>{spot.length ? "All expos" : "Our expos"}</h2><span className="evsec__count">On now and coming up first, then completed</span></div>
             <div className="expo-grid">
@@ -195,7 +203,7 @@ export default async function ExhibitionsPage({ searchParams }) {
       )}
 
       {earlier.length > 0 && (
-        <Section padding="default" variant={page === 1 ? "tinted" : "default"}>
+        <Section padding="tight" variant={page === 1 ? "tinted" : "default"}>
           <Container>
             <div className="evsec__head">
               <h2>Earlier editions</h2>
@@ -206,17 +214,6 @@ export default async function ExhibitionsPage({ searchParams }) {
           </Container>
         </Section>
       )}
-
-      {page === 1 && withProgramme.map(({ event: ev }) => (
-        <Section key={`p-${ev.slug}`} padding="default">
-          <Container>
-            <Eyebrow>{ev.title_en || ev.title}</Eyebrow>
-            <div style={{ marginTop: "var(--s-3)" }}>
-              <Programme items={ev.programme} updatedAt={ev.programme_updated_at} />
-            </div>
-          </Container>
-        </Section>
-      ))}
 
       {nothing && (
         <Section padding="loose">

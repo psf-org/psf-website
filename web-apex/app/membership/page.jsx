@@ -6,7 +6,9 @@ import Eyebrow from "@/components/common/Eyebrow";
 import Button from "@/components/common/Button";
 import Icon from "@/components/common/Icon";
 import { SITE } from "@/config/site";
-import { HOW_TO_APPLY, MEMBERSHIP_NOTE, publishedCategories } from "@/config/membership";
+import { HOW_TO_APPLY, HOW_TO_APPLY_FR, MEMBERSHIP_NOTE, MEMBERSHIP_NOTE_FR, MEMBERSHIP_FR, publishedCategories } from "@/config/membership";
+import L from "@/components/common/L";
+import ApplyOnline from "@/components/services/ApplyOnline";
 
 export const metadata = {
   title: "Membership",
@@ -18,9 +20,9 @@ export default function MembershipIndex() {
   return (
     <>
       <PageHero
-        title="Membership"
-        kicker="Join PSF"
-        subtitle="Join the federation that represents Rwanda's business community: through your sector, as a district champion, or in the Golden Circle."
+        title={<L en="Membership" fr="Adhésion" />}
+        kicker={<L en="Join PSF" fr="Rejoindre la PSF" />}
+        subtitle={<L en="Join the federation that represents Rwanda's business community: through your sector, as a district champion, or in the Golden Circle." fr="Rejoignez la fédération qui représente le monde des affaires rwandais : par votre secteur, comme champion de district ou dans le Golden Circle." />}
         breadcrumb={[{ label: "Membership" }]}
       />
 
@@ -64,9 +66,9 @@ export default function MembershipIndex() {
                 >
                   <Icon name={m.icon} size={28} color={m.accent} />
                 </div>
-                <Eyebrow color={m.accent}>{m.kicker}</Eyebrow>
+                <Eyebrow color={m.accent}><L en={m.kicker} fr={MEMBERSHIP_FR[slug]?.kicker} /></Eyebrow>
                 <h3 style={{ margin: "8px 0", color: "var(--psf-ink-900)" }}>
-                  {m.title}
+                  <L en={m.title} fr={MEMBERSHIP_FR[slug]?.title} />
                 </h3>
                 <p
                   style={{
@@ -76,9 +78,9 @@ export default function MembershipIndex() {
                     flex: 1,
                   }}
                 >
-                  {m.forWho}
+                  <L en={m.forWho} fr={MEMBERSHIP_FR[slug]?.forWho} />
                 </p>
-                <p style={{ fontSize: 14, fontWeight: 700, color: "var(--psf-ink-800)", marginBottom: "var(--s-3)" }}>{m.fee}</p>
+                <p style={{ fontSize: 14, fontWeight: 700, color: "var(--psf-ink-800)", marginBottom: "var(--s-3)" }}><L en={m.fee} fr={MEMBERSHIP_FR[slug]?.fee} /></p>
                 <div
                   style={{
                     display: "inline-flex",
@@ -89,27 +91,33 @@ export default function MembershipIndex() {
                     color: m.accent,
                   }}
                 >
-                  Learn more <Icon name="arrowRight" size={14} />
+                  <L en="Learn more" fr="En savoir plus" /> <Icon name="arrowRight" size={14} />
                 </div>
               </Link>
             ))}
           </div>
 
+          {/* GUIDE-031-Fix2: Quitus Fiscal and PET requests, visible on Membership too */}
+          <div style={{ marginBottom: "var(--s-7)" }}>
+            <ApplyOnline id="apply-online" more
+              title={<L en="Members: apply online for a recommendation" fr="Membres : demandez une recommandation en ligne" />} />
+          </div>
+
           <div id="how-to-apply" style={{ maxWidth: 760, margin: "0 auto", scrollMarginTop: 96 }}>
-            <h2>How to apply</h2>
+            <h2><L en="How to apply" fr="Comment adhérer" /></h2>
             <ol style={{ margin: "var(--s-4) 0", paddingLeft: "1.3em", display: "grid", gap: 10, color: "var(--psf-ink-700)", lineHeight: 1.6 }}>
-              {HOW_TO_APPLY.map((step) => <li key={step}>{step}</li>)}
+              {HOW_TO_APPLY.map((step, n) => <li key={step}><L en={step} fr={HOW_TO_APPLY_FR[n]} /></li>)}
             </ol>
             <p style={{ color: "var(--psf-ink-600)", fontSize: 14, borderLeft: "4px solid var(--psf-orange)", padding: "8px 14px", background: "var(--psf-orange-50, #fff7ed)" }}>
-              {MEMBERSHIP_NOTE}
+              <L en={MEMBERSHIP_NOTE} fr={MEMBERSHIP_NOTE_FR} />
             </p>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: "var(--s-5)" }}>
               {SITE.apply.external && (
                 <Button href={SITE.apply.href} external variant="orange" size="lg" iconRight={<Icon name="arrowUpRight" size={18} />}>
-                  Apply online
+                  <L en="Apply online" fr="Adhérer en ligne" />
                 </Button>
               )}
-              <Button href="/contact" variant="outline" size="lg">Contact the membership office</Button>
+              <Button href="/contact" variant="outline" size="lg"><L en="Contact the membership office" fr="Contacter le service des adhésions" /></Button>
             </div>
           </div>
         </Container>

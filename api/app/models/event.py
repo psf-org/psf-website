@@ -1,8 +1,23 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo
 from sqlalchemy import String, Boolean, DateTime, Text, BigInteger, Integer, SmallInteger
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from app.db.apex_base import ApexBase
+def survey_config(meta: dict | None) -> dict:
+    """GUIDE-031-Fix2: per-event survey settings (metadata.feedback_form), cleaned. Only exhibitions use them."""
+    f = (meta or {}).get("feedback_form") if isinstance(meta, dict) else None
+    f = f if isinstance(f, dict) else {}
+    extra = []
+    for n, q in enumerate([q for q in (f.get("extra") or []) if isinstance(q, dict)][:3], start=1):
+        en = str(q.get("q") or "").strip()[:160]
+        if en:
+            extra.append({"id": f"q{n}", "q": en, "q_fr": str(q.get("q_fr") or "").strip()[:160] or None,
+                          "type": "yesno" if q.get("type") == "yesno" else "text"})
+    return {"business": f.get("business", True) is not False, "membership": f.get("membership", True) is not False,
+            "extra": extra, "sms_thanks": f.get("sms_thanks") is True}
+
+
 class Event(ApexBase):
  __tablename__ = "events"
  event_id: Mapped[int] = mapped_column(primary_key=True)
@@ -85,6 +100,11 @@ class Event(ApexBase):
   return sorted(items, key=lambda i: (str(i.get("date")), str(i.get("time") or "99:99")))
 
  @property
+ def feedback_form(self) -> dict:
+  """GUIDE-031-Fix2: survey settings for exhibitions (business / membership questions, up to 3 own questions)."""
+  return survey_config(self.extra_metadata)
+
+ @property
  def programme_updated_at(self) -> str | None:
   m = self.extra_metadata if isinstance(self.extra_metadata, dict) else {}
   return m.get("programme_updated_at")
@@ -97,9 +117,25 @@ class Event(ApexBase):
  def slug_locked(self) -> bool:
   return self.published_at is not None
 
+ @property
+ def effective_end(self) -> datetime:
+  """GUIDE-031-Fix2: same rule as SQL psf_event_end (apex/058): the end of the last day in Kigali (end date, or the
+  start date when there is none), or of the last programme day if later."""
+  kgl = ZoneInfo("Africa/Kigali")
+  end = max(self.ends_at or self.starts_at, self.starts_at)
+  last = end.astimezone(kgl).date()
+  m = self.extra_metadata if isinstance(self.extra_metadata, dict) else {}
+  for i in m.get("programme") or []:
+   try:
+    d = date.fromisoformat(str(i.get("date"))[:10]) if isinstance(i, dict) else None
+   except ValueError:
+    d = None
+   if d and last < d < last + timedelta(days=400):
+    last = d
+  return datetime.combine(last + timedelta(days=1), time(0), kgl) - timedelta(seconds=1)
+
  def _is_over(self) -> bool:
-  end = self.ends_at or self.starts_at
-  return end is not None and end < datetime.now(timezone.utc)
+  return self.starts_at is not None and self.effective_end < datetime.now(timezone.utc)
 
  @property
  def placeholder(self) -> bool:

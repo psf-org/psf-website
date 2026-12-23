@@ -45,11 +45,27 @@ export function eventBadge(ev) {
   return { top: parts(s).day, bottom: fmt({ month: "short" }).format(s).toUpperCase() };
 }
 
-/** "ongoing" | "upcoming" | "past" (an event without an end date lasts its whole day). */
+/** GUIDE-031-Fix2: when an event is over. The API sends `effective_end` (end of its last day in Kigali, or of its
+ *  last programme day); older data falls back to the same rule computed here. */
+export function effectiveEnd(ev) {
+  if (ev?.effective_end) return new Date(ev.effective_end);
+  const s = startOf(ev) ? new Date(startOf(ev)) : null;
+  if (!s) return null;
+  const e = endOf(ev) ? new Date(endOf(ev)) : s;
+  let last = new Date(Math.max(e.getTime(), s.getTime()));
+  for (const it of ev?.programme || []) {
+    const d = Date.parse(`${it.date}T00:00:00+02:00`);
+    if (!Number.isNaN(d) && d > last.getTime()) last = new Date(d);
+  }
+  const p = parts(last);   // end of that Kigali day
+  return new Date(Date.parse(`${p.year}-${p.month}-${p.day}T23:59:59+02:00`));
+}
+
+/** "ongoing" | "upcoming" | "past" (an event runs until the end of its last day). */
 export function eventPhase(ev, now = new Date()) {
   const s = startOf(ev) ? new Date(startOf(ev)) : null;
   if (!s) return "upcoming";
-  const e = endOf(ev) ? new Date(endOf(ev)) : new Date(s.getTime() + 24 * 3600 * 1000);
+  const e = effectiveEnd(ev);
   if (now < s) return "upcoming";
   if (now > e) return "past";
   return "ongoing";
@@ -61,7 +77,7 @@ export function feedbackOpen(ev, now = new Date()) {
   if (!ev) return false;            // GUIDE-030: every event (expos, NBF, GBF, forums…)
   const s = startOf(ev) ? new Date(startOf(ev)) : null;
   if (!s) return true;
-  const e = endOf(ev) ? new Date(endOf(ev)) : new Date(s.getTime() + 24 * 3600 * 1000);
+  const e = effectiveEnd(ev);
   return now >= new Date(s.getTime() - 60 * 864e5) && now <= new Date(e.getTime() + 30 * 864e5);
 }
 
@@ -70,4 +86,15 @@ export function monthKey(ev) {
   if (!s) return null;
   const p = parts(s);
   return { key: `${p.year}-${p.month}`, label: fmt({ month: "long", year: "numeric" }).format(s) };
+}
+
+/** GUIDE-031-Fix2: "day 5 of 16" counted in Kigali calendar days (not 24-hour blocks). */
+export function dayOfEvent(ev, now = new Date()) {
+  const s = startOf(ev) ? new Date(startOf(ev)) : null;
+  const e = effectiveEnd(ev);
+  if (!s || !e) return null;
+  const day = (d) => { const p = parts(d); return Date.UTC(+p.year, +p.month - 1, +p.day) / 864e5; };
+  const total = Math.max(1, day(e) - day(s) + 1);
+  const n = Math.min(total, Math.max(1, day(now) - day(s) + 1));
+  return { n, total, pct: Math.round((n / total) * 100) };
 }

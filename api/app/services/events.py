@@ -1,8 +1,9 @@
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from fastapi import HTTPException
 from pydantic import Field
 from sqlalchemy import select, func, and_, or_
+from app.models.event import survey_config
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Event
@@ -37,10 +38,10 @@ async def list_events(
     filters = []
     if status_filter:
         filters.append(Event.status == status_filter)
-    if timeframe == "upcoming":
-        filters.append(Event.starts_at >= _now())
+    if timeframe == "upcoming":                # not over yet (running events included)
+        filters.append(event_end_sql() >= _now())
     elif timeframe == "past":
-        filters.append(Event.starts_at < _now())
+        filters.append(event_end_sql() < _now())
     if q:
         like = f"%{q.lower()}%"
         filters.append(
@@ -94,6 +95,8 @@ async def create_event(
         raise HTTPException(
             status_code=409, detail=f"Slug '{payload.slug}' already exists"
         )
+    if payload.starts_at and getattr(payload, "ends_at", None) and _aware(payload.ends_at) < _aware(payload.starts_at):
+        raise HTTPException(status_code=422, detail="The end date is before the start date. Check the year.")
 
     e = Event(
         **payload.model_dump(),
@@ -153,6 +156,11 @@ async def update_event(
         fields = [str(f).strip()[:60] for f in (reg.get("fields") or []) if str(f).strip()][:3]
         meta["registration"] = {"mode": mode, "fields": fields, "open": reg.get("open", True) is not False}
         updates["registration_required"] = mode != "none"
+    ff = updates.pop("feedback_form", None)
+    if ff is not None:                         # GUIDE-031-Fix2: exhibition survey settings, cleaned
+        c = survey_config({"feedback_form": ff})
+        meta["feedback_form"] = {"business": c["business"], "membership": c["membership"], "sms_thanks": c["sms_thanks"],
+                                 "extra": [{"q": q["q"], "q_fr": q["q_fr"], "type": q["type"]} for q in c["extra"]]}
     prog = updates.pop("programme", None)
     if prog is not None:                       # GUIDE-031: day-by-day programme / line-up
         kinds = ("opening", "artist", "activity", "closing", "other")
@@ -164,9 +172,20 @@ async def update_event(
             title = str(i.get("title") or "").strip()[:120]
             if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d) or not title:
                 continue
-            clean.append({"date": d, "time": t if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t) else "",
-                          "kind": i.get("kind") if i.get("kind") in kinds else "other", "title": title,
-                          "description": str(i.get("description") or "").strip()[:400]})
+            try:                                   # a real calendar day (2026-02-31 is refused)
+                date.fromisoformat(d)
+            except ValueError:
+                continue
+            img = str(i.get("image") or "").strip()[:300]
+            link = str(i.get("link") or "").strip()[:300]
+            item = {"date": d, "time": t if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t) else "",
+                    "kind": i.get("kind") if i.get("kind") in kinds else "other", "title": title,
+                    "description": str(i.get("description") or "").strip()[:400]}
+            if img and re.fullmatch(r"[A-Za-z0-9_./-]+", img) and ".." not in img:   # an uploaded photo (media path)
+                item["image"] = img
+            if re.fullmatch(r"https://[^\s<>\"']+", link):                      # the act's page or social account
+                item["link"] = link
+            clean.append(item)
         meta["programme"] = clean
         meta["programme_updated_at"] = datetime.now(timezone.utc).isoformat()
     # GUIDE-029: new dates typed in = the dates are known. "To be confirmed" goes off by itself, unless the editor
@@ -186,6 +205,9 @@ async def update_event(
         meta.pop("placeholder", None)
         if "description_en" not in updates and (e.description_en or "").startswith("Dates and venue are being confirmed"):
             e.description_en = None
+    new_s, new_e = updates.get("starts_at", e.starts_at), updates.get("ends_at", e.ends_at)
+    if new_s and new_e and _aware(new_e) < _aware(new_s):   # GUIDE-031-Fix2: a typo in the year made expos "over"
+        raise HTTPException(status_code=422, detail="The end date is before the start date. Check the year.")
     e.extra_metadata = meta
     for k, v in updates.items():
         setattr(e, k, v)
@@ -342,8 +364,19 @@ def _public_filter(q, *, event_type=None, series=None, kind=None, featured_only=
     return q
 
 
+def _aware(d):
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def event_end_sql():
+    """When an event is over, the same rule everywhere (SQL function psf_event_end, apex/058; Event.effective_end):
+    the end of its last day in Kigali (end date, or start date when there is none), or the end of the last day of its
+    programme if that is later."""
+    return func.psf_event_end(Event.starts_at, Event.ends_at, Event.extra_metadata)
+
+
 def _timeframe(q, status: str, now):
-    end = func.coalesce(Event.ends_at, Event.starts_at + timedelta(days=1))  # no end date: the event lasts that day
+    end = event_end_sql()  # GUIDE-031-Fix2: on until the end of its last day (or of its programme), Kigali time
     if status == "upcoming":          # not finished yet (includes what is happening now)
         return q.where(end >= now).order_by(Event.starts_at.asc())
     if status == "ongoing":           # started and not finished

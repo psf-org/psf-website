@@ -182,3 +182,28 @@
 .ann-bar[data-compact="true"] .ann-bar__countdown { transform: scale(.88); transform-origin: right center; }
 .ann-bar[data-second="true"] { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14); filter: brightness(.92); }
 .ann-bar[data-second="true"]::after { animation-delay: 6s; }
+
+/* GUIDE-031-Fix2: two banners in one bar, swapping (slide up) */
+.ann-rot { position: relative; background: var(--psf-green-deep, #0e5128); }
+.ann-rot__track { display: grid; }
+.ann-rot__slide { grid-area: 1 / 1; transform: translateY(100%); opacity: 0; transition: transform .55s cubic-bezier(.2, .8, .2, 1), opacity .4s ease; }
+.ann-rot__slide.is-on { transform: none; opacity: 1; z-index: 1; }
+.ann-rot__slide.is-out { transform: translateY(-100%); opacity: 0; }
+.ann-rot .ann-bar__inner { padding-right: calc(var(--container-padding-x, 20px) + 36px); }
+.ann-rot__dots { position: absolute; z-index: 2; right: 10px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 4px; }
+.ann-rot__dots button { width: 7px; height: 7px; padding: 0; border-radius: 99px; border: 0; background: rgba(255, 255, 255, .4); cursor: pointer; position: relative; overflow: hidden; }
+.ann-rot__dots button.is-on { height: 16px; background: rgba(255, 255, 255, .45); }
+.ann-rot__dots button span { position: absolute; left: 0; top: 0; width: 100%; height: 0; background: #fff; animation: ann-fill linear forwards; }
+@keyframes ann-fill { to { height: 100%; } }
+.ann-bar[data-live="true"] .ann-bar__tagline { background: #dc2626; border-color: transparent; display: inline-flex; align-items: center; gap: 6px; }
+.ann-bar__dot { width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: ann-blink 1.4s ease-in-out infinite; }
+@keyframes ann-blink { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .ann-rot__slide { transition: none; } .ann-bar__dot, .ann-rot__dots button span { animation: none; } }
+/* phones: keep ~75% of the desktop content: title (2 lines max) + short subtitle line + label + button */
+@media (max-width: 640px) {
+  .ann-bar__message { flex-direction: column; align-items: flex-start; gap: 1px; }
+  .ann-bar__title { font-size: 12.5px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ann-bar__subtitle { display: block; font-size: 11px; max-width: 100%; }
+  .ann-bar__subtitle::before { display: none; }
+  .ann-bar[data-live="true"] .ann-bar__tagline, .ann-bar[data-fallback="true"] .ann-bar__tagline { display: inline-flex; font-size: 10.5px; padding: 2px 8px; }
+}

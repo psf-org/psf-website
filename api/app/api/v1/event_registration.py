@@ -49,7 +49,7 @@ async def _event(db: AsyncSession, slug: str) -> Event:
 def _state(e: Event) -> dict:
     reg = e.registration
     now = datetime.now(timezone.utc)
-    ended = (e.ends_at or e.starts_at) < now
+    ended = e.effective_end < now               # GUIDE-031-Fix2: a running expo is not "ended"
     past_deadline = bool(e.registration_deadline and e.registration_deadline < now)
     is_open = reg["mode"] == "self" and reg["open"] and not ended and not past_deadline
     reason = None if is_open else ("This event has ended." if ended else "Registration is closed." if reg["mode"] == "self" else None)
