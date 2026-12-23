@@ -64,9 +64,32 @@ function normalizeSlide(raw, lang = "en") {
   };
 }
 
+// GUIDE-031-Fix2: season greeting as a ribbon inside the top of the hero (22 Dec → 10 Jan, Kigali time) instead of a
+// Christmas slide. While it shows, slides about Christmas / New Year are left out so that picture never stands alone.
+const SEASONAL = /christmas|xmas|noheli|no[eë]l|new year|nouvel an|bonne ann[eé]e|umwaka mushya/i;
+function season(now = new Date()) {
+  const k = new Date(now.toLocaleString("en-US", { timeZone: "Africa/Kigali" }));
+  const m = k.getMonth(), d = k.getDate(), y = k.getFullYear();
+  if (m === 11 && d >= 22) return { year: y + 1, xmas: true };
+  if (m === 0 && d <= 10) return { year: y, xmas: false };
+  return null;
+}
+const SHORT = {
+  en: (s) => (s.xmas ? `Merry Christmas & Happy ${s.year}!` : `Happy New Year ${s.year}!`),
+  fr: (s) => (s.xmas ? `Joyeux Noël & bonne année ${s.year} !` : `Bonne année ${s.year} !`),
+  rw: (s) => (s.xmas ? `Noheli nziza & umwaka mushya ${s.year}!` : `Umwaka mushya muhire ${s.year}!`),
+};
+const GREET = {
+  en: (s) => (s.xmas ? `Merry Christmas & a Happy New Year ${s.year}` : `Happy New Year ${s.year}`) + " from all of us at PSF",
+  fr: (s) => (s.xmas ? `Joyeux Noël et bonne année ${s.year}` : `Bonne année ${s.year}`) + " de toute l'équipe de la PSF",
+  rw: (s) => (s.xmas ? `Noheli nziza n'umwaka mushya muhire ${s.year}` : `Umwaka mushya muhire ${s.year}`) + " — PSF",
+};
+
 export default function Hero({ slides = [] }) {
+  const sea = season();
+  const kept = sea && Array.isArray(slides) ? slides.filter((s) => !SEASONAL.test(`${s?.title_en || s?.title || ""} ${s?.subtitle_en || ""}`)) : slides;
   const source =
-    Array.isArray(slides) && slides.length > 0 ? slides : DEFAULT_SLIDES;
+    Array.isArray(kept) && kept.length > 0 ? kept : DEFAULT_SLIDES;
   const { lang } = useI18n();
   const items = source.map((s) => normalizeSlide(s, lang));
 
@@ -121,6 +144,14 @@ export default function Hero({ slides = [] }) {
         <div className="hero__overlay" />
       </div>
 
+      {sea && (
+        <div className="hero__ribbon" role="note">
+          <span className="hero__ribbon-in"><i aria-hidden="true">✦</i>
+            <span className="hero__ribbon-long">{(GREET[lang] || GREET.en)(sea)}</span>
+            <span className="hero__ribbon-short" aria-hidden="true">{(SHORT[lang] || SHORT.en)(sea)}</span>
+            <i aria-hidden="true">✦</i></span>
+        </div>
+      )}
       <Container className="hero__content">
         <div className="hero__text">
           {slide.eyebrow && (

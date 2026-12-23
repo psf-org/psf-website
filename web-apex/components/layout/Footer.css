@@ -2,7 +2,7 @@
   position: relative;
   background: var(--psf-green-deep);
   color: rgba(255, 255, 255, 0.85);
-  margin-top: calc(var(--s-10) + var(--band-h));
+  margin-top: calc(var(--s-7) + var(--band-h));   /* GUIDE-031-Fix2: less empty space above the footer */
 }
 /* Imigongo band rising from the footer edge */
 .ftr::before {

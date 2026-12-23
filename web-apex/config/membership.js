@@ -113,3 +113,95 @@ export const publishedCategories = () =>
   Object.entries(MEMBERSHIP_CATEGORIES)
     .filter(([, m]) => m.published)
     .sort(([, a], [, b]) => a.order - b.order);
+
+// GUIDE-031-Fix2: French version (shown when FR is picked in the header). Same keys as the English blocks.
+export const MEMBERSHIP_NOTE_FR =
+  "Les catégories et les cotisations sont en cours de révision par le Conseil d'administration de la PSF. Confirmez le montant actuel pour votre secteur auprès du service des adhésions avant de payer.";
+
+export const MEMBERSHIP_FR = {
+  "golden-circle": {
+    title: "Golden Circle",
+    kicker: "Champions de l'entreprise",
+    subtitle: "Les grandes entreprises qui investissent au Rwanda et travaillent avec la PSF sur le climat des affaires.",
+    forWho: "Les entreprises qui ont beaucoup investi dans l'économie rwandaise, en particulier dans des solutions innovantes.",
+    fee: "À partir de 5 000 000 Frw par an",
+    markdown: `
+## Pourquoi le Golden Circle ?
+Le Golden Circle réunit les champions de l'entreprise et les grands opérateurs pour échanger des idées de commerce et d'investissement avec d'autres entreprises stratégiques et des partenaires potentiels.
+
+Les membres portent les sujets qui façonnent les affaires au Rwanda : investissement et partenariats public-privé, réformes politiques et réglementaires, intégration régionale, pour améliorer le climat des affaires.
+
+Le club est ouvert aux entreprises qui ont investi dans l'économie du Rwanda, en particulier dans des solutions innovantes utiles au pays.
+
+## Cotisation annuelle
+- Cotisation annuelle minimale : **5 000 000 Frw**
+- Niveau Platine : **20 000 000 Frw**
+
+## Avantages
+- Rencontres de haut niveau avec des décideurs nationaux et internationaux sur les questions urgentes.
+- Événements de réseautage exclusifs organisés par le gouvernement, le Président ou le Directeur général de la PSF.
+- Suivi des dossiers propres à l'entreprise auprès du gouvernement par la direction de la PSF.
+- Conseil fiscal et suivi des questions soulevées par le membre.
+- Invitations aux petits-déjeuners thématiques avec des intervenants de haut niveau (ministres, experts internationaux).
+- Priorité pour les événements nationaux et internationaux de la PSF : forums, missions commerciales et délégations gouvernementales.
+- Voyages d'affaires organisés par les partenaires de la PSF, offerts lorsque c'est proposé.
+- Visibilité et réductions sur les plateformes et produits de la PSF, dont l'Expo, et recommandation pour le Quitus fiscal.
+- Un profil dans le répertoire Golden Circle et sur le site de la PSF, avec un lien vers le site du membre.
+- Dialogues public-privé et forums B2B avec des délégations étrangères.
+- Participation à l'Assemblée générale annuelle de la PSF.
+- Accès à l'assurance maladie de la PSF.
+    `,
+  },
+  indashyikirwa: {
+    title: "Indashyikirwa",
+    kicker: "Les champions des districts",
+    subtitle: "L'esprit du Golden Circle au niveau du district, pour que la participation du secteur privé touche tout le pays.",
+    forWho: "Les entreprises leaders d'un district qui veulent un espace public-privé pour l'investissement local.",
+    fee: "À partir de 200 000 Frw par an",
+    markdown: `
+## Les champions de l'entreprise dans les districts
+Après la création du Golden Circle, la même idée a été portée dans les districts pour que la participation du secteur privé au développement du Rwanda soit répartie dans tout le pays.
+
+*Indashyikirwa* signifie « champions » en kinyarwanda. Les districts ont des plans directeurs alignés sur les programmes économiques nationaux ; les membres Indashyikirwa ont besoin d'un solide partenariat public-privé pour définir et réaliser l'agenda d'investissement de leur district.
+
+## Cotisation annuelle
+- Cotisation annuelle minimale : **200 000 Frw**
+
+## Avantages
+- Un espace de dialogue public-privé avec les autorités du district sur l'agenda d'investissement.
+- La représentation des intérêts des entreprises du district par la PSF.
+- Les événements, formations et opportunités d'affaires de la PSF, dans le district et au niveau national.
+    `,
+  },
+  ordinary: {
+    title: "Ordinaire",
+    kicker: "L'adhésion par votre secteur",
+    subtitle: "Ouverte aux entreprises par leurs associations professionnelles, chambres, coopératives et filières.",
+    forWho: "Les entreprises enregistrées qui rejoignent la PSF par l'association, la chambre ou la coopérative de leur secteur.",
+    fee: "Cotisation fixée par votre secteur",
+    markdown: `
+## Qui peut adhérer
+L'adhésion est ouverte aux organisations professionnelles : associations, chambres, coopératives et filières. Les membres sont des entreprises regroupées en associations, engagées à relever les défis du développement du secteur privé rwandais.
+
+Les membres sont regroupés par secteur (par exemple les mines, le commerce et les services, les institutions financières) au sein des cinq clusters de la PSF.
+
+## Cotisation
+Le montant dépend de votre secteur. Renseignez-vous auprès du bureau de la PSF ou de votre association.
+
+## Avantages
+- Représentation et plaidoyer sur les questions qui touchent votre secteur.
+- Événements, formations, expositions et missions commerciales de la PSF.
+- Informations économiques et réseautage par votre cluster et votre association.
+- Accès à l'assurance maladie de la PSF.
+    `,
+  },
+};
+
+export const HOW_TO_APPLY_FR = [
+  "Identifiez l'activité de votre entreprise et son secteur.",
+  "Téléchargez et remplissez le formulaire d'adhésion, ou faites la demande en ligne dès l'ouverture du portail des membres.",
+  "Joignez une copie de votre certificat d'immatriculation.",
+  "Payez la cotisation de votre secteur.",
+  "Déposez le formulaire avec le bordereau bancaire au bureau de la PSF le plus proche.",
+  "Recevez votre carte de membre.",
+];

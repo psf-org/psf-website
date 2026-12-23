@@ -164,6 +164,24 @@ async def cover_image(
     return EventDetail.model_validate(ev)
 
 
+@router.post("/events/{event_id}/programme-image")
+async def programme_image(
+    event_id: int,
+    file: UploadFile = File(...),
+    actor: Account = Depends(require_privilege("post_edit")),
+):
+    """GUIDE-031-Fix2: a photo for one line of the line-up (artist, speaker, activity). Square-ish, max 800 px.
+    Returns the path to put in programme[].image; the programme itself is saved with PATCH /events/{id}."""
+    if file.content_type not in ALLOWED_MIME:
+        raise HTTPException(status_code=400, detail=f"Unsupported image type. Allowed: {', '.join(sorted(ALLOWED_MIME))}")
+    try:
+        public_path, w, h, size = process_image(await file.read(), kind=f"events/{event_id}/lineup",
+                                                max_width=800, max_height=800)
+    except ImageException as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"url": public_path, "width": w, "height": h, "size_bytes": size}
+
+
 @router.post("/events/{event_id}/status", response_model=EventDetail)
 async def status_transition(
     event_id: int,

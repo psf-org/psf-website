@@ -42,6 +42,7 @@ export const TOP_NAV = [
         items: [
           ...publishedCategories().map(([slug, m]) => ({ label: m.title, href: `/membership/${slug}` })),
           { label: "How to apply", href: "/membership#how-to-apply" },
+          { label: "Apply online (Quitus, PET)", href: "/membership#apply-online" },
         ],
       },
     ],
@@ -95,6 +96,7 @@ export const TOP_NAV = [
           { label: "Articles & Press", href: "/publications" },
           { label: "Newsletters", href: "/newsletters" },
           { label: "Gallery", href: "/gallery" },
+          { label: "Highlights (videos)", href: "/highlights" },
           { label: "Success stories", href: "/stories" },
           // GUIDE-029: hidden from the menu for now (the page still works by its address)
           // { label: "Testimonials", href: "/testimonials" },

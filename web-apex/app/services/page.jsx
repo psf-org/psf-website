@@ -4,6 +4,8 @@ import Section from "@/components/common/Section";
 import Container from "@/components/common/Container";
 import Icon from "@/components/common/Icon";
 import { SERVICES } from "@/config/services-content";
+import { SERVICES_FR } from "@/config/services-content-fr";
+import L from "@/components/common/L";
 
 export const metadata = {
   title: "Services",
@@ -17,7 +19,7 @@ export default function ServicesIndex() {
       <PageHero
         title="Services"
         kicker="What we do"
-        subtitle="PSF supports members through advocacy, capacity building, healthcare access, business connections, and strategic advisory."
+        subtitle={<L en="PSF supports members through advocacy, capacity building, healthcare access, business connections, and strategic advisory." fr="La PSF accompagne ses membres par le plaidoyer, le renforcement des capacités, l'accès aux soins, les mises en relation et le conseil stratégique." />}
         breadcrumb={[{ label: "Services" }]}
       />
 
@@ -60,7 +62,7 @@ export default function ServicesIndex() {
                   <Icon name={s.icon} size={26} color={s.accent} />
                 </div>
                 <h3 style={{ margin: "8px 0", color: "var(--psf-ink-900)" }}>
-                  {s.title}
+                  <L en={s.title} fr={SERVICES_FR[slug]?.title} />
                 </h3>
                 <p
                   style={{
@@ -70,7 +72,7 @@ export default function ServicesIndex() {
                     flex: 1,
                   }}
                 >
-                  {s.subtitle}
+                  <L en={s.subtitle} fr={SERVICES_FR[slug]?.subtitle} />
                 </p>
                 <div
                   style={{
@@ -82,7 +84,7 @@ export default function ServicesIndex() {
                     color: s.accent,
                   }}
                 >
-                  Learn more <Icon name="arrowRight" size={14} />
+                  <L en="Learn more" fr="En savoir plus" /> <Icon name="arrowRight" size={14} />
                 </div>
               </Link>
             ))}

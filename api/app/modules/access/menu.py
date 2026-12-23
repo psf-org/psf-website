@@ -45,6 +45,7 @@ REGISTRY: tuple[Group, ...] = (
         Item("content.events", "Events", "/dashboard/content/events", CONTENT),
         Item("content.stories", "Success stories", "/dashboard/content/stories", ("story_manage",)),
         Item("content.newsletters", "Newsletters", "/dashboard/content/newsletters", CONTENT),
+        Item("content.highlights", "Highlights (reels)", "/dashboard/content/highlights", ("post_edit",)),
         Item("content.galleries", "Gallery", "/dashboard/content/galleries", ("post_create",)),
         Item("content.banners", "Banners & adverts", "/dashboard/content/banners", ("post_create", "banner_manage")),
         Item("content.announcements", "Top bar announcements", "/dashboard/content/announcements", ("announcement_manage",)),

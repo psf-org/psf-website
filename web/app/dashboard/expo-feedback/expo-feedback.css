@@ -28,3 +28,10 @@
 .xfa-item footer button.is-spam { color: #b42318; }
 .xfa-pager { display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 14px; font-size: 13px; }
 .xfa-pager button { border: 1px solid var(--border, #d5e0d9); background: none; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+/* GUIDE-031-Fix2 */
+.xfa-share { display: flex; justify-content: flex-end; margin: 6px 0; }
+.xfa-survey { display: grid; gap: 4px; margin: 6px 0 8px; padding: 8px 10px; background: #f8fafc; border-radius: 8px; font-size: 13px; }
+.xfa-survey div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 8px; }
+.xfa-survey dt { color: #64748b; font-weight: 600; }
+.xfa-survey dd { margin: 0; color: #0f172a; }
+@media (max-width: 640px) { .xfa-survey div { grid-template-columns: 1fr; gap: 0; } }

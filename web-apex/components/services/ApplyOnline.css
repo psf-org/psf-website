@@ -10,3 +10,4 @@
 .svc-apply__body b { font-size: 16.5px; color: var(--psf-ink-900, #0f172a); }
 .svc-apply__body > span { font-size: 14px; color: var(--psf-ink-700, #334155); line-height: 1.5; }
 .svc-apply__body em { font-style: normal; font-weight: 700; font-size: 14px; color: var(--acc); display: inline-flex; align-items: center; gap: 4px; }
+.svc-apply__more { display: inline-block; margin-top: 12px; font-weight: 700; font-size: 14px; color: #047857; text-decoration: none; }

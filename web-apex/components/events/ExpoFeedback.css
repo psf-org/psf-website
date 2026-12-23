@@ -1,33 +1,34 @@
-/* Step 16 (GUIDE-026): exhibition feedback form */
-.xf { display: grid; gap: 12px; background: var(--psf-green-50, #eef7f1); border: 1px solid var(--psf-green-100, #d6ecdd); border-radius: 16px;
-  padding: 20px; margin-top: var(--s-6, 32px); }
-.xf h2 { margin: 0; font-size: 20px; }
-.xf__lead { margin: 0; color: var(--psf-ink-600, #4b5b52); font-size: 14px; }
-.xf__kinds { display: flex; flex-wrap: wrap; gap: 6px; }
-.xf__kinds button { border: 1px solid var(--psf-green-200, #b7dcc4); background: #fff; color: var(--psf-deep, #0e5128); padding: 6px 12px;
-  border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; }
-.xf__kinds button.is-on { background: var(--psf-green, #1a7a3f); color: #fff; border-color: var(--psf-green, #1a7a3f); }
-.xf__stars button { border: 0; background: none; font-size: 24px; color: #cfd8d2; cursor: pointer; padding: 0 2px; }
+/* Step 16 (GUIDE-026) → GUIDE-031-Fix2: feedback / exhibition survey, compact */
+.xf { display: grid; gap: 10px; background: var(--psf-green-50, #eef7f1); border: 1px solid var(--psf-green-100, #d6ecdd); border-radius: 16px;
+  padding: 16px 18px; margin-top: 20px; max-width: 860px; position: relative; scroll-margin-top: 90px; }
+.xf h2 { margin: 0; font-size: 19px; line-height: 1.25; }
+.xf__lead { margin: 2px 0 0; color: var(--psf-ink-600, #4b5b52); font-size: 13.5px; }
+.xf__ev { font-weight: 700; color: var(--psf-deep, #0e5128); }
+.xf__row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.xf__q { font-size: 13.5px; font-weight: 700; color: #1f2937; }
+.xf__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.xf__chips button { border: 1px solid var(--psf-green-200, #b7dcc4); background: #fff; color: var(--psf-deep, #0e5128); padding: 6px 12px;
+  border-radius: 999px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .12s; }
+.xf__chips button.is-on { background: var(--psf-green, #1a7a3f); color: #fff; border-color: var(--psf-green, #1a7a3f); }
+.xf__stars { display: inline-flex; }
+.xf__stars button { border: 0; background: none; font-size: 24px; line-height: 1; color: #cfd8d2; cursor: pointer; padding: 0 2px; }
 .xf__stars button.is-on { color: var(--psf-orange, #ee7f24); }
-.xf textarea, .xf input, .xf select { width: 100%; border: 1px solid #d5e0d9; border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; background: #fff; }
-.xf__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.xf textarea, .xf input, .xf select { width: 100%; border: 1px solid #d5e0d9; border-radius: 10px; padding: 9px 12px; font: inherit; font-size: 14px; background: #fff; box-sizing: border-box; }
+.xf__box { border: 1px dashed #c3dccb; border-radius: 12px; padding: 10px 12px 12px; margin: 0; display: grid; gap: 8px; background: rgba(255, 255, 255, .55); }
+.xf__box legend { font-size: 13.5px; font-weight: 800; color: #0e5128; padding: 0 6px; }
+.xf__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .xf__hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .xf__err { margin: 0; color: #b42318; font-size: 13px; }
-.xf__send { justify-self: start; border: 0; border-radius: 999px; padding: 10px 20px; background: var(--psf-orange, #ee7f24); color: #fff;
-  font-weight: 700; cursor: pointer; }
+.xf__send { justify-self: start; border: 0; border-radius: 999px; padding: 10px 22px; background: var(--psf-orange, #ee7f24); color: #fff;
+  font-weight: 700; cursor: pointer; font: inherit; font-weight: 700; }
 .xf__send:disabled { opacity: .55; cursor: not-allowed; }
 .xf--done { display: block; font-size: 15px; }
 .xf--done b { color: var(--psf-green, #1a7a3f); margin-right: 6px; }
-@media (max-width: 560px) { .xf__grid { grid-template-columns: 1fr; } }
-
-/* GUIDE-030: title + QR side by side (QR under the title on phones) */
-.xf__head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; }
+.xf__head { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; }
 .xf__head .reg-qr { flex: none; }
-
-
-/* GUIDE-031: QR hidden by default, behind two small buttons */
-.xf__qr { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
-.xf__qr-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-.xf__qr-btns button, .xf__qr-btns a { font: inherit; font-size: 12.5px; font-weight: 600; color: var(--psf-ink-700, #334155); background: #fff; border: 1px solid var(--psf-ink-100, #e2e8f0); border-radius: 8px; padding: 6px 10px; cursor: pointer; text-decoration: none; }
+.xf__qr { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+.xf__qr-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.xf__qr-btns button, .xf__qr-btns a { font: inherit; font-size: 12px; font-weight: 600; color: var(--psf-ink-700, #334155); background: #fff; border: 1px solid var(--psf-ink-100, #e2e8f0); border-radius: 8px; padding: 5px 9px; cursor: pointer; text-decoration: none; }
 .xf__qr-btns button:hover, .xf__qr-btns a:hover { border-color: #10b981; color: #047857; }
-@media (max-width: 560px) { .xf__head { flex-direction: column; } .xf__qr { align-items: flex-start; } }
+@media (max-width: 860px) { .xf__grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .xf { padding: 14px; } .xf__head { flex-direction: column; } .xf__qr { align-items: flex-start; } .xf__grid { grid-template-columns: 1fr; } }

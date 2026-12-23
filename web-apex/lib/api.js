@@ -191,6 +191,15 @@ export const api = {
   // Step 16: feedback on an exhibition (on now or coming up)
   registerForEvent: (slug, payload) =>
     apiFetch(`/api/v1/public/events/${encodeURIComponent(slug)}/register`, { method: "POST", body: payload }),
+  // GUIDE-031-Fix2: highlights (reels + social posts) and the PSF social links
+  highlights: ({ limit = 9, offset = 0, event } = {}) =>
+    apiFetch(`/api/v1/public/highlights?limit=${limit}&offset=${offset}${event ? `&event=${event}` : ""}`, {
+      revalidate: 120,
+      tags: ["highlights"],
+    }),
+  socials: () => apiFetch("/api/v1/public/highlights/socials", { revalidate: 600, tags: ["highlights"] }),
+  highlightView: (id) => fetch(`/api/v1/public/highlights/${id}/view`, { method: "POST", keepalive: true }).catch(() => {}),
+
   sendExpoFeedback: (slug, payload) =>
     apiFetch(`/api/v1/public/expo-feedback/${encodeURIComponent(slug)}`, { method: "POST", body: payload }),
 

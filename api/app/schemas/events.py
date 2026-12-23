@@ -71,6 +71,7 @@ class EventDetail(BaseModel):
  slug_locked: bool = False                          # the address cannot change once published
  programme: list[dict] = Field(default_factory=list)   # GUIDE-031: day-by-day programme / line-up
  programme_updated_at: str | None = None
+ feedback_form: dict = Field(default_factory=dict)   # GUIDE-031-Fix2: exhibition survey settings
  published_at: datetime | None = None
  author_user_id: int | None = None
  author_name_cached: str | None = None
@@ -117,6 +118,7 @@ class EventUpdate(BaseModel):
  ai_indexable: bool | None = None
  registration: dict | None = None
  programme: list[dict] | None = Field(default=None, max_length=80)   # GUIDE-031
+ feedback_form: dict | None = None   # GUIDE-031-Fix2: {business, membership, sms_thanks, extra: [{q, q_fr, type}]}
  title_en: str | None = None
  title_rw: str | None = None
  title_fr: str | None = None
@@ -196,12 +198,14 @@ class PublicEventSummary(BaseModel):
  registration_mode: str = "none"               # none | external | self
  programme: list[dict] = Field(default_factory=list)   # GUIDE-031: opening, artists, activities by day
  programme_updated_at: str | None = None
+ effective_end: datetime | None = None
 class PublicEventDetail(PublicEventSummary):
  """Detail view for the public site"""
  description_en: str | None = None
  body_en: str | None = None
  description_fr: str | None = None
  body_fr: str | None = None
+ feedback_form: dict = Field(default_factory=dict)   # GUIDE-031-Fix2
  venue_address: str | None = Field(default=None, validation_alias="location_address")
 class PublicEventsResponse(BaseModel):
  items: list[PublicEventSummary] = Field(default_factory=list)

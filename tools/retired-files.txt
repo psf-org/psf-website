@@ -3,3 +3,4 @@
 tools/git_repair.sh
 web-apex/components/leadership/FormerLeaders.jsx
 web-apex/components/leadership/FormerLeaders.css
+web-apex/app/services/[slug]/apply.css
