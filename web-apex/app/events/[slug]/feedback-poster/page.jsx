@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { api } from "@/lib/api";
 import { SITE } from "@/config/site";
 import { eventWhen } from "@/lib/event-dates";
-import PosterQR, { PrintButton } from "./PosterQR";
+import PosterQR, { PrintButton, ShareKit } from "./PosterQR";
 import "./poster.css";
 
 // GUIDE-031: printable A4 poster with a large, sharp (vector) QR code to the event's feedback form.
@@ -19,6 +19,8 @@ export default async function FeedbackPoster({ params }) {
   return (
     <div className="fposter-wrap">
       <div className="fposter-tools"><PrintButton /> <span>A4 portrait · print at 100 % with background graphics on</span></div>
+      {/* GUIDE-031-Fix3: a portrait picture for WhatsApp status / stories, and quick links */}
+      <ShareKit url={url} slug={ev.slug} title={ev.title_en || ev.title} when={eventWhen(ev)} venue={ev.venue || ""} short={short} />
       <section className="fposter">
         <header className="fposter__top">
           <img src="/logo/logo-icon.png" alt="PSF" className="fposter__logo" />

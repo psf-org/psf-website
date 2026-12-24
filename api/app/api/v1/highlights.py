@@ -10,10 +10,11 @@ Staff with post_edit (content team):
   GET    /content/highlights                         every item, drafts included
   POST   /content/highlights                         a social link {kind: social, platform, source_url, title_en…}
   POST   /content/highlights/upload                  a video from a phone (multipart: file, title_en, look)
-                                                     ≤ 250 MB and ≤ 60 s are kept (longer clips are cut at 60 s).
+                                                     ≤ 500 MB and ≤ 60 s are kept (longer clips are cut at 60 s).
                                                      The API makes a 720p H.264 MP4 (+ poster) in the background;
                                                      a light, already-H.264 clip with no look is only re-packed.
   PATCH  /content/highlights/{id}                    titles, caption, status, trending, order, event, look (re-process)
+  POST   /content/highlights/poster-upload           a portrait picture (WhatsApp status size) + optional link
   POST   /content/highlights/{id}/poster             replace the cover picture
   DELETE /content/highlights/{id}                    files go to uploads/_deleted (purged later)
   GET    /content/highlights/socials · PUT           edit the social links
@@ -46,7 +47,7 @@ from app.services.revalidate import revalidate_public
 
 router = APIRouter(tags=["highlights"])
 
-MAX_BYTES = 250 * 1024 * 1024
+MAX_BYTES = 500 * 1024 * 1024          # GUIDE-031-Fix3: up to 500 MB from a phone
 MAX_SECONDS = 60
 PLATFORMS = ("psf", "instagram", "tiktok", "youtube", "x", "facebook", "whatsapp")
 LOOKS = {   # light ffmpeg filters, cheap enough for a 60 s clip
@@ -62,8 +63,13 @@ _SOCIAL_HOSTS = {
     "instagram": ("instagram.com",), "tiktok": ("tiktok.com",), "youtube": ("youtube.com", "youtu.be"),
     "x": ("x.com", "twitter.com"), "facebook": ("facebook.com", "fb.watch"), "whatsapp": ("whatsapp.com", "wa.me"),
 }
-COLS = ("highlight_id, kind, title_en, title_fr, caption_en, caption_fr, platform, source_url, video_path, poster_path, "
+COLS = ("highlight_id, kind, title_en, title_fr, caption_en, caption_fr, platform, source_url, link_url, video_path, poster_path, "
         "duration_s, width, height, is_trending, event_id, published_at")
+_LINK = re.compile(r"(https://[^\s<>\"']{4,490}|/(?!/)[A-Za-z0-9_./#?=&%-]{0,300})")   # never "//host"
+
+
+def _link_ok(v: str | None) -> bool:
+    return not v or bool(_LINK.fullmatch(v))
 
 
 def _url_ok(platform: str, url: str | None) -> bool:
@@ -264,7 +270,7 @@ async def _save_upload(file: UploadFile) -> tuple[str, int]:
             while chunk := await file.read(1024 * 1024):
                 size += len(chunk)
                 if size > MAX_BYTES:
-                    raise HTTPException(413, "The video is larger than 250 MB.")
+                    raise HTTPException(413, "The video is larger than 500 MB.")
                 out.write(chunk)
     except BaseException:
         os.unlink(tmp)
@@ -305,12 +311,38 @@ async def upload_video(tasks: BackgroundTasks, file: UploadFile = File(...), tit
                        + (f" It is longer than {MAX_SECONDS} s: only the first {MAX_SECONDS} s are kept." if p["duration"] > MAX_SECONDS + 0.5 else "")}
 
 
+@router.post("/content/highlights/poster-upload", status_code=201)
+async def upload_poster(file: UploadFile = File(...), title_en: str = Form(..., min_length=2, max_length=140),
+                        title_fr: str | None = Form(None, max_length=140), caption_en: str | None = Form(None, max_length=400),
+                        link_url: str | None = Form(None, max_length=500), event_id: int | None = Form(None, ge=1),
+                        db: AsyncSession = Depends(get_apex_db), actor: Account = Depends(require_privilege("post_edit"))):
+    """GUIDE-031-Fix3: a portrait picture (WhatsApp-status size) with an optional "Learn more" link."""
+    if file.content_type not in ALLOWED_MIME:
+        raise HTTPException(400, "Use a JPEG, PNG or WebP picture.")
+    link = (link_url or "").strip() or None
+    if not _link_ok(link):
+        raise HTTPException(422, "The link must be a page of this site (/services/…) or start with https://")
+    try:
+        path, w, h, size = process_image(await file.read(), kind=f"highlights/{datetime.now(timezone.utc):%Y%m}",
+                                         max_width=1080, max_height=1920, quality=82)
+    except ImageException as e:
+        raise HTTPException(400, str(e)) from None
+    r = (await db.execute(text(
+        "INSERT INTO highlights (kind, platform, title_en, title_fr, caption_en, poster_path, link_url, width, height, size_bytes, "
+        "  event_id, created_by) VALUES ('poster', 'psf', :t, :tf, :c, :p, :l, :w, :h, :s, :e, :by) RETURNING highlight_id"),
+        {"t": title_en.strip(), "tf": (title_fr or "").strip() or None, "c": (caption_en or "").strip() or None, "p": path,
+         "l": link, "w": w, "h": h, "s": size, "e": event_id, "by": actor.user_id})).first()
+    await db.commit()
+    return {"highlight_id": r.highlight_id, "poster_path": path}
+
+
 class HighlightPatch(BaseModel):
     title_en: str | None = Field(default=None, min_length=2, max_length=140)
     title_fr: str | None = Field(default=None, max_length=140)
     caption_en: str | None = Field(default=None, max_length=400)
     caption_fr: str | None = Field(default=None, max_length=400)
     source_url: str | None = Field(default=None, max_length=500)
+    link_url: str | None = Field(default=None, max_length=500)       # "Learn more" (posters, videos)
     status: str | None = Field(default=None, pattern="^(draft|published|archived)$")
     is_trending: bool | None = None
     sort_order: int | None = Field(default=None, ge=-1000, le=1000)
@@ -327,6 +359,8 @@ async def update(hid: int, body: HighlightPatch, tasks: BackgroundTasks, db: Asy
     data = body.model_dump(exclude_unset=True)
     if "source_url" in data and (cur["kind"] != "social" or not _url_ok(cur["platform"], data["source_url"])):
         raise HTTPException(422, f"That link is not a {cur['platform']} link (https://…).")
+    if "link_url" in data and not _link_ok((data["link_url"] or "").strip() or None):
+        raise HTTPException(422, "The link must be a page of this site (/services/…) or start with https://")
     if data.get("status") == "published" and cur["processing"] != "ready":
         raise HTTPException(409, "The video is still being prepared (or failed): publish it when it is ready.")
     reprocess = cur["kind"] == "video" and data.get("look") and data["look"] != cur["look"] and cur["video_path"]

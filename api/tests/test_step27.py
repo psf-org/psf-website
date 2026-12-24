@@ -64,7 +64,7 @@ async def test_end_before_start_refused(client, users, events27):
     h = H(await login(client, "admin"))
     r = await client.patch(f"/api/v1/content/events/{events27['py27-today']}", headers=h,
                            json={"ends_at": "2025-01-03T00:00:00+02:00"})
-    assert r.status_code == 422 and "before the start" in r.text
+    assert r.status_code == 422 and "is before Starts" in r.text
 
 
 async def test_expo_survey_and_short_form(client, users, events27):
@@ -164,5 +164,30 @@ async def test_highlight_video_upload_is_processed(client, users, tmp_path):
         bad = await client.post("/api/v1/content/highlights/upload", headers=h, data={"title_en": "Not a video"},
                                 files={"file": ("x.mp4", b"0" * 20000, "video/mp4")})
         assert bad.status_code == 422
+    finally:
+        await client.delete(f"/api/v1/content/highlights/{hid}", headers=h)
+
+
+async def test_highlight_poster_with_link(client, users):
+    """GUIDE-031-Fix3: a portrait picture with a "Learn more" link; //host links are refused."""
+    import io
+    from PIL import Image
+    h = H(await login(client, "admin"))
+    buf = io.BytesIO()
+    Image.new("RGB", (1080, 1920), (6, 78, 59)).save(buf, "PNG")
+
+    def up(link):
+        buf.seek(0)
+        return client.post("/api/v1/content/highlights/poster-upload", headers=h,
+                           data={"title_en": "Quitus Fiscal now online", "link_url": link}, files={"file": ("p.png", buf, "image/png")})
+    assert (await up("//evil.com/x")).status_code == 422
+    r = await up("/services/recommendation#apply-online")
+    assert r.status_code == 201, r.text
+    hid = r.json()["highlight_id"]
+    try:
+        assert (await client.patch(f"/api/v1/content/highlights/{hid}", headers=h, json={"status": "published"})).status_code == 200
+        it = next(i for i in (await client.get("/api/v1/public/highlights")).json()["items"] if i["highlight_id"] == hid)
+        assert it["kind"] == "poster" and it["link_url"].startswith("/services/") and it["poster_path"]
+        assert (await client.patch(f"/api/v1/content/highlights/{hid}", headers=h, json={"link_url": "javascript:x"})).status_code == 422
     finally:
         await client.delete(f"/api/v1/content/highlights/{hid}", headers=h)

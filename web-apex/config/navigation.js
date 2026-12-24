@@ -42,7 +42,6 @@ export const TOP_NAV = [
         items: [
           ...publishedCategories().map(([slug, m]) => ({ label: m.title, href: `/membership/${slug}` })),
           { label: "How to apply", href: "/membership#how-to-apply" },
-          { label: "Apply online (Quitus, PET)", href: "/membership#apply-online" },
         ],
       },
     ],

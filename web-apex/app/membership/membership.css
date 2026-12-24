@@ -1,0 +1,10 @@
+/* GUIDE-031-Fix3: "How to apply" as numbered steps, then the online recommendation requests */
+.mhow { max-width: 980px; margin: 0 auto; scroll-margin-top: 140px; display: grid; gap: 16px; }
+.mhow__head h2 { margin: 0; }
+.mhow__head p { margin: 4px 0 0; color: var(--psf-ink-500, #64748b); }
+.mhow__steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; counter-reset: none; }
+.mhow__steps li { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1px solid var(--psf-ink-100, #e2e8f0); border-radius: 14px; padding: 14px 16px; line-height: 1.5; color: var(--psf-ink-700, #334155); font-size: 15px; }
+.mhow__n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 14px; color: #fff; background: linear-gradient(135deg, #1a7a3f, #059669); }
+.mhow__note { margin: 0; color: var(--psf-ink-600, #475569); font-size: 14px; border-left: 4px solid var(--psf-orange, #ee7f24); padding: 8px 14px; background: var(--psf-orange-50, #fff7ed); border-radius: 0 10px 10px 0; }
+.mhow__ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+.mhow__apply { max-width: 980px; margin: var(--s-7, 40px) auto 0; scroll-margin-top: 140px; }

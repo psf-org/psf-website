@@ -20,8 +20,8 @@ export const PLATFORM = {
   linkedin: { label: "LinkedIn", color: "#0a66c2" },
 };
 const T = {
-  en: { watch: "Watch", open: "Open on", trending: "Trending", more: "See all highlights", follow: "Follow PSF", wa: "Join our WhatsApp channel", prev: "Previous", next: "Next", close: "Close" },
-  fr: { watch: "Regarder", open: "Voir sur", trending: "Tendance", more: "Voir tous les temps forts", follow: "Suivre la PSF", wa: "Rejoindre notre chaîne WhatsApp", prev: "Précédent", next: "Suivant", close: "Fermer" },
+  en: { poster: "Poster", view: "Open · share", learn: "Learn more", sharePic: "Share picture", download: "Download", status: "Share it to your WhatsApp status", watch: "Watch", open: "Open on", trending: "Trending", more: "See all highlights", follow: "Follow PSF", wa: "Join our WhatsApp channel", prev: "Previous", next: "Next", close: "Close" },
+  fr: { poster: "Affiche", view: "Ouvrir · partager", learn: "En savoir plus", sharePic: "Partager l'image", download: "Télécharger", status: "Partagez-la sur votre statut WhatsApp", watch: "Regarder", open: "Voir sur", trending: "Tendance", more: "Voir tous les temps forts", follow: "Suivre la PSF", wa: "Rejoindre notre chaîne WhatsApp", prev: "Précédent", next: "Suivant", close: "Fermer" },
 };
 const fastNet = () => {
   try {
@@ -55,15 +55,20 @@ export function ReelCard({ it, lang, onPlay, eager = false }) {
         <video ref={vid} className="reel__preview" src={it.video_path} muted playsInline autoPlay loop preload="none" aria-hidden="true" />
       )}
       <span className="reel__shade" />
-      <span className="reel__badge" style={{ background: p.color }}>{it.kind === "video" ? "PSF" : p.label}</span>
+      <span className="reel__badge" style={{ background: p.color }}>{it.kind === "video" ? "PSF" : it.kind === "poster" ? t.poster : p.label}</span>
       {it.is_trending && <span className="reel__trend">🔥 {t.trending}</span>}
-      <span className="reel__play" aria-hidden="true">{it.kind === "video" ? "▶" : "↗"}</span>
+      {it.kind !== "poster" && <span className="reel__play" aria-hidden="true">{it.kind === "video" ? "▶" : "↗"}</span>}
       <span className="reel__meta">
         <b className="reel__title">{title}</b>
-        {it.kind === "video" && it.duration_s ? <small>{mm(it.duration_s)}</small> : it.kind !== "video" ? <small>{t.open} {p.label}</small> : null}
+        {it.kind === "video" && it.duration_s ? <small>{mm(it.duration_s)}</small>
+          : it.kind === "poster" ? <small>{t.view}</small>
+          : it.kind !== "video" ? <small>{t.open} {p.label}</small> : null}
       </span>
     </>
   );
+  if (it.kind === "poster") {
+    return <button type="button" className="reel reel--poster" aria-label={title} onClick={() => onPlay?.(it)}>{media}</button>;
+  }
   if (it.kind !== "video") {
     return (
       <a className="reel" href={it.source_url} target="_blank" rel="noopener noreferrer" aria-label={`${title} — ${t.open} ${p.label}`}
@@ -113,6 +118,53 @@ export function Player({ list, start, lang, onClose }) {
       </div>
     </div>
   );
+}
+
+// GUIDE-031-Fix3: a picture poster, big, with "Learn more" and share to WhatsApp status (the picture itself).
+export function PosterView({ it, lang, onClose }) {
+  const t = T[lang];
+  const title = (lang === "fr" && it.title_fr) || it.title_en;
+  const cap = (lang === "fr" && it.caption_fr) || it.caption_en;
+  const [canShare, setCanShare] = useState(false);
+  useEffect(() => {
+    if (!seen(it.highlight_id)) api.highlightView(it.highlight_id);
+    try { setCanShare(!!navigator.canShare && navigator.canShare({ files: [new File([""], "x.png", { type: "image/png" })] })); } catch { /* old browser */ }
+    const k = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", k);
+    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", k); document.body.style.overflow = prev; };
+  }, [it, onClose]);
+  const name = `psf-${(it.title_en || "poster").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40)}`;
+  async function share() {
+    try {
+      const b = await (await fetch(it.poster_path)).blob();
+      const ext = (b.type.split("/")[1] || "webp").replace("jpeg", "jpg");
+      const link = it.link_url ? new URL(it.link_url, window.location.origin).href : window.location.origin;
+      await navigator.share({ files: [new File([b], `${name}.${ext}`, { type: b.type })], title, text: `${title} 👉 ${link}` });
+    } catch { /* cancelled */ }
+  }
+  const ext = /^https?:/.test(it.link_url || "");
+  return (
+    <div className="reelp" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
+      <div className="reelp__poster" onClick={(e) => e.stopPropagation()}>
+        <img src={it.poster_path} alt={title} />
+        <div className="reelp__bar">
+          <div><b>{title}</b>{cap && <p>{cap}</p>}</div>
+          <div className="reelp__btns">
+            {it.link_url && <a className="reelp__go" href={it.link_url} target={ext ? "_blank" : undefined} rel={ext ? "noopener noreferrer" : undefined}>{t.learn} →</a>}
+            {canShare && <button type="button" className="reelp__wa" onClick={share} title={t.status}>{t.sharePic}</button>}
+            <a className="reelp__dl" href={it.poster_path} download={`${name}.${(it.poster_path || "").split(".").pop()}`}>{t.download}</a>
+          </div>
+        </div>
+        <button type="button" className="reelp__x" onClick={onClose} aria-label={t.close}>✕</button>
+      </div>
+    </div>
+  );
+}
+
+export function Viewer({ list, start, lang, onClose }) {
+  return start?.kind === "poster" ? <PosterView it={start} lang={lang} onClose={onClose} />
+    : <Player list={list} start={start} lang={lang} onClose={onClose} />;
 }
 
 export function SocialRow({ socials = {}, lang }) {
@@ -178,7 +230,7 @@ export default function Reels({ items = [], socials = {}, title, subtitle, showM
         <SocialRow socials={socials} lang={lang} />
         {showMore && items.length > 0 && <Link className="reels__more" href="/highlights">{t.more} →</Link>}
       </div>
-      {playing && <Player list={items} start={playing} lang={lang} onClose={() => setPlaying(null)} />}
+      {playing && <Viewer list={items} start={playing} lang={lang} onClose={() => setPlaying(null)} />}
     </div>
   );
 }
