@@ -6,8 +6,8 @@ const nextConfig = {
   poweredByHeader: false,
   eslint: { ignoreDuringBuilds: true },
   // GUIDE-029: big newsletter PDFs go through the /api proxy on the laptop (the server sends /api straight to the API)
-  // GUIDE-031-Fix2: highlight videos up to 250 MB from a phone
-  experimental: { middlewareClientMaxBodySize: 260 * 1024 * 1024 },
+  // GUIDE-031-Fix2: highlight videos up to 500 MB from a phone
+  experimental: { middlewareClientMaxBodySize: 520 * 1024 * 1024 },
   async rewrites() {
     return [
       { source: "/api/v1/:path*", destination: `${API}/api/v1/:path*` },

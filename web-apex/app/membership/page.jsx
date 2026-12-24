@@ -9,6 +9,7 @@ import { SITE } from "@/config/site";
 import { HOW_TO_APPLY, HOW_TO_APPLY_FR, MEMBERSHIP_NOTE, MEMBERSHIP_NOTE_FR, MEMBERSHIP_FR, publishedCategories } from "@/config/membership";
 import L from "@/components/common/L";
 import ApplyOnline from "@/components/services/ApplyOnline";
+import "./membership.css";
 
 export const metadata = {
   title: "Membership",
@@ -97,21 +98,19 @@ export default function MembershipIndex() {
             ))}
           </div>
 
-          {/* GUIDE-031-Fix2: Quitus Fiscal and PET requests, visible on Membership too */}
-          <div style={{ marginBottom: "var(--s-7)" }}>
-            <ApplyOnline id="apply-online" more
-              title={<L en="Members: apply online for a recommendation" fr="Membres : demandez une recommandation en ligne" />} />
-          </div>
-
-          <div id="how-to-apply" style={{ maxWidth: 760, margin: "0 auto", scrollMarginTop: 96 }}>
-            <h2><L en="How to apply" fr="Comment adhérer" /></h2>
-            <ol style={{ margin: "var(--s-4) 0", paddingLeft: "1.3em", display: "grid", gap: 10, color: "var(--psf-ink-700)", lineHeight: 1.6 }}>
-              {HOW_TO_APPLY.map((step, n) => <li key={step}><L en={step} fr={HOW_TO_APPLY_FR[n]} /></li>)}
+          {/* GUIDE-031-Fix3: "How to apply" first, then the online recommendation requests for members */}
+          <div id="how-to-apply" className="mhow">
+            <div className="mhow__head">
+              <h2><L en="How to apply" fr="Comment adhérer" /></h2>
+              <p><L en="Six steps, usually done in a single visit to the PSF office." fr="Six étapes, souvent faites en une seule visite au bureau de la PSF." /></p>
+            </div>
+            <ol className="mhow__steps">
+              {HOW_TO_APPLY.map((step, n) => (
+                <li key={step}><span className="mhow__n">{n + 1}</span><span><L en={step} fr={HOW_TO_APPLY_FR[n]} /></span></li>
+              ))}
             </ol>
-            <p style={{ color: "var(--psf-ink-600)", fontSize: 14, borderLeft: "4px solid var(--psf-orange)", padding: "8px 14px", background: "var(--psf-orange-50, #fff7ed)" }}>
-              <L en={MEMBERSHIP_NOTE} fr={MEMBERSHIP_NOTE_FR} />
-            </p>
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: "var(--s-5)" }}>
+            <p className="mhow__note"><L en={MEMBERSHIP_NOTE} fr={MEMBERSHIP_NOTE_FR} /></p>
+            <div className="mhow__ctas">
               {SITE.apply.external && (
                 <Button href={SITE.apply.href} external variant="orange" size="lg" iconRight={<Icon name="arrowUpRight" size={18} />}>
                   <L en="Apply online" fr="Adhérer en ligne" />
@@ -119,6 +118,11 @@ export default function MembershipIndex() {
               )}
               <Button href="/contact" variant="outline" size="lg"><L en="Contact the membership office" fr="Contacter le service des adhésions" /></Button>
             </div>
+          </div>
+
+          <div className="mhow__apply">
+            <ApplyOnline id="apply-online" more
+              title={<L en="Members: apply online for a recommendation" fr="Membres : demandez une recommandation en ligne" />} />
           </div>
         </Container>
       </Section>

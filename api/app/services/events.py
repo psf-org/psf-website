@@ -96,7 +96,7 @@ async def create_event(
             status_code=409, detail=f"Slug '{payload.slug}' already exists"
         )
     if payload.starts_at and getattr(payload, "ends_at", None) and _aware(payload.ends_at) < _aware(payload.starts_at):
-        raise HTTPException(status_code=422, detail="The end date is before the start date. Check the year.")
+        raise HTTPException(status_code=422, detail=_order_msg(payload.starts_at, payload.ends_at))
 
     e = Event(
         **payload.model_dump(),
@@ -207,7 +207,7 @@ async def update_event(
             e.description_en = None
     new_s, new_e = updates.get("starts_at", e.starts_at), updates.get("ends_at", e.ends_at)
     if new_s and new_e and _aware(new_e) < _aware(new_s):   # GUIDE-031-Fix2: a typo in the year made expos "over"
-        raise HTTPException(status_code=422, detail="The end date is before the start date. Check the year.")
+        raise HTTPException(status_code=422, detail=_order_msg(new_s, new_e))
     e.extra_metadata = meta
     for k, v in updates.items():
         setattr(e, k, v)
@@ -362,6 +362,22 @@ def _public_filter(q, *, event_type=None, series=None, kind=None, featured_only=
     if featured_only:
         q = q.where(Event.is_featured == True)  # noqa: E712
     return q
+
+
+def _order_msg(start, end) -> str:
+    """GUIDE-031-Fix3: say exactly what is wrong, and the likely fix (the year of the end date)."""
+    from zoneinfo import ZoneInfo
+    k = ZoneInfo("Africa/Kigali")
+    s, e = _aware(start).astimezone(k), _aware(end).astimezone(k)
+    msg = f"Ends ({e:%-d %b %Y}) is before Starts ({s:%-d %b %Y})."
+    for y in (s.year, s.year + 1):
+        try:
+            fixed = e.replace(year=y)
+        except ValueError:
+            continue
+        if fixed >= s:
+            return msg + f" Did you mean {fixed:%-d %b %Y}? Change the year of Ends to {y}, then save."
+    return msg + " Fix the Ends date, then save."
 
 
 def _aware(d):

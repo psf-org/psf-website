@@ -111,7 +111,9 @@ export default function EditEventPage() {
       if (payload.feedback_form) payload.feedback_form = { ...payload.feedback_form, extra: (payload.feedback_form.extra || []).filter((q) => (q.q || "").trim()) };
       if (JSON.stringify(payload.feedback_form) === JSON.stringify(ev?.feedback_form || {})) delete payload.feedback_form;
       if (payload.starts_at && payload.ends_at && new Date(payload.ends_at) < new Date(payload.starts_at)) {
-        throw Object.assign(new Error("The end date is before the start date. Check the year."), {});
+        const e = new Date(payload.ends_at), st = new Date(payload.starts_at);
+        const f = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+        throw new Error(`Ends (${f(e)}) is before Starts (${f(st)}). Change the year of Ends (probably ${st.getFullYear() + (e.getMonth() < st.getMonth() ? 1 : 0)}), then save.`);
       }
       if (ev.slug_locked || payload.slug === ev.slug) delete payload.slug;
       Object.keys(payload).forEach((k) => {
@@ -297,6 +299,11 @@ export default function EditEventPage() {
                 value={form.ends_at}
                 onChange={(e) => setForm((f) => ({ ...f, ends_at: e.target.value, date_tbc: false }))}
               />
+              {form.starts_at && form.ends_at && form.ends_at < form.starts_at && (
+                <small style={{ color: "#b91c1c", fontWeight: 600 }}>
+                  Ends is before Starts: check the year (an expo from December to January ends the next year).
+                </small>
+              )}
             </div>
           </div>
           <label

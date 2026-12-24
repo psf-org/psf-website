@@ -11,6 +11,8 @@ import { useAuth } from "@/lib/auth/context";
 const LOOKS = [["original", "Original"], ["bright", "Brighter"], ["clean", "Cleaner"], ["bw", "Black & white"]];
 const PLATFORMS = [["instagram", "Instagram"], ["tiktok", "TikTok"], ["youtube", "YouTube"], ["x", "X (Twitter)"], ["facebook", "Facebook"], ["whatsapp", "WhatsApp"]];
 const SOCIAL = [["instagram", "Instagram"], ["tiktok", "TikTok"], ["x", "X (Twitter)"], ["youtube", "YouTube"], ["facebook", "Facebook"], ["linkedin", "LinkedIn"], ["whatsapp", "WhatsApp channel"]];
+// GUIDE-031-Fix3: preview of each look in the browser before uploading (close to what the server makes)
+const LOOK_CSS = { original: "none", bright: "brightness(1.08) contrast(1.06) saturate(1.12)", clean: "contrast(1.05) saturate(1.06)", bw: "grayscale(1) contrast(1.08)" };
 const mb = (b) => (b ? `${(b / 1048576).toFixed(b > 10485760 ? 0 : 1)} MB` : "");
 
 function upload(token, form, onProgress) {
@@ -24,7 +26,7 @@ function upload(token, form, onProgress) {
       let d = {};
       try { d = JSON.parse(x.responseText); } catch { /* not JSON */ }
       if (x.status >= 200 && x.status < 300) resolve(d);
-      else reject(new Error(typeof d.detail === "string" ? d.detail : x.status === 413 ? "The video is larger than 250 MB." : `Upload failed (${x.status})`));
+      else reject(new Error(typeof d.detail === "string" ? d.detail : x.status === 413 ? "The video is larger than 500 MB." : `Upload failed (${x.status})`));
     };
     x.onerror = () => reject(new Error("The connection dropped. Try again on Wi-Fi."));
     x.send(form);
@@ -42,6 +44,29 @@ export default function HighlightsAdmin() {
   const [s, setS] = useState({ platform: "instagram", source_url: "", title_en: "", title_fr: "" });
   const [socials, setSocials] = useState(null);
   const fileRef = useRef(null);
+  const [preview, setPreview] = useState(null);       // local object URL of the chosen video (nothing uploaded yet)
+  useEffect(() => {
+    if (!v.file) { setPreview(null); return undefined; }
+    const u = URL.createObjectURL(v.file); setPreview(u);
+    return () => URL.revokeObjectURL(u);
+  }, [v.file]);
+  const [pz, setPz] = useState({ title_en: "", title_fr: "", link_url: "", file: null });
+  const pzRef = useRef(null);
+  async function sendPoster(e) {
+    e.preventDefault();
+    setErr(null); setMsg(null);
+    if (!pz.file) return;
+    const fd = new FormData();
+    fd.append("file", pz.file);
+    ["title_en", "title_fr", "link_url"].forEach((k) => pz[k] && fd.append(k, pz[k].trim()));
+    try {
+      await api("/api/v1/content/highlights/poster-upload", { method: "POST", form: fd });
+      setMsg("Poster added as a draft: publish it below.");
+      setPz({ title_en: "", title_fr: "", link_url: "", file: null });
+      if (pzRef.current) pzRef.current.value = "";
+      load();
+    } catch (x) { setErr(x.message); }
+  }
 
   const load = useCallback(() => api("/api/v1/content/highlights").then((r) => setItems(r.items)).catch((e) => setErr(e.message)), [api]);
   useEffect(() => { load(); api("/api/v1/content/highlights/socials").then(setSocials).catch(() => {}); }, [load, api]);
@@ -56,7 +81,7 @@ export default function HighlightsAdmin() {
     e.preventDefault();
     setErr(null); setMsg(null);
     if (!v.file) return;
-    if (v.file.size > 250 * 1048576) { setErr("The video is larger than 250 MB."); return; }
+    if (v.file.size > 500 * 1048576) { setErr("The video is larger than 500 MB."); return; }
     const fd = new FormData();
     fd.append("file", v.file);
     ["title_en", "title_fr", "caption_en", "look"].forEach((k) => v[k] && fd.append(k, v[k]));
@@ -107,7 +132,7 @@ export default function HighlightsAdmin() {
       <div className="hla__forms">
         <form className="hla__card" onSubmit={sendVideo}>
           <h2>Upload a video</h2>
-          <p className="hla__hint">From your phone or computer · MP4, MOV, WebM · up to 250 MB · the first 60 seconds are kept. It becomes a light 720p video (usually 3–10 MB).</p>
+          <p className="hla__hint">From your phone or computer · MP4, MOV, WebM · up to 500 MB · the first 60 seconds are kept. The server makes a light 720p copy (usually 3–10 MB) that still looks sharp; the big original is not kept.</p>
           <input ref={fileRef} type="file" accept="video/*" className="fabric-input" onChange={(e) => setV({ ...v, file: e.target.files?.[0] || null })} required />
           {v.file && <small className="hla__hint">{v.file.name} · {mb(v.file.size)}</small>}
           <input className="fabric-input" required minLength={2} maxLength={140} placeholder="Title (English), e.g. Rubavu Beach Expo, day 3" value={v.title_en} onChange={(e) => setV({ ...v, title_en: e.target.value })} />
@@ -116,6 +141,12 @@ export default function HighlightsAdmin() {
           <div className="hla__looks" role="radiogroup" aria-label="Look">
             {LOOKS.map(([k, l]) => <button type="button" key={k} role="radio" aria-checked={v.look === k} className={v.look === k ? "is-on" : ""} onClick={() => setV({ ...v, look: k })}>{l}</button>)}
           </div>
+          {preview && (
+            <div className="hla__pv">
+              <video src={preview} muted playsInline autoPlay loop controls style={{ filter: LOOK_CSS[v.look] }} />
+              <small className="hla__hint">Preview of “{LOOKS.find(([k]) => k === v.look)?.[1]}”. Pick a look above; the preview changes at once.</small>
+            </div>
+          )}
           {pct !== null && <div className="hla__bar"><span style={{ width: `${pct}%` }} /><b>{pct < 100 ? `Uploading ${pct}%` : "Checking the video…"}</b></div>}
           <button className="fabric-button fabric-button--primary" disabled={pct !== null || !v.file}>Upload</button>
         </form>
@@ -132,6 +163,16 @@ export default function HighlightsAdmin() {
           <button className="fabric-button fabric-button--secondary">Add link</button>
           <p className="hla__hint">Tip: add a cover picture to it afterwards (it looks much better in the strip).</p>
         </form>
+
+        <form className="hla__card" onSubmit={sendPoster}>
+          <h2>Add a picture poster</h2>
+          <p className="hla__hint">A portrait picture (best 1080 × 1920, like a WhatsApp status): this week's event, a launch such as Quitus online… Visitors open it big, share it to their status, or tap “Learn more”.</p>
+          <input ref={pzRef} type="file" accept="image/jpeg,image/png,image/webp" className="fabric-input" required onChange={(e) => setPz({ ...pz, file: e.target.files?.[0] || null })} />
+          <input className="fabric-input" required minLength={2} maxLength={140} placeholder="Title (English), e.g. Quitus Fiscal is now online" value={pz.title_en} onChange={(e) => setPz({ ...pz, title_en: e.target.value })} />
+          <input className="fabric-input" maxLength={140} placeholder="Titre en français (facultatif)" value={pz.title_fr} onChange={(e) => setPz({ ...pz, title_fr: e.target.value })} />
+          <input className="fabric-input" maxLength={500} placeholder="Learn more link (optional): /services/recommendation or https://…" value={pz.link_url} onChange={(e) => setPz({ ...pz, link_url: e.target.value })} />
+          <button className="fabric-button fabric-button--secondary" disabled={!pz.file}>Add poster</button>
+        </form>
       </div>
 
       {!items && <p>Loading…</p>}
@@ -147,7 +188,9 @@ export default function HighlightsAdmin() {
             </div>
             <div className="hla__body">
               <input className="fabric-input" defaultValue={it.title_en} maxLength={140} onBlur={(e) => e.target.value.trim().length >= 2 && e.target.value !== it.title_en && patch(it.highlight_id, { title_en: e.target.value })} aria-label="Title" />
-              <small>{it.kind === "video" ? `PSF video · ${it.duration_s || "?"} s · ${mb(it.size_bytes)}${it.original_bytes ? ` (from ${mb(it.original_bytes)})` : ""}` : `${it.platform} link`} · {it.views} views</small>
+              <input className="fabric-input" defaultValue={it.link_url || ""} maxLength={500} placeholder="Learn more link (optional): /page or https://…"
+                onBlur={(e) => (e.target.value.trim() || null) !== (it.link_url || null) && patch(it.highlight_id, { link_url: e.target.value.trim() || null })} aria-label="Learn more link" />
+              <small>{it.kind === "poster" ? `Picture poster · ${mb(it.size_bytes)}` : it.kind === "video" ? `PSF video · ${it.duration_s || "?"} s · ${mb(it.size_bytes)}${it.original_bytes ? ` (from ${mb(it.original_bytes)})` : ""}` : `${it.platform} link`} · {it.views} views</small>
               {it.processing_note && <small className="hla__note">{it.processing_note}</small>}
               {it.kind === "video" && it.processing === "ready" && (
                 <select className="fabric-input" value={it.look} onChange={(e) => patch(it.highlight_id, { look: e.target.value })} aria-label="Look">
@@ -193,6 +236,8 @@ export default function HighlightsAdmin() {
         .hla__looks { display: flex; gap: 6px; flex-wrap: wrap; }
         .hla__looks button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; }
         .hla__looks button.is-on { background: #064e3b; color: #fff; border-color: #064e3b; }
+        .hla__pv { display: grid; gap: 4px; justify-items: start; }
+        .hla__pv video { width: 160px; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 10px; background: #000; }
         .hla__bar { position: relative; height: 26px; border-radius: 8px; background: #f1f5f9; overflow: hidden; }
         .hla__bar span { position: absolute; inset: 0 auto 0 0; background: #10b981; transition: width .2s; }
         .hla__bar b { position: relative; font-size: 12.5px; line-height: 26px; padding-left: 10px; }
